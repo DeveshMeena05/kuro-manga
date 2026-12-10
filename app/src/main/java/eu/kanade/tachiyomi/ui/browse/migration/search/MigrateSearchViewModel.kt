@@ -25,7 +25,7 @@ class MigrateSearchViewModel(
     sourcePreferences: SourcePreferences,
     extensionManager: ExtensionManager,
     networkToLocalManga: NetworkToLocalManga,
-    getManga: GetManga,
+    private val getMangaForValidation: GetManga,
     preferences: SourcePreferences,
     private val sourceManager: SourceManager,
 ) : SearchViewModel(
@@ -33,7 +33,7 @@ class MigrateSearchViewModel(
     sourceManager = sourceManager,
     extensionManager = extensionManager,
     networkToLocalManga = networkToLocalManga,
-    getManga = getManga,
+    getManga = getMangaForValidation,
     preferences = preferences,
 ) {
     @AssistedFactory
@@ -54,7 +54,7 @@ class MigrateSearchViewModel(
 
     init {
         viewModelScope.launch {
-            val manga = getManga.await(mangaId)!!
+            val manga = getMangaForValidation.await(mangaId)!!
             updateState {
                 it.copy(
                     from = manga,
@@ -72,7 +72,7 @@ class MigrateSearchViewModel(
      */
     fun validateAndSetMigrateDialog(target: tachiyomi.domain.manga.model.Manga) {
         viewModelScope.launch {
-            val current = getManga.await(mangaId) ?: return@launch
+            val current = getMangaForValidation.await(mangaId) ?: return@launch
             val currentSource = sourceManager.get(current.source)
             val targetSource = sourceManager.get(target.source)
             if (currentSource == null || targetSource == null) {
