@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Graphite: Pure monochrome. Nothing but glass.-->
+<resources>
+    <color name="graphite_primary">#EDEDED</color>
+    <color name="graphite_onPrimary">#0A0A0B</color>
+    <color name="graphite_primaryContainer">#4E4E4F</color>
+    <color name="graphite_onPrimaryContainer">#EDEDED</color>
+    <color name="graphite_inversePrimary">#1A1A1C</color>
+    <color name="graphite_secondary">#A8A8AB</color>
+    <color name="graphite_onSecondary">#0A0A0B</color>
+    <color name="graphite_secondaryContainer">#363638</color>
+    <color name="graphite_onSecondaryContainer">#A8A8AB</color>
+    <color name="graphite_tertiary">#8E8E93</color>
+    <color name="graphite_onTertiary">#0A0A0B</color>
+    <color name="graphite_tertiaryContainer">#2F2F31</color>
+    <color name="graphite_onTertiaryContainer">#96969A</color>
+    <color name="graphite_background">#0A0A0B</color>
+    <color name="graphite_onBackground">#F0F0F1</color>
+    <color name="graphite_surface">#0A0A0B</color>
+    <color name="graphite_onSurface">#F0F0F1</color>
+    <color name="graphite_surfaceVariant">#1A1A1B</color>
+    <color name="graphite_onSurfaceVariant">#BDBDBE</color>
+    <color name="graphite_surfaceTint">#EDEDED</color>
+    <color name="graphite_inverseSurface">#E2E2E2</color>
+    <color name="graphite_inverseOnSurface">#0A0A0B</color>
+    <color name="graphite_onErrorContainer">#FFDAD6</color>
+    <color name="graphite_outline">#7D7D7E</color>
+    <color name="graphite_outlineVariant">#333334</color>
+    <color name="graphite_surfaceContainerLowest">#060607</color>
+    <color name="graphite_surfaceContainerLow">#131314</color>
+    <color name="graphite_surfaceContainer">#1A1A1B</color>
+    <color name="graphite_surfaceContainerHigh">#212122</color>
+    <color name="graphite_surfaceContainerHighest">#2A2A2B</color>
+</resources>

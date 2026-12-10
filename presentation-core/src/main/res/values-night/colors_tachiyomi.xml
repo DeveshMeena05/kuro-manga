@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Frost: Cool graphite and soft iOS blue. The default.-->
+<resources>
+    <color name="tachiyomi_primary">#7DB4FF</color>
+    <color name="tachiyomi_onPrimary">#0B0D12</color>
+    <color name="tachiyomi_primaryContainer">#2D3F59</color>
+    <color name="tachiyomi_onPrimaryContainer">#7DB4FF</color>
+    <color name="tachiyomi_inversePrimary">#0A63D8</color>
+    <color name="tachiyomi_secondary">#9AA7C0</color>
+    <color name="tachiyomi_onSecondary">#0B0D12</color>
+    <color name="tachiyomi_secondaryContainer">#333843</color>
+    <color name="tachiyomi_onSecondaryContainer">#9AA7C0</color>
+    <color name="tachiyomi_tertiary">#7FD6C8</color>
+    <color name="tachiyomi_onTertiary">#0B0D12</color>
+    <color name="tachiyomi_tertiaryContainer">#2B4545</color>
+    <color name="tachiyomi_onTertiaryContainer">#7FD6C8</color>
+    <color name="tachiyomi_background">#0B0D12</color>
+    <color name="tachiyomi_onBackground">#F2F4F8</color>
+    <color name="tachiyomi_surface">#0B0D12</color>
+    <color name="tachiyomi_onSurface">#F2F4F8</color>
+    <color name="tachiyomi_surfaceVariant">#1B1D22</color>
+    <color name="tachiyomi_onSurfaceVariant">#BFC1C5</color>
+    <color name="tachiyomi_surfaceTint">#7DB4FF</color>
+    <color name="tachiyomi_inverseSurface">#E2E2E3</color>
+    <color name="tachiyomi_inverseOnSurface">#0B0D12</color>
+    <color name="tachiyomi_error">#FFB4AB</color>
+    <color name="tachiyomi_onError">#690005</color>
+    <color name="tachiyomi_errorContainer">#93000A</color>
+    <color name="tachiyomi_onErrorContainer">#FFDAD6</color>
+    <color name="tachiyomi_outline">#7E8085</color>
+    <color name="tachiyomi_outlineVariant">#35373B</color>
+    <color name="tachiyomi_surfaceContainerLowest">#07080C</color>
+    <color name="tachiyomi_surfaceContainerLow">#14161B</color>
+    <color name="tachiyomi_surfaceContainer">#1B1D22</color>
+    <color name="tachiyomi_surfaceContainerHigh">#222429</color>
+    <color name="tachiyomi_surfaceContainerHighest">#2B2D32</color>
+</resources>

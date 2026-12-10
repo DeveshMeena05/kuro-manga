@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Midnight Ink: Deep indigo with periwinkle accents.-->
+<resources>
+    <color name="midnightink_primary">#9DB0FF</color>
+    <color name="midnightink_onPrimary">#0A1030</color>
+    <color name="midnightink_primaryContainer">#343C5F</color>
+    <color name="midnightink_onPrimaryContainer">#9DB0FF</color>
+    <color name="midnightink_inversePrimary">#3947C9</color>
+    <color name="midnightink_secondary">#8FA0D6</color>
+    <color name="midnightink_onSecondary">#0A1030</color>
+    <color name="midnightink_secondaryContainer">#2D344F</color>
+    <color name="midnightink_onSecondaryContainer">#8FA0D6</color>
+    <color name="midnightink_tertiary">#C4A8FF</color>
+    <color name="midnightink_onTertiary">#0A1030</color>
+    <color name="midnightink_tertiaryContainer">#3C365A</color>
+    <color name="midnightink_onTertiaryContainer">#C4A8FF</color>
+    <color name="midnightink_background">#070A1A</color>
+    <color name="midnightink_onBackground">#ECEFFC</color>
+    <color name="midnightink_surface">#070A1A</color>
+    <color name="midnightink_onSurface">#ECEFFC</color>
+    <color name="midnightink_surfaceVariant">#171A2A</color>
+    <color name="midnightink_onSurfaceVariant">#BABDCA</color>
+    <color name="midnightink_surfaceTint">#9DB0FF</color>
+    <color name="midnightink_inverseSurface">#E1E2E4</color>
+    <color name="midnightink_inverseOnSurface">#070A1A</color>
+    <color name="midnightink_onErrorContainer">#FFDAD6</color>
+    <color name="midnightink_outline">#7A7C8B</color>
+    <color name="midnightink_outlineVariant">#303343</color>
+    <color name="midnightink_surfaceContainerLowest">#050611</color>
+    <color name="midnightink_surfaceContainerLow">#101323</color>
+    <color name="midnightink_surfaceContainer">#171A2A</color>
+    <color name="midnightink_surfaceContainerHigh">#1E2131</color>
+    <color name="midnightink_surfaceContainerHighest">#272A3A</color>
+</resources>

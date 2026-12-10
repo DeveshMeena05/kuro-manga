@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Aurora: Teal and violet light over deep night.-->
+<resources>
+    <color name="aurora_primary">#5EEAD4</color>
+    <color name="aurora_onPrimary">#06201C</color>
+    <color name="aurora_primaryContainer">#22504E</color>
+    <color name="aurora_onPrimaryContainer">#5EEAD4</color>
+    <color name="aurora_inversePrimary">#0F766E</color>
+    <color name="aurora_secondary">#A78BFA</color>
+    <color name="aurora_onSecondary">#06201C</color>
+    <color name="aurora_secondaryContainer">#353154</color>
+    <color name="aurora_onSecondaryContainer">#AB90FA</color>
+    <color name="aurora_tertiary">#F0ABFC</color>
+    <color name="aurora_onTertiary">#06201C</color>
+    <color name="aurora_tertiaryContainer">#493A55</color>
+    <color name="aurora_onTertiaryContainer">#F0ABFC</color>
+    <color name="aurora_background">#080E14</color>
+    <color name="aurora_onBackground">#EAF4F4</color>
+    <color name="aurora_surface">#080E14</color>
+    <color name="aurora_onSurface">#EAF4F4</color>
+    <color name="aurora_surfaceVariant">#181E24</color>
+    <color name="aurora_onSurfaceVariant">#B8C1C3</color>
+    <color name="aurora_surfaceTint">#5EEAD4</color>
+    <color name="aurora_inverseSurface">#E1E2E3</color>
+    <color name="aurora_inverseOnSurface">#080E14</color>
+    <color name="aurora_onErrorContainer">#FFDAD6</color>
+    <color name="aurora_outline">#798184</color>
+    <color name="aurora_outlineVariant">#31373C</color>
+    <color name="aurora_surfaceContainerLowest">#05090D</color>
+    <color name="aurora_surfaceContainerLow">#11171D</color>
+    <color name="aurora_surfaceContainer">#181E24</color>
+    <color name="aurora_surfaceContainerHigh">#1F252A</color>
+    <color name="aurora_surfaceContainerHighest">#282E33</color>
+</resources>

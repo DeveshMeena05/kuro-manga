@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Sage Mist: Muted green, calm and quiet.-->
+<resources>
+    <color name="sagemist_primary">#3A7351</color>
+    <color name="sagemist_onPrimary">#FFFFFF</color>
+    <color name="sagemist_primaryContainer">#D8E3DC</color>
+    <color name="sagemist_onPrimaryContainer">#376C4C</color>
+    <color name="sagemist_inversePrimary">#A8D5B5</color>
+    <color name="sagemist_secondary">#5F6F58</color>
+    <color name="sagemist_onSecondary">#FFFFFF</color>
+    <color name="sagemist_secondaryContainer">#DFE2DE</color>
+    <color name="sagemist_onSecondaryContainer">#586651</color>
+    <color name="sagemist_tertiary">#7D6E29</color>
+    <color name="sagemist_onTertiary">#FFFFFF</color>
+    <color name="sagemist_tertiaryContainer">#E2DFD0</color>
+    <color name="sagemist_onTertiaryContainer">#6E6024</color>
+    <color name="sagemist_background">#F3F7F2</color>
+    <color name="sagemist_onBackground">#101712</color>
+    <color name="sagemist_surface">#F3F7F2</color>
+    <color name="sagemist_onSurface">#101712</color>
+    <color name="sagemist_surfaceVariant">#EAEEE9</color>
+    <color name="sagemist_onSurfaceVariant">#424843</color>
+    <color name="sagemist_surfaceTint">#3A7351</color>
+    <color name="sagemist_inverseSurface">#0E140F</color>
+    <color name="sagemist_inverseOnSurface">#F3F7F2</color>
+    <color name="sagemist_onErrorContainer">#410002</color>
+    <color name="sagemist_outline">#828782</color>
+    <color name="sagemist_outlineVariant">#CFD3CE</color>
+    <color name="sagemist_surfaceContainerLowest">#FFFFFF</color>
+    <color name="sagemist_surfaceContainerLow">#FAFBF9</color>
+    <color name="sagemist_surfaceContainer">#EAEEE9</color>
+    <color name="sagemist_surfaceContainerHigh">#E3E7E2</color>
+    <color name="sagemist_surfaceContainerHighest">#DCE1DC</color>
+</resources>

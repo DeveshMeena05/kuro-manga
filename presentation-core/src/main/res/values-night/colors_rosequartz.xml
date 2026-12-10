@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Rose Quartz: Soft blush glass with warm highlights.-->
+<resources>
+    <color name="rosequartz_primary">#F4A6C0</color>
+    <color name="rosequartz_onPrimary">#2A0F1B</color>
+    <color name="rosequartz_primaryContainer">#563A43</color>
+    <color name="rosequartz_onPrimaryContainer">#F4A6C0</color>
+    <color name="rosequartz_inversePrimary">#B0335F</color>
+    <color name="rosequartz_secondary">#D9B4C4</color>
+    <color name="rosequartz_onSecondary">#2A0F1B</color>
+    <color name="rosequartz_secondaryContainer">#4A3A41</color>
+    <color name="rosequartz_onSecondaryContainer">#D9B4C4</color>
+    <color name="rosequartz_tertiary">#F2C6A0</color>
+    <color name="rosequartz_onTertiary">#2A0F1B</color>
+    <color name="rosequartz_tertiaryContainer">#513F37</color>
+    <color name="rosequartz_onTertiaryContainer">#F2C6A0</color>
+    <color name="rosequartz_background">#120B0E</color>
+    <color name="rosequartz_onBackground">#F8EEF1</color>
+    <color name="rosequartz_surface">#120B0E</color>
+    <color name="rosequartz_onSurface">#F8EEF1</color>
+    <color name="rosequartz_surfaceVariant">#221B1E</color>
+    <color name="rosequartz_onSurfaceVariant">#C5BCBF</color>
+    <color name="rosequartz_surfaceTint">#F4A6C0</color>
+    <color name="rosequartz_inverseSurface">#E3E2E2</color>
+    <color name="rosequartz_inverseOnSurface">#120B0E</color>
+    <color name="rosequartz_onErrorContainer">#FFDAD6</color>
+    <color name="rosequartz_outline">#857C80</color>
+    <color name="rosequartz_outlineVariant">#3B3437</color>
+    <color name="rosequartz_surfaceContainerLowest">#0C0709</color>
+    <color name="rosequartz_surfaceContainerLow">#1B1417</color>
+    <color name="rosequartz_surfaceContainer">#221B1E</color>
+    <color name="rosequartz_surfaceContainerHigh">#292225</color>
+    <color name="rosequartz_surfaceContainerHighest">#322B2E</color>
+</resources>
