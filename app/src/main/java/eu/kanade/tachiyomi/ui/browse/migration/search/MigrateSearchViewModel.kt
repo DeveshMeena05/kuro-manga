@@ -8,8 +8,8 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
-import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.manga.model.toSManga
+import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
@@ -76,26 +76,56 @@ class MigrateSearchViewModel(
             val currentSource = sourceManager.get(current.source)
             val targetSource = sourceManager.get(target.source)
             if (currentSource == null || targetSource == null) {
-                updateState { it.copy(dialog = SearchViewModel.Dialog.SourceChapterCountWarning(null, null, "Chapter counts could not be checked for one of these sources.")) }
+                updateState {
+                    it.copy(
+                        dialog = SearchViewModel.Dialog.SourceChapterCountWarning(
+                            null,
+                            null,
+                            "Chapter counts could not be checked for one of these sources.",
+                        ),
+                    )
+                }
                 return@launch
             }
             try {
                 val currentCount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    currentSource.getMangaUpdate(current.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true).chapters.size
+                    currentSource.getMangaUpdate(
+                        current.toSManga(),
+                        emptyList(),
+                        fetchDetails = false,
+                        fetchChapters = true,
+                    ).chapters.size
                 }
                 val targetCount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    targetSource.getMangaUpdate(target.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true).chapters.size
+                    targetSource.getMangaUpdate(
+                        target.toSManga(),
+                        emptyList(),
+                        fetchDetails = false,
+                        fetchChapters = true,
+                    ).chapters.size
                 }
                 if (targetCount < currentCount) {
                     updateState {
-                        it.copy(dialog = SearchViewModel.Dialog.SourceChapterCountWarning(currentCount, targetCount, "This source has fewer chapters than the current source."))
+                        it.copy(
+                            dialog = SearchViewModel.Dialog.SourceChapterCountWarning(
+                                currentCount,
+                                targetCount,
+                                "This source has fewer chapters than the current source.",
+                            ),
+                        )
                     }
                 } else {
                     setMigrateDialog(mangaId, target)
                 }
             } catch (e: Exception) {
                 updateState {
-                    it.copy(dialog = SearchViewModel.Dialog.SourceChapterCountWarning(null, null, "Could not verify chapter counts. Please try again later."))
+                    it.copy(
+                        dialog = SearchViewModel.Dialog.SourceChapterCountWarning(
+                            null,
+                            null,
+                            "Could not verify chapter counts. Please try again later.",
+                        ),
+                    )
                 }
             }
         }

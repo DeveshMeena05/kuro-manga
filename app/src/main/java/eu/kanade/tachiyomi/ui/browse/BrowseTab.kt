@@ -32,9 +32,9 @@ import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import mihon.core.navigation.GlobalSearchRoute
+import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Public
-import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.AlertDialog
 
@@ -81,7 +81,9 @@ fun BrowseTab() {
             title = { Text("Open a website") },
             text = {
                 Column {
-                    Text("Open a manga website inside Mihon's browser. This lets you complete normal website verification when supported.")
+                    Text(
+                        "Open a manga website inside Mihon's browser. This lets you complete normal website verification when supported.",
+                    )
                     OutlinedTextField(
                         value = websiteAddress,
                         onValueChange = {

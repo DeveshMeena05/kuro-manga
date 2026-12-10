@@ -13,23 +13,25 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -40,8 +42,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -54,8 +56,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.util.fastForEach
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -179,12 +179,20 @@ fun HomeScreen() {
     }
     val navigationSuiteState = rememberNavigationSuiteScaffoldState()
     val context = LocalContext.current
-    val navPrefs = remember(context) { context.getSharedPreferences("kuro_navigation", android.content.Context.MODE_PRIVATE) }
+    val navPrefs =
+        remember(context) { context.getSharedPreferences("kuro_navigation", android.content.Context.MODE_PRIVATE) }
     var glassBarVisible by remember { mutableStateOf(true) }
     var showNavigationCustomization by remember { mutableStateOf(false) }
     var navPosition by remember { mutableStateOf(navPrefs.getString("position", "bottom") ?: "bottom") }
     var tabOrder by remember { mutableStateOf(loadTabOrder(navPrefs.getString("order", null))) }
-    var visibleTabs by remember { mutableStateOf(navPrefs.getStringSet("visible", TABS.map(::routeKey).toMutableSet())?.toSet() ?: TABS.map(::routeKey).toSet()) }
+    var visibleTabs by remember {
+        mutableStateOf(
+            navPrefs.getStringSet(
+                "visible",
+                TABS.map(::routeKey).toMutableSet(),
+            )?.toSet() ?: TABS.map(::routeKey).toSet(),
+        )
+    }
     val displayedTabs = tabOrder.filter { routeKey(it) in visibleTabs }.ifEmpty { listOf(TopLevelRoute.Library) }
     LaunchedEffect(navigationSuiteState, tabletUi) {
         if (tabletUi) navigationSuiteState.show()
@@ -261,7 +269,17 @@ fun HomeScreen() {
 
         Box(Modifier.fillMaxSize()) {
             // The content is the blur source; the bar below samples it. The bar must not sit inside this Box.
-            Box(Modifier.fillMaxSize().padding(top = if (navPosition == "top" && glassBarVisible) 84.dp else 0.dp).hazeSource(hazeState)) {
+            Box(
+                Modifier.fillMaxSize().padding(
+                    top = if (navPosition == "top" &&
+                        glassBarVisible
+                    ) {
+                        84.dp
+                    } else {
+                        0.dp
+                    },
+                ).hazeSource(hazeState),
+            ) {
                 CompositionLocalProvider(LocalFloatingBarInset provides barInset) {
                     tabContent()
                 }
@@ -270,13 +288,33 @@ fun HomeScreen() {
             AnimatedVisibility(
                 visible = glassBarVisible,
                 modifier = Modifier.align(if (navPosition == "top") Alignment.TopCenter else Alignment.BottomCenter),
-                enter = if (navPosition == "top") slideInVertically { -it } + fadeIn() else slideInVertically { it } + fadeIn(),
-                exit = if (navPosition == "top") slideOutVertically { -it } + fadeOut() else slideOutVertically { it } + fadeOut(),
+                enter = if (navPosition ==
+                    "top"
+                ) {
+                    slideInVertically { -it } + fadeIn()
+                } else {
+                    slideInVertically { it } + fadeIn()
+                },
+                exit = if (navPosition ==
+                    "top"
+                ) {
+                    slideOutVertically { -it } + fadeOut()
+                } else {
+                    slideOutVertically { it } + fadeOut()
+                },
             ) {
                 GlassNavigationBar(
                     hazeState = hazeState,
                     modifier = Modifier
-                        .then(if (navPosition == "top") Modifier.statusBarsPadding() else Modifier.navigationBarsPadding())
+                        .then(
+                            if (navPosition ==
+                                "top"
+                            ) {
+                                Modifier.statusBarsPadding()
+                            } else {
+                                Modifier.navigationBarsPadding()
+                            },
+                        )
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                 ) {
                     displayedTabs.fastForEach { GlassNavigationItem(it, tabNavigator) }
@@ -292,15 +330,25 @@ fun HomeScreen() {
     if (showNavigationCustomization) {
         NavigationCustomizationDialog(
             position = navPosition,
-            onPositionChange = { navPosition = it; navPrefs.edit().putString("position", it).apply() },
+            onPositionChange = {
+                navPosition = it
+                navPrefs.edit().putString("position", it).apply()
+            },
             order = tabOrder,
-            onOrderChange = { tabOrder = it; navPrefs.edit().putString("order", it.joinToString(",") { routeKey(it) }).apply() },
+            onOrderChange = {
+                tabOrder = it
+                navPrefs.edit().putString("order", it.joinToString(",") { routeKey(it) }).apply()
+            },
             visibleTabs = visibleTabs,
             onVisibleTabsChange = {
                 visibleTabs = it
                 navPrefs.edit().putStringSet("visible", it.toMutableSet()).apply()
                 if (routeKey(tabNavigator.current as? TopLevelRoute ?: TopLevelRoute.Library) !in it) {
-                    tabNavigator.replaceAll(tabOrder.firstOrNull { tab -> routeKey(tab) in it } ?: TopLevelRoute.Library)
+                    tabNavigator.replaceAll(
+                        tabOrder.firstOrNull { tab ->
+                            routeKey(tab) in it
+                        } ?: TopLevelRoute.Library,
+                    )
                 }
             },
             onDismiss = { showNavigationCustomization = false },
@@ -487,7 +535,6 @@ private val TABS: List<TopLevelRoute> = listOf(
     TopLevelRoute.Browse,
     TopLevelRoute.More,
 )
-
 
 private fun routeKey(route: TopLevelRoute): String = when (route) {
     TopLevelRoute.Library -> "library"

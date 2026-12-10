@@ -62,7 +62,9 @@ fun MigrateSearchScreen(mangaId: Long) {
                         buildString {
                             append(dialog.message)
                             if (dialog.currentCount != null && dialog.targetCount != null) {
-                                append("\n\nCurrent source: ${dialog.currentCount} chapters\nCandidate source: ${dialog.targetCount} chapters")
+                                append(
+                                    "\n\nCurrent source: ${dialog.currentCount} chapters\nCandidate source: ${dialog.targetCount} chapters",
+                                )
                             }
                         },
                     )
