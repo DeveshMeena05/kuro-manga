@@ -34,6 +34,10 @@ The design direction uses monochrome surfaces, rounded components, subtle transl
 
 This repository is intended for development, experimentation, and learning. The interface is being refined while preserving the upstream project's existing functionality wherever possible.
 
+## Releases
+
+https://github.com/DeveshMeena05/kuro-manga/releases/tag/v0.1.0-beta
+
 ## Getting started
 
 1. Install [Android Studio](https://developer.android.com/studio).
