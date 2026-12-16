@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.glass.GlassOptics
 import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
 
 /**
@@ -38,6 +40,22 @@ import dev.chrisbanes.haze.glass.hazeGlass
  * Scaffold sample it to draw real glass over the scrolling content. Null outside a Scaffold.
  */
 val LocalGlassHazeState = staticCompositionLocalOf<HazeState?> { null }
+
+/** Blur-only glass: no refraction or depth pass, which keeps scrolling and page transitions at full frame rate. */
+private val LightGlassOptics = GlassOptics(
+    refractionStrength = 0f,
+    refractionDisplacement = 0.dp,
+    depth = OpticalSizeValue.Fixed(0f),
+    blurRadius = OpticalSizeValue.Fixed(18.dp),
+    refractionDetailIntensity = 0f,
+)
+
+fun cheapGlassStyle(tint: Color, shape: RoundedCornerShape): GlassStyle = GlassStyle.regular.then {
+    optics(LightGlassOptics)
+    specularIntensity(0f)
+    tint(tint)
+    shape(shape)
+}
 
 val GlassCardShape: Shape = RoundedCornerShape(24.dp)
 val GlassDialogShape: Shape = RoundedCornerShape(32.dp)
@@ -113,13 +131,8 @@ fun Modifier.glassBar(): Modifier {
     val surface = MaterialTheme.colorScheme.surface
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
 
-    val glass = if (hazeState != null) {
-        val style = remember(surface) {
-            GlassStyle.regular.then {
-                tint(surface.copy(alpha = 0.40f))
-                shape(RoundedCornerShape(0.dp))
-            }
-        }
+    val glass = if (hazeState != null && !LocalPerformanceMode.current) {
+        val style = remember(surface) { cheapGlassStyle(surface.copy(alpha = 0.40f), RoundedCornerShape(0.dp)) }
         this.hazeGlass(input = HazeInput.Sources(hazeState), style = style)
     } else {
         this.background(surface.copy(alpha = 0.92f))

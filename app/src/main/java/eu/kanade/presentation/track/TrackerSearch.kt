@@ -1,5 +1,6 @@
 package eu.kanade.presentation.track
 
+import tachiyomi.presentation.core.components.searchExpand
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -122,6 +123,7 @@ fun TrackerSearch(
                         BasicTextField(
                             state = state,
                             modifier = Modifier
+                                .searchExpand()
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester)
                                 .runOnEnterKeyPressed(action = dispatchQueryAndClearFocus),

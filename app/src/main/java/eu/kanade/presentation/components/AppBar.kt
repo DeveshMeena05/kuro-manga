@@ -1,5 +1,6 @@
 package eu.kanade.presentation.components
 
+import tachiyomi.presentation.core.components.searchExpand
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -325,6 +326,7 @@ fun SearchToolbar(
             BasicTextField(
                 state = searchFieldState,
                 modifier = Modifier
+                    .searchExpand()
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
                     .clip(CircleShape)

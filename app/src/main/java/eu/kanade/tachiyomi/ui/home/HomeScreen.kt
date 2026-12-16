@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.home
 
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
@@ -87,8 +88,6 @@ import mihon.core.navigation.Navigator
 import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.rememberNavigator
 import mihon.presentation.core.util.isTabletUi
-import soup.compose.material.motion.animation.materialFadeThroughIn
-import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.LocalFloatingBarInset
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -514,7 +513,7 @@ sealed interface TabEvent {
 }
 
 @Suppress("ConstPropertyName")
-private const val TabFadeDuration = 260
+private const val TabFadeDuration = 180
 
 data class ShowBottomNavEvent(val visible: Boolean)
 
@@ -523,10 +522,7 @@ data class TabOptions(
     val icon: Painter,
 )
 
-private val spec = materialFadeThroughIn(
-    initialScale = 1f,
-    durationMillis = TabFadeDuration,
-) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
+private val spec = fadeIn(tween(TabFadeDuration)) togetherWith fadeOut(tween(TabFadeDuration / 2))
 
 private val TABS: List<TopLevelRoute> = listOf(
     TopLevelRoute.Library,
