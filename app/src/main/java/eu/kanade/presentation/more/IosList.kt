@@ -127,7 +127,11 @@ fun IosRow(
             }
         }
         Spacer(Modifier.width(8.dp))
-        if (trailing != null) trailing() else if (onClick != null) Chevron()
+        if (trailing != null) {
+            trailing()
+        } else if (onClick != null) {
+            Chevron()
+        }
     }
     if (divider) {
         Box(
@@ -167,6 +171,12 @@ private fun Chevron() {
     Canvas(Modifier.size(width = 8.dp, height = 14.dp)) {
         val w = 2.dp.toPx()
         drawLine(color, Offset(w / 2, w / 2), Offset(size.width - w / 2, size.height / 2), w, StrokeCap.Round)
-        drawLine(color, Offset(size.width - w / 2, size.height / 2), Offset(w / 2, size.height - w / 2), w, StrokeCap.Round)
+        drawLine(
+            color,
+            Offset(size.width - w / 2, size.height / 2),
+            Offset(w / 2, size.height - w / 2),
+            w,
+            StrokeCap.Round,
+        )
     }
 }

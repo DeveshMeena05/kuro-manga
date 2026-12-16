@@ -180,7 +180,13 @@ fun Modifier.searchExpand(): Modifier {
 /** One shared progress value for every placeholder in a skeleton. Static in Performance mode. */
 @Composable
 fun rememberShimmerProgress(): State<Float> {
-    if (LocalPerformanceMode.current) return remember { object : State<Float> { override val value = -1f } }
+    if (LocalPerformanceMode.current) {
+        return remember {
+            object : State<Float> {
+                override val value = -1f
+            }
+        }
+    }
     return rememberInfiniteTransition(label = "shimmer").animateFloat(
         initialValue = -0.6f,
         targetValue = 1.6f,

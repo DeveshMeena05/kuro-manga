@@ -1,6 +1,5 @@
 package eu.kanade.presentation.components
 
-import tachiyomi.presentation.core.components.searchExpand
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -66,6 +65,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.glassBar
 import tachiyomi.presentation.core.components.glassEdgeBrush
 import tachiyomi.presentation.core.components.glassFillColor
+import tachiyomi.presentation.core.components.searchExpand
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed

@@ -208,7 +208,8 @@ data object SettingsMainScreen : NavKey {
     )
 
     private val SectionStarts = listOf(0, 5, 8)
-    private val IosTints = listOf(IosBlue, IosOrange, IosPurple, IosGreen, IosTeal, IosIndigo, IosGray, IosPink, IosGray, IosBlue)
+    private val IosTints =
+        listOf(IosBlue, IosOrange, IosPurple, IosGreen, IosTeal, IosIndigo, IosGray, IosPink, IosGray, IosBlue)
 
     private val items = listOf(
         Item(
