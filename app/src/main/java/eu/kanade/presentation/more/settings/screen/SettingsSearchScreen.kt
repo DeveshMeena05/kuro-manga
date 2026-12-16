@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.settings.screen
 
+import tachiyomi.presentation.core.components.searchExpand
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -101,6 +102,7 @@ fun SettingsSearchScreen() {
                         BasicTextField(
                             state = textFieldState,
                             modifier = Modifier
+                                .searchExpand()
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester)
                                 .runOnEnterKeyPressed(action = focusManager::clearFocus),

@@ -2,6 +2,9 @@ package eu.kanade.presentation.more.settings.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,6 +29,15 @@ import androidx.navigation3.runtime.NavKey
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.more.IosBlue
+import eu.kanade.presentation.more.IosGray
+import eu.kanade.presentation.more.IosGreen
+import eu.kanade.presentation.more.IosIndigo
+import eu.kanade.presentation.more.IosOrange
+import eu.kanade.presentation.more.IosPink
+import eu.kanade.presentation.more.IosPurple
+import eu.kanade.presentation.more.IosRow
+import eu.kanade.presentation.more.IosTeal
 import eu.kanade.presentation.more.settings.screen.about.getVersionName
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import kotlinx.serialization.Serializable
@@ -129,13 +141,7 @@ data object SettingsMainScreen : NavKey {
                         key = { _, item -> item.hashCode() },
                     ) { index, item ->
                         val selected = indexSelected == index
-                        var modifier: Modifier = if (twoPane) {
-                            Modifier
-                        } else {
-                            Modifier
-                                .padding(horizontal = 16.dp)
-                                .glassGroupItem(index, items.size)
-                        }
+                        var modifier: Modifier = Modifier
                         var contentColor = LocalContentColor.current
                         if (twoPane) {
                             modifier = Modifier
@@ -152,14 +158,35 @@ data object SettingsMainScreen : NavKey {
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             }
                         }
-                        CompositionLocalProvider(LocalContentColor provides contentColor) {
-                            TextPreferenceWidget(
-                                modifier = modifier,
-                                title = stringResource(item.titleRes),
-                                subtitle = item.formatSubtitle(),
-                                icon = item.icon,
-                                onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
-                            )
+                        if (twoPane) {
+                            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                                TextPreferenceWidget(
+                                    modifier = modifier,
+                                    title = stringResource(item.titleRes),
+                                    subtitle = item.formatSubtitle(),
+                                    icon = item.icon,
+                                    onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
+                                )
+                            }
+                        } else {
+                            val start = SectionStarts.last { it <= index }
+                            val end = SectionStarts.firstOrNull { it > index } ?: items.size
+                            if (index == start) Spacer(Modifier.height(if (index == 0) 8.dp else 24.dp))
+                            val last = index == end - 1
+                            Column(
+                                Modifier
+                                    .padding(horizontal = 16.dp)
+                                    .glassGroupItem(index - start, end - start),
+                            ) {
+                                IosRow(
+                                    title = stringResource(item.titleRes),
+                                    subtitle = item.formatSubtitle(),
+                                    icon = item.icon,
+                                    tint = IosTints[index % IosTints.size],
+                                    divider = !last,
+                                    onClick = { navigator.navigate(item.screen, twoPane) },
+                                )
+                            }
                         }
                     }
                 }
@@ -179,6 +206,9 @@ data object SettingsMainScreen : NavKey {
         val icon: ImageVector,
         val screen: NavKey,
     )
+
+    private val SectionStarts = listOf(0, 5, 8)
+    private val IosTints = listOf(IosBlue, IosOrange, IosPurple, IosGreen, IosTeal, IosIndigo, IosGray, IosPink, IosGray, IosBlue)
 
     private val items = listOf(
         Item(
