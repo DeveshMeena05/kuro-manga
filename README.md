@@ -22,7 +22,7 @@ The design direction uses monochrome surfaces, rounded components, subtle transl
 
 ## Highlights
 
-- **Kuro branding** — a black crow logo and a restrained black-and-white visual identity.
+- **Kuro branding** — a black crow logo and a restrained black-and-green visual identity.
 - **Liquid Glass-inspired UI** — softer surfaces and a cleaner, more modern presentation.
 - **Refined Browse experience** — a simplified tab presentation for browsing-related sections.
 - **Library grid** — a four-column default layout, with the number of rows depending on screen size.
