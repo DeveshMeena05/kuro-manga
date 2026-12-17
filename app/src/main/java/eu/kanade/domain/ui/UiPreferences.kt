@@ -5,6 +5,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.domain.ui.model.CornerStyle
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
@@ -26,9 +27,17 @@ class UiPreferences(
 
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
-    val appTheme: Preference<AppTheme> = preferenceStore.getEnum("pref_app_theme", AppTheme.FROST)
+    val appTheme: Preference<AppTheme> = preferenceStore.getEnum("pref_app_theme", AppTheme.IOS)
 
     val themeDarkAmoled: Preference<Boolean> = preferenceStore.getBoolean("pref_theme_dark_amoled_key", false)
+
+    /** ARGB color picked by the user, or 0 to use the accent of the selected app theme. */
+    val themeAccentColor: Preference<Int> = preferenceStore.getInt("pref_theme_accent_color", 0)
+
+    val themeCornerStyle: Preference<CornerStyle> = preferenceStore.getEnum("pref_theme_corner_style", CornerStyle.DEFAULT)
+
+    /** Percent, 50 to 150. */
+    val themeGlassStrength: Preference<Int> = preferenceStore.getInt("pref_theme_glass_strength", 100)
 
     val performanceMode: Preference<Boolean> = preferenceStore.getBoolean("pref_performance_mode", false)
 

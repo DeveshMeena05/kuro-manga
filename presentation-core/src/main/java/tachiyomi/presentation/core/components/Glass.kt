@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
@@ -34,6 +33,7 @@ import dev.chrisbanes.haze.glass.GlassOptics
 import dev.chrisbanes.haze.glass.GlassStyle
 import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
+import tachiyomi.presentation.core.theme.LocalStyleTokens
 
 /**
  * The blur source of the closest [tachiyomi.presentation.core.components.material.Scaffold]. Bars inside the
@@ -60,15 +60,14 @@ fun cheapGlassStyle(tint: Color, shape: RoundedCornerShape): GlassStyle = GlassS
 val GlassCardShape: Shape = RoundedCornerShape(24.dp)
 val GlassDialogShape: Shape = RoundedCornerShape(32.dp)
 
-private val GlassCardRadius = 24.dp
-
 @Composable
 fun glassFillColor(): Color {
     val colorScheme = MaterialTheme.colorScheme
+    val strength = LocalStyleTokens.current.glassStrength
     return if (colorScheme.background.luminance() < 0.5f) {
-        colorScheme.onSurface.copy(alpha = 0.07f)
+        colorScheme.onSurface.copy(alpha = (0.07f * strength).coerceIn(0.02f, 0.2f))
     } else {
-        Color.White.copy(alpha = 0.62f)
+        Color.White.copy(alpha = (0.40f + 0.22f * strength).coerceIn(0.4f, 0.92f))
     }
 }
 
@@ -98,13 +97,45 @@ fun Modifier.glassSurface(shape: Shape = GlassCardShape): Modifier {
  */
 @Composable
 fun Modifier.glassGroupItem(index: Int, count: Int): Modifier {
-    val shape = when {
-        count <= 1 -> RoundedCornerShape(GlassCardRadius)
-        index == 0 -> RoundedCornerShape(topStart = GlassCardRadius, topEnd = GlassCardRadius)
-        index == count - 1 -> RoundedCornerShape(bottomStart = GlassCardRadius, bottomEnd = GlassCardRadius)
-        else -> RectangleShape
-    }
-    return glassSurface(shape)
+    return glassSurface(groupedShape(isFirst = index == 0, isLast = index == count - 1))
+}
+
+@Composable
+private fun groupedShape(isFirst: Boolean, isLast: Boolean): Shape {
+    val radius = LocalStyleTokens.current.cardRadius
+    return RoundedCornerShape(
+        topStart = if (isFirst) radius else 0.dp,
+        topEnd = if (isFirst) radius else 0.dp,
+        bottomStart = if (isLast) radius else 0.dp,
+        bottomEnd = if (isLast) radius else 0.dp,
+    )
+}
+
+/**
+ * One row of a card-like list that is built from separate lazy items. Rows between a group's first and last
+ * item are square, so neighbors read as one card, and every row but the last gets a hairline divider.
+ */
+@Composable
+fun Modifier.glassListRow(
+    isFirst: Boolean,
+    isLast: Boolean,
+    dividerInset: Dp = 16.dp,
+): Modifier {
+    val divider = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    return this
+        .padding(horizontal = 16.dp)
+        .glassSurface(groupedShape(isFirst, isLast))
+        .drawWithContent {
+            drawContent()
+            if (isLast) return@drawWithContent
+            val inset = dividerInset.toPx()
+            drawLine(
+                color = divider,
+                start = Offset(inset, size.height),
+                end = Offset(size.width, size.height),
+                strokeWidth = 0.5.dp.toPx(),
+            )
+        }
 }
 
 /** A glass card for a block of related rows. */
@@ -130,9 +161,12 @@ fun Modifier.glassBar(): Modifier {
     val hazeState = LocalGlassHazeState.current
     val surface = MaterialTheme.colorScheme.surface
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val strength = LocalStyleTokens.current.glassStrength
 
     val glass = if (hazeState != null && !LocalPerformanceMode.current) {
-        val style = remember(surface) { cheapGlassStyle(surface.copy(alpha = 0.40f), RoundedCornerShape(0.dp)) }
+        val style = remember(surface, strength) {
+            cheapGlassStyle(surface.copy(alpha = (0.40f * strength).coerceIn(0.15f, 0.85f)), RoundedCornerShape(0.dp))
+        }
         this.hazeGlass(input = HazeInput.Sources(hazeState), style = style)
     } else {
         this.background(surface.copy(alpha = 0.92f))

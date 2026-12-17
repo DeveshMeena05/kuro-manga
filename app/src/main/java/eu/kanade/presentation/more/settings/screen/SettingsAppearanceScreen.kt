@@ -10,11 +10,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.CornerStyle
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.widget.AccentColorPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
@@ -45,6 +47,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
 
         return listOf(
             getThemeGroup(uiPreferences = uiPreferences),
+            getCustomizeGroup(uiPreferences = uiPreferences),
             getDisplayGroup(uiPreferences = uiPreferences),
         )
     }
@@ -94,6 +97,39 @@ data object SettingsAppearanceScreen : SearchableSettings {
                         (context as? Activity)?.let { ActivityCompat.recreate(it) }
                         true
                     },
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getCustomizeGroup(
+        uiPreferences: UiPreferences,
+    ): Preference.PreferenceGroup {
+        val accentPref = uiPreferences.themeAccentColor
+        val accent by accentPref.collectAsState()
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.pref_category_customize),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.CustomPreference(
+                    title = stringResource(MR.strings.pref_accent_color),
+                ) {
+                    AccentColorPreferenceWidget(
+                        value = accent,
+                        onValueChange = { accentPref.set(it) },
+                    )
+                },
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.themeCornerStyle,
+                    entries = CornerStyle.entries.associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_corner_style),
+                ),
+                Preference.PreferenceItem.SliderPreference(
+                    preference = uiPreferences.themeGlassStrength,
+                    title = stringResource(MR.strings.pref_glass_strength),
+                    valueText = { "$it%" },
+                    valueRange = 50..150 step 10,
                 ),
             ),
         )

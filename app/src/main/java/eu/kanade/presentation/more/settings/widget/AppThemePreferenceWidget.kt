@@ -1,56 +1,38 @@
 package eu.kanade.presentation.more.settings.widget
 
-import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.model.AppTheme
-import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.TachiyomiTheme
-import eu.kanade.tachiyomi.util.system.DeviceUtil
-import eu.kanade.tachiyomi.util.system.isDynamicColorAvailable
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
-import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.LocalStyleTokens
 import tachiyomi.presentation.core.util.secondaryItemAlpha
+
+private val ThemeChoices = listOf(AppTheme.IOS, AppTheme.ONE_UI)
 
 @Composable
 internal fun AppThemePreferenceWidget(
@@ -60,210 +42,125 @@ internal fun AppThemePreferenceWidget(
 ) {
     BasePreferenceWidget(
         subcomponent = {
-            AppThemesList(
-                currentTheme = value,
-                amoled = amoled,
-                onItemClick = onItemClick,
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PrefsHorizontalPadding),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ThemeChoices.forEach { appTheme ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        TachiyomiTheme(appTheme = appTheme, amoled = amoled) {
+                            AppThemePreviewItem(
+                                selected = value.style == appTheme.style,
+                                onClick = { onItemClick(appTheme) },
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(appTheme.titleRes!!),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .secondaryItemAlpha(),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
         },
     )
 }
 
+/** A tiny screen drawn with the colors and shapes of the theme it sits in. */
 @Composable
-private fun AppThemesList(
-    currentTheme: AppTheme,
-    amoled: Boolean,
-    onItemClick: (AppTheme) -> Unit,
-) {
-    val context = LocalContext.current
-    val appThemes = remember {
-        AppTheme.entries
-            .filterNot { it.titleRes == null || (it == AppTheme.MONET && !DeviceUtil.isDynamicColorAvailable) }
-    }
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = PrefsHorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-    ) {
-        items(
-            items = appThemes,
-            key = { it.name },
-        ) { appTheme ->
-            Column(
-                modifier = Modifier
-                    .width(114.dp)
-                    .padding(top = 8.dp),
-            ) {
-                TachiyomiTheme(
-                    appTheme = appTheme,
-                    amoled = amoled,
-                ) {
-                    AppThemePreviewItem(
-                        selected = currentTheme == appTheme,
-                        onClick = {
-                            onItemClick(appTheme)
-                            (context as? Activity)?.let { ActivityCompat.recreate(it) }
-                        },
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = stringResource(appTheme.titleRes!!),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .secondaryItemAlpha(),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    minLines = 2,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun AppThemePreviewItem(
+private fun AppThemePreviewItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val tokens = LocalStyleTokens.current
+    val colors = MaterialTheme.colorScheme
+    val frame = RoundedCornerShape(18.dp)
+    val rowShape = RoundedCornerShape(tokens.cardRadius / 2)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(9f / 16f)
+            .aspectRatio(3f / 4f)
+            .clip(frame)
+            .background(colors.background)
             .border(
-                width = 4.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    DividerDefaults.color
-                },
-                shape = RoundedCornerShape(17.dp),
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) colors.primary else colors.outlineVariant,
+                shape = frame,
             )
-            .padding(4.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(MaterialTheme.colorScheme.background)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // App Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(40.dp)
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight(0.8f)
-                    .weight(0.7f)
-                    .padding(end = 4.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        shape = MaterialTheme.shapes.small,
-                    ),
-            )
-
-            Box(
-                modifier = Modifier.weight(0.3f),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                if (selected) {
-                    Icon(
-                        imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
-                        contentDescription = stringResource(MR.strings.selected),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-
-        // Cover
         Box(
             modifier = Modifier
-                .padding(start = 8.dp, top = 2.dp)
-                .background(
-                    color = DividerDefaults.color,
-                    shape = MaterialTheme.shapes.small,
-                )
-                .fillMaxWidth(0.5f)
-                .aspectRatio(MangaCover.Book.ratio),
-        ) {
+                .fillMaxWidth(0.45f)
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(colors.onSurface.copy(alpha = 0.7f)),
+        )
+        repeat(3) {
             Row(
                 modifier = Modifier
-                    .padding(4.dp)
-                    .size(width = 24.dp, height = 16.dp)
-                    .clip(RoundedCornerShape(5.dp)),
+                    .fillMaxWidth()
+                    .height(24.dp)
+                    .clip(rowShape)
+                    .background(colors.surfaceContainer)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .width(12.dp)
-                        .background(MaterialTheme.colorScheme.tertiary),
+                        .size(11.dp)
+                        .clip(if (tokens.isOneUi) CircleShape else RoundedCornerShape(3.dp))
+                        .background(colors.primary),
                 )
+                Spacer(modifier = Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .width(12.dp)
-                        .background(MaterialTheme.colorScheme.secondary),
+                        .weight(1f)
+                        .height(5.dp)
+                        .clip(CircleShape)
+                        .background(colors.onSurface.copy(alpha = 0.25f)),
                 )
             }
         }
-
-        // Bottom bar
+        Spacer(modifier = Modifier.weight(1f))
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.BottomCenter,
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth(0.75f)
+                .height(16.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceContainerHighest),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .height(32.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(17.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.primary,
-                                shape = CircleShape,
-                            ),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .alpha(0.6f)
-                            .height(17.dp)
-                            .weight(1f)
-                            .background(
-                                color = MaterialTheme.colorScheme.onSurface,
-                                shape = MaterialTheme.shapes.small,
-                            ),
-                    )
-                }
-            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.34f)
+                    .height(12.dp)
+                    .padding(horizontal = 2.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary),
+            )
         }
     }
 }
 
 @PreviewLightDark
 @Composable
-private fun AppThemesListPreview() {
-    var appTheme by remember { mutableStateOf(AppTheme.FROST) }
-    TachiyomiTheme(appTheme = appTheme) {
-        Surface {
-            AppThemesList(
-                currentTheme = appTheme,
-                amoled = false,
-                onItemClick = { appTheme = it },
-            )
-        }
+private fun AppThemesPreview() {
+    val selected = remember { AppTheme.IOS }
+    TachiyomiTheme(appTheme = selected) {
+        AppThemePreferenceWidget(value = selected, amoled = false, onItemClick = {})
     }
 }

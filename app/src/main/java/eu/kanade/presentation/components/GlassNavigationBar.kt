@@ -56,6 +56,7 @@ import dev.chrisbanes.haze.glass.hazeGlass
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.LocalPerformanceMode
 import tachiyomi.presentation.core.components.cheapGlassStyle
+import tachiyomi.presentation.core.theme.LocalStyleTokens
 
 private val GlassNavigationBarHeight = 64.dp
 private val GlassNavigationBarMargin = 12.dp
@@ -86,7 +87,11 @@ fun GlassNavigationBar(
 ) {
     val perf = LocalPerformanceMode.current
     val surface = MaterialTheme.colorScheme.surface
-    val pillColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    val pillColor = if (LocalStyleTokens.current.isOneUi) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    }
     val hazeStyle = remember(surface) { cheapGlassStyle(surface.copy(alpha = 0.38f), CircleShape) }
     val edge = remember {
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f)))

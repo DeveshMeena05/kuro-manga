@@ -2,17 +2,20 @@ package eu.kanade.domain.ui.model
 
 import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.theme.AppStyle
 
 enum class AppTheme(val titleRes: StringResource?) {
-    FROST(MR.strings.theme_frost),
-    AURORA(MR.strings.theme_aurora),
-    ROSE_QUARTZ(MR.strings.theme_rosequartz),
-    MIDNIGHT_INK(MR.strings.theme_midnightink),
-    SAGE_MIST(MR.strings.theme_sagemist),
-    GRAPHITE(MR.strings.theme_graphite),
-    MONET(MR.strings.theme_monet),
+    IOS(MR.strings.theme_ios),
+    ONE_UI(MR.strings.theme_one_ui),
 
-    // Deprecated, kept so saved preferences and backups still load. They fall back to Frost.
+    // Deprecated, kept so saved preferences and backups still load. They fall back to iOS.
+    FROST(null),
+    AURORA(null),
+    ROSE_QUARTZ(null),
+    MIDNIGHT_INK(null),
+    SAGE_MIST(null),
+    GRAPHITE(null),
+    MONET(null),
     DEFAULT(null),
     CATPPUCCIN(null),
     GREEN_APPLE(null),
@@ -30,4 +33,7 @@ enum class AppTheme(val titleRes: StringResource?) {
     DARK_BLUE(null),
     HOT_PINK(null),
     BLUE(null),
+    ;
+
+    val style: AppStyle get() = if (this == ONE_UI) AppStyle.ONE_UI else AppStyle.IOS
 }
