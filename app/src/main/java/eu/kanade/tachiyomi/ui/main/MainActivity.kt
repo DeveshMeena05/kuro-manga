@@ -185,6 +185,21 @@ class MainActivity : BaseActivity() {
         registerSecureActivity(this)
     }
 
+    override fun onResume() {
+        super.onResume()
+        requestHighestRefreshRate()
+    }
+
+    private fun requestHighestRefreshRate() {
+        val highestRefreshRate = windowManager.defaultDisplay.supportedModes
+            .maxOfOrNull { it.refreshRate } ?: windowManager.defaultDisplay.refreshRate
+        if (highestRefreshRate > 0f) {
+            window.attributes = window.attributes.apply {
+                preferredRefreshRate = highestRefreshRate
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         graph.inject(this)
         val isLaunch = savedInstanceState == null
@@ -193,6 +208,10 @@ class MainActivity : BaseActivity() {
         val splashScreen = if (isLaunch) installSplashScreen() else null
 
         super.onCreate(savedInstanceState)
+
+        // Ask Android to use the device's highest supported refresh rate while Kuro is visible.
+        // The system may still cap this for battery saver, thermal, or user display settings.
+        requestHighestRefreshRate()
 
         lifecycleScope.launch {
             Migrator.awaitAndRelease()
