@@ -27,7 +27,6 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 internal class StorageStep : OnboardingStep {
-
     private var _isComplete by mutableStateOf(false)
 
     override val isComplete: Boolean
@@ -75,7 +74,8 @@ internal class StorageStep : OnboardingStep {
         }
 
         LaunchedEffect(Unit) {
-            storagePref.changes()
+            storagePref
+                .changes()
                 .collectLatest { _isComplete = storagePref.isSet() }
         }
     }

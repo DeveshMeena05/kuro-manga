@@ -29,8 +29,8 @@ class PagerPageHolder(
     readerThemedContext: Context,
     val viewer: PagerViewer,
     val page: ReaderPage,
-) : ReaderPageImageView(readerThemedContext), ViewPagerAdapter.PositionableView {
-
+) : ReaderPageImageView(readerThemedContext),
+    ViewPagerAdapter.PositionableView {
     /**
      * Item that identifies this view. Needed by the adapter to not recreate views.
      */
@@ -92,16 +92,28 @@ class PagerPageHolder(
             }
             page.statusFlow.collectLatest { state ->
                 when (state) {
-                    Page.State.Queue -> setQueued()
-                    Page.State.LoadPage -> setLoading()
+                    Page.State.Queue -> {
+                        setQueued()
+                    }
+
+                    Page.State.LoadPage -> {
+                        setLoading()
+                    }
+
                     Page.State.DownloadImage -> {
                         setDownloading()
                         page.progressFlow.collectLatest { value ->
                             progressIndicator?.setProgress(value)
                         }
                     }
-                    Page.State.Ready -> setImage()
-                    is Page.State.Error -> setError(state.error)
+
+                    Page.State.Ready -> {
+                        setImage()
+                    }
+
+                    is Page.State.Error -> {
+                        setError(state.error)
+                    }
                 }
             }
         }
@@ -145,18 +157,21 @@ class PagerPageHolder(
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
             // Splitting, merging and sampling the background decode the image, which is CPU work
-            val (source, isAnimated, background) = withContext(Dispatchers.Default) {
-                val source = viewer.simplePaged.processPagedImage(item, buffer, viewer is L2RPagerViewer) {
-                    viewer.onPageSplit(item, it)
+            val (source, isAnimated, background) =
+                withContext(Dispatchers.Default) {
+                    val source =
+                        viewer.simplePaged.processPagedImage(item, buffer, viewer is L2RPagerViewer) {
+                            viewer.onPageSplit(item, it)
+                        }
+                    val isAnimated = ImageUtil.isAnimatedAndSupported(source)
+                    val background =
+                        if (!isAnimated && viewer.general.automaticBackground) {
+                            ImageUtil.chooseBackground(context, source.peek().inputStream())
+                        } else {
+                            null
+                        }
+                    Triple(source, isAnimated, background)
                 }
-                val isAnimated = ImageUtil.isAnimatedAndSupported(source)
-                val background = if (!isAnimated && viewer.general.automaticBackground) {
-                    ImageUtil.chooseBackground(context, source.peek().inputStream())
-                } else {
-                    null
-                }
-                Triple(source, isAnimated, background)
-            }
             withContext(Dispatchers.Main) {
                 setImage(
                     source,
@@ -212,14 +227,17 @@ class PagerPageHolder(
     }
 
     private fun showErrorLayout(error: Throwable?) {
-        val errorLayout = errorLayout ?: ReaderPageErrorView(context).also {
-            addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-            errorLayout = it
-        }
+        val errorLayout =
+            errorLayout ?: ReaderPageErrorView(context).also {
+                addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+                errorLayout = it
+            }
         errorLayout.bind(
             page = page,
             error = error,
-            sourceId = viewer.activity.viewModel.manga?.source,
+            sourceId =
+                viewer.activity.viewModel.manga
+                    ?.source,
             onButtonPressChange = { pressed -> viewer.pager.setGestureDetectorEnabled(!pressed) },
         )
     }

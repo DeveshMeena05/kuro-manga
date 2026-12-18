@@ -33,7 +33,6 @@ internal class HttpPageLoader(
     private val canLoadAhead: () -> Boolean,
     private val isBeingRead: () -> Boolean,
 ) : PageLoader() {
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val chunkProcessLock = Any()
     private var chunkProcessJob: Job? = null
@@ -50,13 +49,14 @@ internal class HttpPageLoader(
      * otherwise fallbacks to network.
      */
     override suspend fun getPages(): List<ReaderPage> {
-        val pages = chapterCache.getPageList(chapter.chapter)
-            ?: source.getPageList(chapter.chapter.toSChapter())
-        return pages.mapIndexed { index, page ->
-            // Don't trust sources and use our own indexing
-            ReaderPage(index, page.url, page.imageUrl)
-        }
-            .also {
+        val pages =
+            chapterCache.getPageList(chapter.chapter)
+                ?: source.getPageList(chapter.chapter.toSChapter())
+        return pages
+            .mapIndexed { index, page ->
+                // Don't trust sources and use our own indexing
+                ReaderPage(index, page.url, page.imageUrl)
+            }.also {
                 // Nothing loads ahead until the chapter is read, so a preloaded one only loads what the viewer asks
                 // for, near where it's being read
                 selectedIndex = minOf(chapter.requestedPage, it.lastIndex)
@@ -87,7 +87,12 @@ internal class HttpPageLoader(
                 launchLoadOnce(page)
                 // Alone in the first chunk, so it has the connection to itself and shows sooner
                 chapter.pages.orEmpty().loadByRollingChunked(page.index, 1, 5) { chunks ->
-                    val continueLoading = chunks.take(3).flatten().map { it.index }.toSet()
+                    val continueLoading =
+                        chunks
+                            .take(3)
+                            .flatten()
+                            .map { it.index }
+                            .toSet()
                     // Not removed: a cancelled download keeps its page's status until it ends, so a new one queues
                     // behind it
                     downloadJobs.filterKeys { it !in continueLoading }.values.forEach { it.cancel() }
@@ -123,12 +128,12 @@ internal class HttpPageLoader(
 
         val pageIndex = page.index
         val previous = downloadJobs[pageIndex]?.also { it.cancel() }
-        scope.launch {
-            // Or its end would overwrite this load's status
-            previous?.join()
-            internalLoadPage(page, force = true)
-        }
-            .trackAsDownloadJob(pageIndex)
+        scope
+            .launch {
+                // Or its end would overwrite this load's status
+                previous?.join()
+                internalLoadPage(page, force = true)
+            }.trackAsDownloadJob(pageIndex)
     }
 
     override fun recycle() {
@@ -157,10 +162,11 @@ internal class HttpPageLoader(
      * points at this job, so a newer job for the same page isn't evicted by an older one finishing.
      */
     @IgnorableReturnValue
-    private fun Job.trackAsDownloadJob(pageIndex: Int) = also { job ->
-        downloadJobs[pageIndex] = job
-        job.invokeOnCompletion { downloadJobs.remove(pageIndex, job) }
-    }
+    private fun Job.trackAsDownloadJob(pageIndex: Int) =
+        also { job ->
+            downloadJobs[pageIndex] = job
+            job.invokeOnCompletion { downloadJobs.remove(pageIndex, job) }
+        }
 
     /**
      * Starts loading [page] unless it's already loaded or a load is already in flight for it. Claiming the slot and
@@ -177,15 +183,17 @@ internal class HttpPageLoader(
         if (previous == null && page.status !is Page.State.Queue && page.status !is Page.State.Error) return null
 
         // A cancelled download only puts its page back in the queue once it ends
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            previous?.join()
-            if (page.status is Page.State.Queue || page.status is Page.State.Error) internalLoadPage(page)
-        }
-        val claimed = if (previous == null) {
-            downloadJobs.putIfAbsent(pageIndex, job) == null
-        } else {
-            downloadJobs.replace(pageIndex, previous, job)
-        }
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
+                previous?.join()
+                if (page.status is Page.State.Queue || page.status is Page.State.Error) internalLoadPage(page)
+            }
+        val claimed =
+            if (previous == null) {
+                downloadJobs.putIfAbsent(pageIndex, job) == null
+            } else {
+                downloadJobs.replace(pageIndex, previous, job)
+            }
         if (!claimed) {
             job.cancel()
             // Another chain claimed it first, so hand back its job and the chunk size keeps bounding how many
@@ -206,34 +214,35 @@ internal class HttpPageLoader(
         val items = this
         // When loading ahead isn't allowed, only the pages around the one being read load
         val window = if (canLoadAhead()) items.indices else (index - 1)..(index + LIMITED_PAGES_AHEAD)
-        val chunks = buildList {
-            items.getOrNull(index)?.let(::add)
-            // Next before previous, as reading goes forward
-            items.getOrNull(index + 1)?.let(::add)
-            items.getOrNull(index - 1)?.let(::add)
-            // `items.lastIndex`, not the list being built, whose lastIndex is at most 2 here
-            if (index < items.lastIndex - 1) {
-                items.subList(index + 2, items.size).let(::addAll)
-            }
-            if (index > 1) {
-                items.subList(0, index - 1).reversed().let(::addAll)
-            }
-        }
-            .filter { it.index in window }
-            .rollingChunked(chunkStartSize, chunkEndSize)
-            .also(onNewChunks)
+        val chunks =
+            buildList {
+                items.getOrNull(index)?.let(::add)
+                // Next before previous, as reading goes forward
+                items.getOrNull(index + 1)?.let(::add)
+                items.getOrNull(index - 1)?.let(::add)
+                // `items.lastIndex`, not the list being built, whose lastIndex is at most 2 here
+                if (index < items.lastIndex - 1) {
+                    items.subList(index + 2, items.size).let(::addAll)
+                }
+                if (index > 1) {
+                    items.subList(0, index - 1).reversed().let(::addAll)
+                }
+            }.filter { it.index in window }
+                .rollingChunked(chunkStartSize, chunkEndSize)
+                .also(onNewChunks)
 
         // getPages and selections plan from different threads
         synchronized(chunkProcessLock) {
             chunkProcessJob?.cancel()
-            chunkProcessJob = scope.launch {
-                for (chunk in chunks) {
-                    // Left for another chapter, which gets the bandwidth
-                    if (!isBeingRead()) break
-                    val jobs = chunk.mapNotNull { page -> launchLoadOnce(page) }
-                    jobs.joinAll()
+            chunkProcessJob =
+                scope.launch {
+                    for (chunk in chunks) {
+                        // Left for another chapter, which gets the bandwidth
+                        if (!isBeingRead()) break
+                        val jobs = chunk.mapNotNull { page -> launchLoadOnce(page) }
+                        jobs.joinAll()
+                    }
                 }
-            }
         }
     }
 
@@ -243,7 +252,10 @@ internal class HttpPageLoader(
      * The chunking process starts with the given `startSize` and increases by 1 until it reaches
      * the `endSize`, at which point it continues with the `endSize` size for the remaining items.
      */
-    private fun <T> List<T>.rollingChunked(startSize: Int, endSize: Int): List<List<T>> {
+    private fun <T> List<T>.rollingChunked(
+        startSize: Int,
+        endSize: Int,
+    ): List<List<T>> {
         // A start size of 0 never advances the index
         require(startSize >= 1) { "startSize must be at least 1, was $startSize" }
         val thisSize = this.size
@@ -265,7 +277,10 @@ internal class HttpPageLoader(
      *
      * @param page the page whose source image has to be downloaded.
      */
-    private suspend fun internalLoadPage(page: ReaderPage, force: Boolean = false) {
+    private suspend fun internalLoadPage(
+        page: ReaderPage,
+        force: Boolean = false,
+    ) {
         try {
             if (page.imageUrl.isNullOrEmpty()) {
                 page.status = Page.State.LoadPage
@@ -273,20 +288,23 @@ internal class HttpPageLoader(
             }
             val imageUrl = page.imageUrl!!
 
-            val file = chapterCache.getImageFile(imageUrl).takeUnless { force } ?: run {
-                // Together, so a viewer can't attach a stream after this took the page's
-                val live = synchronized(page) {
-                    page.status = Page.State.DownloadImage
-                    page.downloadStream
+            val file =
+                chapterCache.getImageFile(imageUrl).takeUnless { force } ?: run {
+                    // Together, so a viewer can't attach a stream after this took the page's
+                    val live =
+                        synchronized(page) {
+                            page.status = Page.State.DownloadImage
+                            page.downloadStream
+                        }
+                    try {
+                        chapterCache
+                            .putImage(imageUrl, source.getImage(page), live)
+                            .also { live?.finish() }
+                    } catch (e: Throwable) {
+                        live?.finish(e)
+                        throw e
+                    }
                 }
-                try {
-                    chapterCache.putImage(imageUrl, source.getImage(page), live)
-                        .also { live?.finish() }
-                } catch (e: Throwable) {
-                    live?.finish(e)
-                    throw e
-                }
-            }
 
             page.downloadStream = null
             page.stream = {

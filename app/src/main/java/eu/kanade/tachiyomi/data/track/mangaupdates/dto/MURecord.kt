@@ -23,8 +23,8 @@ data class MURecord(
     val latestChapter: Int? = null,
     val authors: List<MUAuthor> = emptyList(),
 ) {
-    fun toTrackSearch(id: Long): TrackSearch {
-        return TrackSearch.create(id).apply {
+    fun toTrackSearch(id: Long): TrackSearch =
+        TrackSearch.create(id).apply {
             remote_id = this@MURecord.seriesId ?: 0L
             title = this@MURecord.title?.htmlDecode() ?: ""
             total_chapters = 0
@@ -38,5 +38,4 @@ data class MURecord(
             authors = this@MURecord.authors.filter { it.type == "Author" }.map { it.name }
             artists = this@MURecord.authors.filter { it.type == "Artist" }.map { it.name }
         }
-    }
 }

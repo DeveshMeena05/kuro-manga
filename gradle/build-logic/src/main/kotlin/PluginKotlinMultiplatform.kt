@@ -17,32 +17,36 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 @Suppress("UNUSED")
 class PluginKotlinMultiplatform : Plugin<Project> {
-    override fun apply(target: Project): Unit = with(target) {
-        plugins {
-            alias(libs.plugins.android.kmp.library)
-            alias(libs.plugins.kotlin.multiplatform)
-        }
+    override fun apply(target: Project): Unit =
+        with(target) {
+            plugins {
+                alias(libs.plugins.android.kmp.library)
+                alias(libs.plugins.kotlin.multiplatform)
+            }
 
-        configureKotlin()
-        configureTest()
+            configureKotlin()
+            configureTest()
 
-        kotlin {
-            @OptIn(ExperimentalKotlinGradlePluginApi::class)
-            applyDefaultHierarchyTemplate()
+            kotlin {
+                @OptIn(ExperimentalKotlinGradlePluginApi::class)
+                applyDefaultHierarchyTemplate()
 
-            android {
-                minSdk = mihonx.versions.android.sdk.min.get().toInt()
-                compileSdk {
-                    version = release(mihonx.versions.android.sdk.compile)
+                android {
+                    minSdk =
+                        mihonx.versions.android.sdk.min
+                            .get()
+                            .toInt()
+                    compileSdk {
+                        version = release(mihonx.versions.android.sdk.compile)
+                    }
+                    enableCoreLibraryDesugaring = true
                 }
-                enableCoreLibraryDesugaring = true
+            }
+
+            dependencies {
+                coreLibraryDesugaring(libs.android.desugar)
             }
         }
-
-        dependencies {
-            coreLibraryDesugaring(libs.android.desugar)
-        }
-    }
 }
 
 private fun Project.kotlin(block: KotlinMultiplatformExtension.() -> Unit) {

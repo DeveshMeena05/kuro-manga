@@ -40,55 +40,58 @@ class SourcesViewModel(
     private val toggleSource: ToggleSource,
     private val toggleSourcePin: ToggleSourcePin,
 ) : ViewModel() {
-
     private val _events = Channel<Event>(Int.MAX_VALUE)
     val events = _events.receiveAsFlow()
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val enabledSources = getEnabledSources.subscribe()
-        .catch {
-            logcat(LogPriority.ERROR, it)
-            _events.send(Event.FailedFetchingSources)
-        }
-        .map(::toSourceUiModels)
+    private val enabledSources =
+        getEnabledSources
+            .subscribe()
+            .catch {
+                logcat(LogPriority.ERROR, it)
+                _events.send(Event.FailedFetchingSources)
+            }.map(::toSourceUiModels)
 
-    val state: StateFlow<State> = combine(
-        enabledSources,
-        dialog,
-    ) { items, dialog ->
-        State(dialog = dialog, isLoading = false, items = items)
-    }
-        .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+    val state: StateFlow<State> =
+        combine(
+            enabledSources,
+            dialog,
+        ) { items, dialog ->
+            State(dialog = dialog, isLoading = false, items = items)
+        }.flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
     private fun toSourceUiModels(sources: List<Source>): List<SourceUiModel> {
-        val map = TreeMap<String, MutableList<Source>> { d1, d2 ->
-            // Sources without a lang defined will be placed at the end
-            when {
-                d1 == LAST_USED_KEY && d2 != LAST_USED_KEY -> -1
-                d2 == LAST_USED_KEY && d1 != LAST_USED_KEY -> 1
-                d1 == PINNED_KEY && d2 != PINNED_KEY -> -1
-                d2 == PINNED_KEY && d1 != PINNED_KEY -> 1
-                d1 == "" && d2 != "" -> 1
-                d2 == "" && d1 != "" -> -1
-                else -> d1.compareTo(d2)
+        val map =
+            TreeMap<String, MutableList<Source>> { d1, d2 ->
+                // Sources without a lang defined will be placed at the end
+                when {
+                    d1 == LAST_USED_KEY && d2 != LAST_USED_KEY -> -1
+                    d2 == LAST_USED_KEY && d1 != LAST_USED_KEY -> 1
+                    d1 == PINNED_KEY && d2 != PINNED_KEY -> -1
+                    d2 == PINNED_KEY && d1 != PINNED_KEY -> 1
+                    d1 == "" && d2 != "" -> 1
+                    d2 == "" && d1 != "" -> -1
+                    else -> d1.compareTo(d2)
+                }
             }
-        }
-        val byLang = sources.groupByTo(map) {
-            when {
-                it.isUsedLast -> LAST_USED_KEY
-                Pin.Actual in it.pin -> PINNED_KEY
-                else -> it.lang
+        val byLang =
+            sources.groupByTo(map) {
+                when {
+                    it.isUsedLast -> LAST_USED_KEY
+                    Pin.Actual in it.pin -> PINNED_KEY
+                    else -> it.lang
+                }
             }
-        }
 
         return byLang.flatMap {
             listOf(
                 SourceUiModel.Header(it.key),
-                *it.value.map { source ->
-                    SourceUiModel.Item(source)
-                }.toTypedArray(),
+                *it.value
+                    .map { source ->
+                        SourceUiModel.Item(source)
+                    }.toTypedArray(),
             )
         }
     }
@@ -113,7 +116,9 @@ class SourcesViewModel(
         data object FailedFetchingSources : Event
     }
 
-    data class Dialog(val source: Source)
+    data class Dialog(
+        val source: Source,
+    )
 
     @Immutable
     data class State(

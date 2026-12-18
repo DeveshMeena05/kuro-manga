@@ -29,13 +29,9 @@ internal fun ShikimoriGetLibMangaQuery.Manga.toTrack(trackId: Long): Track {
     }
 }
 
-internal fun ShikimoriGetMangaDetailsQuery.Manga.toTrackSearch(trackId: Long): TrackSearch {
-    return mangaFragment.toTrackSearch(trackId)
-}
+internal fun ShikimoriGetMangaDetailsQuery.Manga.toTrackSearch(trackId: Long): TrackSearch = mangaFragment.toTrackSearch(trackId)
 
-internal fun ShikimoriSearchMangaQuery.Manga.toTrackSearch(trackId: Long): TrackSearch {
-    return mangaFragment.toTrackSearch(trackId)
-}
+internal fun ShikimoriSearchMangaQuery.Manga.toTrackSearch(trackId: Long): TrackSearch = mangaFragment.toTrackSearch(trackId)
 
 private fun MangaFragment.toTrackSearch(trackId: Long): TrackSearch {
     val sManga = this
@@ -55,43 +51,58 @@ private fun MangaFragment.toTrackSearch(trackId: Long): TrackSearch {
     }
 }
 
-private fun MangaKindEnum?.toLocalString() = when (this) {
-    MangaKindEnum.manga -> "Manga"
-    MangaKindEnum.manhwa -> "Manhwa"
-    MangaKindEnum.manhua -> "Manhua"
-    MangaKindEnum.one_shot -> "Oneshot"
-    MangaKindEnum.doujin -> "Doujin"
-    // light novel & novel omitted by query filter, fall back to empty if included
-    else -> ""
-}
+private fun MangaKindEnum?.toLocalString() =
+    when (this) {
+        MangaKindEnum.manga -> "Manga"
 
-private fun MangaStatusEnum?.toLocalString() = when (this) {
-    MangaStatusEnum.anons -> "Planned"
-    MangaStatusEnum.ongoing -> "Ongoing"
-    MangaStatusEnum.released -> "Released"
-    MangaStatusEnum.paused -> "Paused"
-    MangaStatusEnum.discontinued -> "Discontinued"
-    else -> ""
-}
+        MangaKindEnum.manhwa -> "Manhwa"
 
-private fun UserRateStatusEnum.toLocalStatus() = when (this) {
-    UserRateStatusEnum.planned -> Shikimori.PLAN_TO_READ
-    UserRateStatusEnum.watching -> Shikimori.READING
-    UserRateStatusEnum.rewatching -> Shikimori.REREADING
-    UserRateStatusEnum.completed -> Shikimori.COMPLETED
-    UserRateStatusEnum.on_hold -> Shikimori.ON_HOLD
-    UserRateStatusEnum.dropped -> Shikimori.DROPPED
-    else -> throw NotImplementedError("Unknown status: $this")
-}
+        MangaKindEnum.manhua -> "Manhua"
 
-internal fun Track.toShikimoriStatus() = when (status) {
-    // rawValues because Shikimori doesn't have GraphQL mutations and this goes through the v2 API
-    // if/when Shikimori adds GraphQL mutations, this should return UserRateStatusEnum members
-    Shikimori.READING -> UserRateStatusEnum.watching.rawValue
-    Shikimori.COMPLETED -> UserRateStatusEnum.completed.rawValue
-    Shikimori.ON_HOLD -> UserRateStatusEnum.on_hold.rawValue
-    Shikimori.DROPPED -> UserRateStatusEnum.dropped.rawValue
-    Shikimori.PLAN_TO_READ -> UserRateStatusEnum.planned.rawValue
-    Shikimori.REREADING -> UserRateStatusEnum.rewatching.rawValue
-    else -> throw NotImplementedError("Unknown status: $status")
-}
+        MangaKindEnum.one_shot -> "Oneshot"
+
+        MangaKindEnum.doujin -> "Doujin"
+
+        // light novel & novel omitted by query filter, fall back to empty if included
+        else -> ""
+    }
+
+private fun MangaStatusEnum?.toLocalString() =
+    when (this) {
+        MangaStatusEnum.anons -> "Planned"
+        MangaStatusEnum.ongoing -> "Ongoing"
+        MangaStatusEnum.released -> "Released"
+        MangaStatusEnum.paused -> "Paused"
+        MangaStatusEnum.discontinued -> "Discontinued"
+        else -> ""
+    }
+
+private fun UserRateStatusEnum.toLocalStatus() =
+    when (this) {
+        UserRateStatusEnum.planned -> Shikimori.PLAN_TO_READ
+        UserRateStatusEnum.watching -> Shikimori.READING
+        UserRateStatusEnum.rewatching -> Shikimori.REREADING
+        UserRateStatusEnum.completed -> Shikimori.COMPLETED
+        UserRateStatusEnum.on_hold -> Shikimori.ON_HOLD
+        UserRateStatusEnum.dropped -> Shikimori.DROPPED
+        else -> throw NotImplementedError("Unknown status: $this")
+    }
+
+internal fun Track.toShikimoriStatus() =
+    when (status) {
+        // rawValues because Shikimori doesn't have GraphQL mutations and this goes through the v2 API
+        // if/when Shikimori adds GraphQL mutations, this should return UserRateStatusEnum members
+        Shikimori.READING -> UserRateStatusEnum.watching.rawValue
+
+        Shikimori.COMPLETED -> UserRateStatusEnum.completed.rawValue
+
+        Shikimori.ON_HOLD -> UserRateStatusEnum.on_hold.rawValue
+
+        Shikimori.DROPPED -> UserRateStatusEnum.dropped.rawValue
+
+        Shikimori.PLAN_TO_READ -> UserRateStatusEnum.planned.rawValue
+
+        Shikimori.REREADING -> UserRateStatusEnum.rewatching.rawValue
+
+        else -> throw NotImplementedError("Unknown status: $status")
+    }

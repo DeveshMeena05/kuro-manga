@@ -18,7 +18,11 @@ import java.util.UUID
  * A user's shader: [file] in [WebGpuShaders.dir], shown as [name], with [values] for the `//!PARAM`s
  * the user moved off their defaults.
  */
-data class WebGpuShader(val file: String, val name: String, val values: Map<String, Float> = emptyMap())
+data class WebGpuShader(
+    val file: String,
+    val name: String,
+    val values: Map<String, Float> = emptyMap(),
+)
 
 /** Picked shaders are copied in, so they outlive the picker's URI permission. */
 object WebGpuShaders {
@@ -33,27 +37,40 @@ object WebGpuShaders {
     private fun dir(context: Context) = File(context.filesDir, "webgpu_shaders")
 
     // Param names are WGSL identifiers, so `=` and `;` can't occur in them.
-    fun serialize(shaders: List<WebGpuShader>): String = shaders.joinToString("\n") { shader ->
-        val values = shader.values.entries.joinToString(";") { "${it.key}=${it.value}" }
-        if (values.isEmpty()) "${shader.file}\t${shader.name}" else "${shader.file}\t${shader.name}\t$values"
-    }
-
-    fun deserialize(text: String): List<WebGpuShader> = text.lineSequence()
-        .mapNotNull { line ->
-            val fields = line.split('\t', limit = 3)
-            if (fields.size < 2 || !FILE.matches(fields[0])) return@mapNotNull null
-            val values = fields.getOrNull(2).orEmpty().split(';').mapNotNull { entry ->
-                val (name, value) = entry.split('=', limit = 2).takeIf { it.size == 2 && it[0].isNotEmpty() }
-                    ?: return@mapNotNull null
-                value.toFloatOrNull()?.let { name to it }
-            }.toMap()
-            WebGpuShader(fields[0], fields[1], values)
+    fun serialize(shaders: List<WebGpuShader>): String =
+        shaders.joinToString("\n") { shader ->
+            val values = shader.values.entries.joinToString(";") { "${it.key}=${it.value}" }
+            if (values.isEmpty()) "${shader.file}\t${shader.name}" else "${shader.file}\t${shader.name}\t$values"
         }
-        .distinctBy { it.file }
-        .toList()
+
+    fun deserialize(text: String): List<WebGpuShader> =
+        text
+            .lineSequence()
+            .mapNotNull { line ->
+                val fields = line.split('\t', limit = 3)
+                if (fields.size < 2 || !FILE.matches(fields[0])) return@mapNotNull null
+                val values =
+                    fields
+                        .getOrNull(2)
+                        .orEmpty()
+                        .split(';')
+                        .mapNotNull { entry ->
+                            val (name, value) =
+                                entry.split('=', limit = 2).takeIf { it.size == 2 && it[0].isNotEmpty() }
+                                    ?: return@mapNotNull null
+                            value.toFloatOrNull()?.let { name to it }
+                        }.toMap()
+                WebGpuShader(fields[0], fields[1], values)
+            }.distinctBy { it.file }
+            .toList()
 
     /** Sets [shader]'s [param] in [pref]; null goes back to the default. */
-    fun setValue(pref: Preference<List<WebGpuShader>>, shader: WebGpuShader, param: String, value: Float?) {
+    fun setValue(
+        pref: Preference<List<WebGpuShader>>,
+        shader: WebGpuShader,
+        param: String,
+        value: Float?,
+    ) {
         synchronized(lock) {
             pref.set(
                 pref.get().map {
@@ -67,7 +84,10 @@ object WebGpuShaders {
         }
     }
 
-    fun applyValues(filter: ImageFilterWgsl, shader: WebGpuShader) {
+    fun applyValues(
+        filter: ImageFilterWgsl,
+        shader: WebGpuShader,
+    ) {
         for (param in filter.params) {
             val value = shader.values[param.name] ?: param.default
             if (filter[param.name] == value) continue
@@ -88,13 +108,14 @@ object WebGpuShaders {
         uri: Uri,
         pref: Preference<List<WebGpuShader>>,
         sampler: Boolean = false,
-    ) =
-        withContext(Dispatchers.IO) {
-            val resolver = context.contentResolver
-            val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+    ) = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val name =
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0) else null
             } ?: uri.lastPathSegment ?: "shader"
-            val source = resolver.openInputStream(uri)?.use { input ->
+        val source =
+            resolver.openInputStream(uri)?.use { input ->
                 val buffer = ByteArray(MAX_BYTES + 1)
                 var size = 0
                 while (size < buffer.size) {
@@ -105,28 +126,32 @@ object WebGpuShaders {
                 require(size <= MAX_BYTES) { "$name is over ${MAX_BYTES shr 20} MB" }
                 buffer.decodeToString(0, size)
             } ?: throw IllegalArgumentException("cannot open $name")
-            if (sampler) Sampler(source, name).validate() else ImageFilterWgsl(source, name).validate()
+        if (sampler) Sampler(source, name).validate() else ImageFilterWgsl(source, name).validate()
 
-            val shader = WebGpuShader("${UUID.randomUUID()}.wgsl", name.replace(Regex("""[\t\r\n]"""), " "))
-            // Past validation, the copy and its entry land together or not at all.
-            withContext(NonCancellable) {
-                synchronized(lock) {
-                    val dir = dir(context).apply { mkdirs() }
-                    val file = File(dir, shader.file)
-                    val replaced = if (sampler) pref.get() else emptyList()
-                    try {
-                        file.writeText(source)
-                        pref.set(if (sampler) listOf(shader) else pref.get() + shader)
-                    } catch (e: Exception) {
-                        file.delete()
-                        throw e
-                    }
-                    replaced.forEach { File(dir, it.file).delete() }
+        val shader = WebGpuShader("${UUID.randomUUID()}.wgsl", name.replace(Regex("""[\t\r\n]"""), " "))
+        // Past validation, the copy and its entry land together or not at all.
+        withContext(NonCancellable) {
+            synchronized(lock) {
+                val dir = dir(context).apply { mkdirs() }
+                val file = File(dir, shader.file)
+                val replaced = if (sampler) pref.get() else emptyList()
+                try {
+                    file.writeText(source)
+                    pref.set(if (sampler) listOf(shader) else pref.get() + shader)
+                } catch (e: Exception) {
+                    file.delete()
+                    throw e
                 }
+                replaced.forEach { File(dir, it.file).delete() }
             }
         }
+    }
 
-    fun remove(context: Context, pref: Preference<List<WebGpuShader>>, shader: WebGpuShader) {
+    fun remove(
+        context: Context,
+        pref: Preference<List<WebGpuShader>>,
+        shader: WebGpuShader,
+    ) {
         synchronized(lock) {
             pref.set(pref.get().filter { it.file != shader.file })
             File(dir(context), shader.file).delete()
@@ -137,34 +162,43 @@ object WebGpuShaders {
      * Deletes copies neither of [prefs] names, and entries whose copy is gone - left by a restored
      * backup, or a crash between the two.
      */
-    suspend fun prune(context: Context, prefs: List<Preference<List<WebGpuShader>>>) =
-        withContext(Dispatchers.IO) {
-            synchronized(lock) {
-                val dir = dir(context)
-                val present = dir.list()?.toSet().orEmpty()
-                val named = HashSet<String>()
-                for (pref in prefs) {
-                    val shaders = pref.get()
-                    val kept = shaders.filter { it.file in present }
-                    if (kept.size != shaders.size) pref.set(kept)
-                    kept.mapTo(named) { it.file }
-                }
-                for (file in present) {
-                    if (file !in named) File(dir, file).delete()
-                }
+    suspend fun prune(
+        context: Context,
+        prefs: List<Preference<List<WebGpuShader>>>,
+    ) = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            val dir = dir(context)
+            val present = dir.list()?.toSet().orEmpty()
+            val named = HashSet<String>()
+            for (pref in prefs) {
+                val shaders = pref.get()
+                val kept = shaders.filter { it.file in present }
+                if (kept.size != shaders.size) pref.set(kept)
+                kept.mapTo(named) { it.file }
+            }
+            for (file in present) {
+                if (file !in named) File(dir, file).delete()
             }
         }
+    }
 
     /** Throws if the file is gone or no longer parses. */
-    fun load(context: Context, shader: WebGpuShader): ImageFilterWgsl =
-        ImageFilterWgsl(File(dir(context), shader.file).readText(), shader.name).also { applyValues(it, shader) }
+    fun load(
+        context: Context,
+        shader: WebGpuShader,
+    ): ImageFilterWgsl = ImageFilterWgsl(File(dir(context), shader.file).readText(), shader.name).also { applyValues(it, shader) }
 
     /** At its defaults: see [applyValues]. */
-    fun loadSampler(context: Context, shader: WebGpuShader): Sampler =
-        Sampler(File(dir(context), shader.file).readText(), shader.name)
+    fun loadSampler(
+        context: Context,
+        shader: WebGpuShader,
+    ): Sampler = Sampler(File(dir(context), shader.file).readText(), shader.name)
 
     /** [sampler], at its defaults, with [shader]'s values. */
-    fun applyValues(sampler: Sampler, shader: WebGpuShader): Sampler {
+    fun applyValues(
+        sampler: Sampler,
+        shader: WebGpuShader,
+    ): Sampler {
         val names = sampler.params.mapTo(HashSet()) { it.name }
         return try {
             sampler.with(shader.values.filterKeys { it in names })
@@ -175,7 +209,11 @@ object WebGpuShaders {
     }
 
     // Touches no GPU state.
-    suspend fun params(context: Context, shader: WebGpuShader, sampler: Boolean = false): List<ImageFilterWgsl.Param> =
+    suspend fun params(
+        context: Context,
+        shader: WebGpuShader,
+        sampler: Boolean = false,
+    ): List<ImageFilterWgsl.Param> =
         withContext(Dispatchers.IO) {
             try {
                 val source = File(dir(context), shader.file).readText()

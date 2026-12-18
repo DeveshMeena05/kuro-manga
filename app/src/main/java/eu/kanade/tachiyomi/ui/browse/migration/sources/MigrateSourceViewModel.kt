@@ -34,28 +34,28 @@ class MigrateSourceViewModel(
     private val preferences: SourcePreferences,
     private val getSourcesWithFavoriteCount: GetSourcesWithFavoriteCount,
 ) : ViewModel() {
-
     private val _channel = Channel<Event>(Int.MAX_VALUE)
     val channel = _channel.receiveAsFlow()
 
-    val state: StateFlow<State> = combine(
-        getSourcesWithFavoriteCount.subscribe()
-            .catch {
-                logcat(LogPriority.ERROR, it)
-                _channel.send(Event.FailedFetchingSourcesWithCount)
-            },
-        preferences.migrationSortingMode.changes(),
-        preferences.migrationSortingDirection.changes(),
-    ) { sources, sortingMode, sortingDirection ->
-        State(
-            isLoading = false,
-            items = sources,
-            sortingMode = sortingMode,
-            sortingDirection = sortingDirection,
-        )
-    }
-        .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+    val state: StateFlow<State> =
+        combine(
+            getSourcesWithFavoriteCount
+                .subscribe()
+                .catch {
+                    logcat(LogPriority.ERROR, it)
+                    _channel.send(Event.FailedFetchingSourcesWithCount)
+                },
+            preferences.migrationSortingMode.changes(),
+            preferences.migrationSortingDirection.changes(),
+        ) { sources, sortingMode, sortingDirection ->
+            State(
+                isLoading = false,
+                items = sources,
+                sortingMode = sortingMode,
+                sortingDirection = sortingDirection,
+            )
+        }.flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
     fun toggleSortingMode() {
         preferences.migrationSortingMode.getAndSet { mode ->

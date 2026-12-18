@@ -26,7 +26,6 @@ import java.io.IOException
 
 @Execution(ExecutionMode.CONCURRENT)
 class BackupStreamTest {
-
     private val parser = ProtoBuf
 
     @Test
@@ -69,13 +68,15 @@ class BackupStreamTest {
         val backup = backup()
         val reader = BackupReader(Buffer().write(encode(backup)), parser)
 
-        val entries = buildList {
-            while (reader.nextEntry()) add(reader.readEntry(PartialManga.serializer()))
-        }
+        val entries =
+            buildList {
+                while (reader.nextEntry()) add(reader.readEntry(PartialManga.serializer()))
+            }
 
-        entries.map { Triple(it.source, it.url, it.tracking.map(::encode)) } shouldBe backup.backupManga.map {
-            Triple(it.source, it.url, it.tracking.map(::encode))
-        }
+        entries.map { Triple(it.source, it.url, it.tracking.map(::encode)) } shouldBe
+            backup.backupManga.map {
+                Triple(it.source, it.url, it.tracking.map(::encode))
+            }
         encode(reader.readMetadata()) shouldBe encode(backup.copy(backupManga = emptyList()))
     }
 
@@ -83,18 +84,23 @@ class BackupStreamTest {
     fun `reader takes fields in any order`() {
         val backup = backup()
         val (first, second, third) = backup.backupManga
-        val input = Buffer()
-            .write(encode(Backup(emptyList(), backupSources = backup.backupSources)))
-            .write(encode(Backup(listOf(first))))
-            // Fields Backup doesn't know, one of each remaining wire type
-            .writeByte(3 shl 3 or 0).writeByte(0x96).writeByte(0x01)
-            .writeByte(4 shl 3 or 1).writeLongLe(42)
-            .write(encode(Backup(listOf(second), backupCategories = backup.backupCategories)))
-            .writeByte(5 shl 3 or 5).writeIntLe(42)
-            .write(encode(Backup(emptyList(), backupPreferences = backup.backupPreferences)))
-            .write(encode(Backup(listOf(third), backupExtensionStores = backup.backupExtensionStores)))
-            .write(encode(Backup(emptyList(), backupSourcePreferences = backup.backupSourcePreferences)))
-            .readByteArray()
+        val input =
+            Buffer()
+                .write(encode(Backup(emptyList(), backupSources = backup.backupSources)))
+                .write(encode(Backup(listOf(first))))
+                // Fields Backup doesn't know, one of each remaining wire type
+                .writeByte(3 shl 3 or 0)
+                .writeByte(0x96)
+                .writeByte(0x01)
+                .writeByte(4 shl 3 or 1)
+                .writeLongLe(42)
+                .write(encode(Backup(listOf(second), backupCategories = backup.backupCategories)))
+                .writeByte(5 shl 3 or 5)
+                .writeIntLe(42)
+                .write(encode(Backup(emptyList(), backupPreferences = backup.backupPreferences)))
+                .write(encode(Backup(listOf(third), backupExtensionStores = backup.backupExtensionStores)))
+                .write(encode(Backup(emptyList(), backupSourcePreferences = backup.backupSourcePreferences)))
+                .readByteArray()
 
         val (entries, metadata) = read(input)
 
@@ -156,9 +162,10 @@ class BackupStreamTest {
 
     private fun read(bytes: ByteArray): Pair<List<BackupManga>, Backup> {
         val reader = BackupReader(Buffer().write(bytes), parser)
-        val entries = buildList {
-            while (reader.nextEntry()) add(reader.readEntry())
-        }
+        val entries =
+            buildList {
+                while (reader.nextEntry()) add(reader.readEntry())
+            }
         return entries to reader.readMetadata()
     }
 
@@ -175,55 +182,62 @@ class BackupStreamTest {
         @ProtoNumber(18) val tracking: List<BackupTracking> = emptyList(),
     )
 
-    private fun backup() = Backup(
-        backupManga = listOf(
-            BackupManga(
-                source = 1L,
-                url = "/manga/1",
-                title = "First",
-                genre = listOf("Action", "Drama"),
-                chapters = listOf(
-                    BackupChapter(url = "/chapter/1", name = "Chapter 1", read = true, chapterNumber = 1f),
-                    BackupChapter(url = "/chapter/2", name = "Chapter 2", bookmark = true, lastPageRead = 4),
+    private fun backup() =
+        Backup(
+            backupManga =
+                listOf(
+                    BackupManga(
+                        source = 1L,
+                        url = "/manga/1",
+                        title = "First",
+                        genre = listOf("Action", "Drama"),
+                        chapters =
+                            listOf(
+                                BackupChapter(url = "/chapter/1", name = "Chapter 1", read = true, chapterNumber = 1f),
+                                BackupChapter(url = "/chapter/2", name = "Chapter 2", bookmark = true, lastPageRead = 4),
+                            ),
+                        categories = listOf(0L, 1L),
+                        tracking = listOf(BackupTracking(syncId = 2, libraryId = 3L, title = "First", mediaId = 7L)),
+                        history = listOf(BackupHistory(url = "/chapter/1", lastRead = 1_700_000_000_000L, readDuration = 60)),
+                        excludedScanlators = listOf("Group"),
+                    ),
+                    BackupManga(source = 2L, url = "/manga/2", title = "Second", favorite = false),
+                    BackupManga(
+                        source = 1L,
+                        url = "/manga/3",
+                        title = "Third",
+                        description = "x".repeat(300),
+                        chapters = List(200) { BackupChapter(url = "/chapter/3/$it", name = "Chapter $it") },
+                    ),
                 ),
-                categories = listOf(0L, 1L),
-                tracking = listOf(BackupTracking(syncId = 2, libraryId = 3L, title = "First", mediaId = 7L)),
-                history = listOf(BackupHistory(url = "/chapter/1", lastRead = 1_700_000_000_000L, readDuration = 60)),
-                excludedScanlators = listOf("Group"),
-            ),
-            BackupManga(source = 2L, url = "/manga/2", title = "Second", favorite = false),
-            BackupManga(
-                source = 1L,
-                url = "/manga/3",
-                title = "Third",
-                description = "x".repeat(300),
-                chapters = List(200) { BackupChapter(url = "/chapter/3/$it", name = "Chapter $it") },
-            ),
-        ),
-        backupCategories = listOf(
-            BackupCategory(name = "Reading", order = 0),
-            BackupCategory(name = "Done", order = 1),
-        ),
-        backupSources = listOf(BackupSource(name = "One", sourceId = 1L), BackupSource(name = "Two", sourceId = 2L)),
-        backupPreferences = listOf(
-            BackupPreference("flag", BooleanPreferenceValue(true)),
-            BackupPreference("tags", StringSetPreferenceValue(setOf("a", "b"))),
-        ),
-        backupSourcePreferences = listOf(
-            BackupSourcePreferences("source_1", listOf(BackupPreference("lang", StringPreferenceValue("en")))),
-        ),
-        backupExtensionStores = listOf(
-            BackupExtensionStore(
-                indexUrl = "https://example.org/index.min.json",
-                name = "Store",
-                badgeLabel = null,
-                signingKey = "key",
-                contactWebsite = "https://example.org",
-                contactDiscord = null,
-                isLegacy = false,
-                extensionListUrl = null,
-                iconUrl = "https://example.org/icon.png",
-            ),
-        ),
-    )
+            backupCategories =
+                listOf(
+                    BackupCategory(name = "Reading", order = 0),
+                    BackupCategory(name = "Done", order = 1),
+                ),
+            backupSources = listOf(BackupSource(name = "One", sourceId = 1L), BackupSource(name = "Two", sourceId = 2L)),
+            backupPreferences =
+                listOf(
+                    BackupPreference("flag", BooleanPreferenceValue(true)),
+                    BackupPreference("tags", StringSetPreferenceValue(setOf("a", "b"))),
+                ),
+            backupSourcePreferences =
+                listOf(
+                    BackupSourcePreferences("source_1", listOf(BackupPreference("lang", StringPreferenceValue("en")))),
+                ),
+            backupExtensionStores =
+                listOf(
+                    BackupExtensionStore(
+                        indexUrl = "https://example.org/index.min.json",
+                        name = "Store",
+                        badgeLabel = null,
+                        signingKey = "key",
+                        contactWebsite = "https://example.org",
+                        contactDiscord = null,
+                        isLegacy = false,
+                        extensionListUrl = null,
+                        iconUrl = "https://example.org/icon.png",
+                    ),
+                ),
+        )
 }

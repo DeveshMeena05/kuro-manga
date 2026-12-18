@@ -5,8 +5,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 
-data class ReaderChapter(private val loadedChapter: Chapter) {
-
+data class ReaderChapter(
+    private val loadedChapter: Chapter,
+) {
     /**
      * The chapter as it currently stands, which drifts from [loadedChapter] as the reader records
      * progress against it. Equality stays on the chapter it was loaded with, so a chapter held by
@@ -53,8 +54,15 @@ data class ReaderChapter(private val loadedChapter: Chapter) {
 
     sealed interface State {
         data object Wait : State
+
         data object Loading : State
-        data class Error(val error: Throwable) : State
-        data class Loaded(val pages: List<ReaderPage>) : State
+
+        data class Error(
+            val error: Throwable,
+        ) : State
+
+        data class Loaded(
+            val pages: List<ReaderPage>,
+        ) : State
     }
 }

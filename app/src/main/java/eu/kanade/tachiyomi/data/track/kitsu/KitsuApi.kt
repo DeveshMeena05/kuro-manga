@@ -39,14 +39,16 @@ class KitsuApi(
     interceptor: KitsuInterceptor,
     private val json: Json,
 ) {
-
-    private val authClient = client.newBuilder()
-        .addInterceptor(interceptor)
-        .rateLimit(permits = 8, period = 15.seconds)
-        .build()
+    private val authClient =
+        client
+            .newBuilder()
+            .addInterceptor(interceptor)
+            .rateLimit(permits = 8, period = 15.seconds)
+            .build()
 
     private val graphQlClient by lazy {
-        ApolloClient.Builder()
+        ApolloClient
+            .Builder()
             .serverUrl("https://kitsu.app/api/graphql")
             .okHttpClient(authClient)
             .dispatcher(Dispatchers.IO)
@@ -55,8 +57,8 @@ class KitsuApi(
             .build()
     }
 
-    suspend fun addLibManga(track: Track): Track {
-        return graphQlClient
+    suspend fun addLibManga(track: Track): Track =
+        graphQlClient
             .mutation(
                 KitsuAddLibMangaMutation(
                     media_id = track.remote_id.toString(),
@@ -65,8 +67,7 @@ class KitsuApi(
                     private = track.private,
                     rating = Optional.present(track.score.toInt().takeIf { it > 0 }),
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Kitsu: Failed to add manga",
                 default = { null },
@@ -77,7 +78,6 @@ class KitsuApi(
                 }
             }
             ?: throw Exception("Failed to add manga")
-    }
 
     suspend fun updateLibManga(track: Track): Track {
         val libraryId = track.library_id
@@ -91,19 +91,20 @@ class KitsuApi(
                     progress = track.last_chapter_read.toInt(),
                     private = track.private,
                     rating = Optional.present(track.score.toInt().takeIf { it > 0 }),
-                    startedAt = Optional.present(
-                        track.started_reading_date
-                            .takeIf { it > 0 }
-                            ?.let { Instant.fromEpochMilliseconds(it) },
-                    ),
-                    finishedAt = Optional.present(
-                        track.finished_reading_date
-                            .takeIf { it > 0 }
-                            ?.let { Instant.fromEpochMilliseconds(it) },
-                    ),
+                    startedAt =
+                        Optional.present(
+                            track.started_reading_date
+                                .takeIf { it > 0 }
+                                ?.let { Instant.fromEpochMilliseconds(it) },
+                        ),
+                    finishedAt =
+                        Optional.present(
+                            track.finished_reading_date
+                                .takeIf { it > 0 }
+                                ?.let { Instant.fromEpochMilliseconds(it) },
+                        ),
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Kitsu: Failed to update manga",
                 default = { null },
@@ -126,8 +127,7 @@ class KitsuApi(
                 KitsuDeleteLibEntryMutation(
                     library_id = libraryId.toString(),
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Kitsu: Failed to delete manga",
                 default = {},
@@ -150,14 +150,13 @@ class KitsuApi(
             }
     }
 
-    suspend fun search(search: String): List<TrackSearch> {
-        return graphQlClient
+    suspend fun search(search: String): List<TrackSearch> =
+        graphQlClient
             .query(
                 KitsuSearchMangaByTitleQuery(
                     query = search,
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Kitsu: Search failed",
                 default = { emptyList() },
@@ -167,47 +166,48 @@ class KitsuApi(
                     ?.mapNotNull { node -> node?.toTrackSearch(trackerId) }
             }
             ?: emptyList()
-    }
 
-    suspend fun findLibManga(track: Track): Track? {
-        return graphQlClient
+    suspend fun findLibManga(track: Track): Track? =
+        graphQlClient
             .query(
                 KitsuFindLibMangaQuery(
                     remote_id = track.remote_id.toString(),
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Kitsu: Failed to find manga in library",
                 default = { null },
             ) {
                 it.findMangaById?.toTrackSearch(trackerId)
             }
-    }
 
-    suspend fun login(username: String, password: String): KitsuOAuth {
-        return withContext(Dispatchers.IO) {
-            val formBody: RequestBody = FormBody.Builder()
-                .add("username", username)
-                .add("password", password)
-                .add("grant_type", "password")
-                .add("client_id", CLIENT_ID)
-                .add("client_secret", CLIENT_SECRET)
-                .build()
+    suspend fun login(
+        username: String,
+        password: String,
+    ): KitsuOAuth =
+        withContext(Dispatchers.IO) {
+            val formBody: RequestBody =
+                FormBody
+                    .Builder()
+                    .add("username", username)
+                    .add("password", password)
+                    .add("grant_type", "password")
+                    .add("client_id", CLIENT_ID)
+                    .add("client_secret", CLIENT_SECRET)
+                    .build()
             with(json) {
-                client.newCall(POST(LOGIN_URL, body = formBody))
+                client
+                    .newCall(POST(LOGIN_URL, body = formBody))
                     .awaitSuccess()
                     .parseAs()
             }
         }
-    }
 
-    suspend fun getCurrentUser(): KitsuUser {
-        return graphQlClient
+    suspend fun getCurrentUser(): KitsuUser =
+        graphQlClient
             .query(
                 KitsuGetCurrentAccountQuery(),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Kitsu: Failed to get current user",
                 default = { null },
@@ -215,7 +215,6 @@ class KitsuApi(
                 it.currentAccount?.toKitsuUser()
             }
             ?: throw Exception("Failed to get Kitsu user data")
-    }
 
     suspend fun getMangaDetails(search: String): TrackSearch? {
         val isSearchById = search.matches(Regex("\\d+"))
@@ -227,37 +226,33 @@ class KitsuApi(
         }
     }
 
-    private suspend fun getMangaDetailsById(id: String): TrackSearch? {
-        return graphQlClient
+    private suspend fun getMangaDetailsById(id: String): TrackSearch? =
+        graphQlClient
             .query(
                 KitsuGetMangaDetailsByIdQuery(
                     id = id,
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Kitsu: Search by ID failed",
                 default = { null },
             ) {
                 it.findMangaById?.toTrackSearch(trackerId)
             }
-    }
 
-    private suspend fun getMangaDetailsBySlug(slug: String): TrackSearch? {
-        return graphQlClient
+    private suspend fun getMangaDetailsBySlug(slug: String): TrackSearch? =
+        graphQlClient
             .query(
                 KitsuGetMangaDetailsBySlugQuery(
                     slug = slug,
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Kitsu: Search by Slug failed",
                 default = { null },
             ) {
                 it.findMangaBySlug?.toTrackSearch(trackerId)
             }
-    }
 
     companion object {
         private const val CLIENT_ID = "dd031b32d2f56c990b1425efe6c42ad847e7fe3ab46bf1299f05ecd856bdb7dd"
@@ -265,14 +260,17 @@ class KitsuApi(
 
         private const val LOGIN_URL = "https://kitsu.app/api/oauth/token"
 
-        fun refreshTokenRequest(token: String) = POST(
-            LOGIN_URL,
-            body = FormBody.Builder()
-                .add("grant_type", "refresh_token")
-                .add("refresh_token", token)
-                .add("client_id", CLIENT_ID)
-                .add("client_secret", CLIENT_SECRET)
-                .build(),
-        )
+        fun refreshTokenRequest(token: String) =
+            POST(
+                LOGIN_URL,
+                body =
+                    FormBody
+                        .Builder()
+                        .add("grant_type", "refresh_token")
+                        .add("refresh_token", token)
+                        .add("client_id", CLIENT_ID)
+                        .add("client_secret", CLIENT_SECRET)
+                        .build(),
+            )
     }
 }

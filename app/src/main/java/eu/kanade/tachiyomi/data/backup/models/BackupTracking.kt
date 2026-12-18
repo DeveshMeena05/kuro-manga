@@ -30,18 +30,18 @@ data class BackupTracking(
     @ProtoNumber(12) var private: Boolean = false,
     @ProtoNumber(100) var mediaId: Long = 0,
 ) {
-
     @Suppress("DEPRECATION")
-    fun getTrackImpl(): Track {
-        return Track(
+    fun getTrackImpl(): Track =
+        Track(
             id = -1,
             mangaId = -1,
             trackerId = this@BackupTracking.syncId.toLong(),
-            remoteId = if (this@BackupTracking.mediaIdInt != 0) {
-                this@BackupTracking.mediaIdInt.toLong()
-            } else {
-                this@BackupTracking.mediaId
-            },
+            remoteId =
+                if (this@BackupTracking.mediaIdInt != 0) {
+                    this@BackupTracking.mediaIdInt.toLong()
+                } else {
+                    this@BackupTracking.mediaId
+                },
             libraryId = this@BackupTracking.libraryId,
             title = this@BackupTracking.title,
             lastChapterRead = this@BackupTracking.lastChapterRead.toDouble(),
@@ -53,21 +53,21 @@ data class BackupTracking(
             remoteUrl = this@BackupTracking.trackingUrl,
             private = this@BackupTracking.private,
         )
-    }
 }
 
-fun Track.toBackupTracking() = BackupTracking(
-    syncId = trackerId.toInt(),
-    mediaId = remoteId,
-    // forced not null so its compatible with 1.x backup system
-    libraryId = libraryId ?: 0,
-    title = title,
-    lastChapterRead = lastChapterRead.toFloat(),
-    totalChapters = totalChapters.toInt(),
-    score = score.toFloat(),
-    status = status.toInt(),
-    startedReadingDate = startDate.toEpochMillisOrZero(),
-    finishedReadingDate = finishDate.toEpochMillisOrZero(),
-    trackingUrl = remoteUrl,
-    private = private,
-)
+fun Track.toBackupTracking() =
+    BackupTracking(
+        syncId = trackerId.toInt(),
+        mediaId = remoteId,
+        // forced not null so its compatible with 1.x backup system
+        libraryId = libraryId ?: 0,
+        title = title,
+        lastChapterRead = lastChapterRead.toFloat(),
+        totalChapters = totalChapters.toInt(),
+        score = score.toFloat(),
+        status = status.toInt(),
+        startedReadingDate = startDate.toEpochMillisOrZero(),
+        finishedReadingDate = finishDate.toEpochMillisOrZero(),
+        trackingUrl = remoteUrl,
+        private = private,
+    )

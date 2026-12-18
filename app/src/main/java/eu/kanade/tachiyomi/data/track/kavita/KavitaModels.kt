@@ -23,10 +23,11 @@ data class SeriesDto(
     val libraryId: Int,
     val libraryName: String? = "",
 ) {
-    fun toTrack(trackerId: Long): TrackSearch = TrackSearch.create(trackerId).also {
-        it.title = name
-        it.summary = ""
-    }
+    fun toTrack(trackerId: Long): TrackSearch =
+        TrackSearch.create(trackerId).also {
+            it.title = name
+            it.summary = ""
+        }
 }
 
 @Serializable
@@ -64,11 +65,12 @@ data class AuthenticationDto(
 )
 
 class OAuth(
-    val authentications: List<SourceAuth> = listOf(
-        SourceAuth(1),
-        SourceAuth(2),
-        SourceAuth(3),
-    ),
+    val authentications: List<SourceAuth> =
+        listOf(
+            SourceAuth(1),
+            SourceAuth(2),
+            SourceAuth(3),
+        ),
 ) {
     fun getToken(apiUrl: String): String? = authentications.find { it.apiUrl == apiUrl }?.jwtToken
 }

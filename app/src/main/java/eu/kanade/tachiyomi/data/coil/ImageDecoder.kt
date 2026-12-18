@@ -25,8 +25,10 @@ import kotlin.math.sqrt
  * A [Decoder] that uses [ImageDecoder] to decode image formats not supported
  * by the Android system decoder (AVIF, JXL, HEIF, etc.).
  */
-class ImageDecoder(private val resources: ImageSource, private val options: Options) : Decoder {
-
+class ImageDecoder(
+    private val resources: ImageSource,
+    private val options: Options,
+) : Decoder {
     /**
      * Wraps a raw [ImageDecoder.Frame] as a Coil [Image] for callers that want
      * direct access to the RGBA [java.nio.ByteBuffer] (e.g. the new-decoder path).
@@ -44,6 +46,7 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
         override val width: Int get() = frame.width
         override val height: Int get() = frame.height
         override val shareable: Boolean get() = true
+
         override fun draw(canvas: Canvas) {}
     }
 
@@ -52,11 +55,14 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
      * immutable bitmap only when it is drawn, so only the strips on screen reach the GPU instead of
      * the whole page as one texture.
      */
-    class StripsImage(val strips: List<Bitmap>) : Image {
+    class StripsImage(
+        val strips: List<Bitmap>,
+    ) : Image {
         override val size: Long = strips.sumOf { it.allocationByteCount.toLong() }
         override val width: Int = strips.firstOrNull()?.width ?: 0
         override val height: Int = strips.sumOf { it.height }
         override val shareable: Boolean get() = false
+
         override fun draw(canvas: Canvas) {}
     }
 
@@ -68,24 +74,26 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
                 // Raw frame for custom rendering; sampling is the caller's.
                 if (options.newDecoder) {
                     return@use DecodeResult(
-                        image = DecodeResultImage(
-                            dec.decodeNext(),
-                            dec.isHdr,
-                            dec.hdrHeadroom,
-                            if (dec.hdrKind == ImageDecoder.HdrKind.GAINMAP) dec.getGainmap() else null,
-                        ),
+                        image =
+                            DecodeResultImage(
+                                dec.decodeNext(),
+                                dec.isHdr,
+                                dec.hdrHeadroom,
+                                if (dec.hdrKind == ImageDecoder.HdrKind.GAINMAP) dec.getGainmap() else null,
+                            ),
                         isSampled = false,
                     )
                 }
 
                 // Shrunk while decoding. Sizes round up, so may be a pixel over BitmapFactory's.
-                val sampleSize = DecodeUtils.calculateInSampleSize(
-                    srcWidth = dec.width,
-                    srcHeight = dec.height,
-                    dstWidth = options.size.widthPx(options.scale) { dec.width },
-                    dstHeight = options.size.heightPx(options.scale) { dec.height },
-                    scale = options.scale,
-                )
+                val sampleSize =
+                    DecodeUtils.calculateInSampleSize(
+                        srcWidth = dec.width,
+                        srcHeight = dec.height,
+                        dstWidth = options.size.widthPx(options.scale) { dec.width },
+                        dstHeight = options.size.heightPx(options.scale) { dec.height },
+                        scale = options.scale,
+                    )
                 DecodeResult(
                     image = dec.decodeToBitmap(null, sampleSize).asImage(),
                     isSampled = sampleSize > 1,
@@ -103,75 +111,85 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
      * in still shows the page's detail, unless that would make the page take more than
      * [MAX_PAGE_BYTES]. They are never narrower than the view, so the page stays sharp unzoomed.
      */
-    private suspend fun decodeStrips(): DecodeResult = stripDecodes.withPermit {
-        val (frame, isHdr, widths) = resources.source().use {
-            ImageDecoder.open(it.inputStream()).use { dec ->
-                val bytesPerPixel = if (dec.isHdr) 8 else 4
-                val viewWidth = options.size.widthPx(options.scale) { dec.width }
-                val sampleSize = DecodeUtils.calculateInSampleSize(
-                    srcWidth = dec.width,
-                    srcHeight = dec.height,
-                    dstWidth = viewWidth,
-                    dstHeight = options.size.heightPx(options.scale) { dec.height },
-                    scale = options.scale,
-                )
-                val budgetWidth = sqrt(MAX_PAGE_BYTES.toDouble() / bytesPerPixel * dec.width / dec.height).toInt()
-                val stripWidth = maxOf(viewWidth, min(dec.width / sampleSize, budgetWidth))
-                    // Older GPUs can't draw a texture wider than this
-                    .coerceAtMost(MAX_STRIP_WIDTH)
-                    .coerceIn(1, dec.width)
-                // ceil(width / decodeSample) >= stripWidth: strips only scale down
-                val decodeSample = (dec.width / stripWidth).coerceAtLeast(1)
-                Triple(dec.decode(null, decodeSample), dec.isHdr, stripWidth to dec.width)
-            }
-        }
-        val (stripWidth, pageWidth) = widths
-        frame.use {
-            val config = if (isHdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888
-            val bytesPerPixel = if (isHdr) 8 else 4
-            val rowBytes = frame.width * bytesPerPixel
-            val scale = stripWidth.toFloat() / frame.width
-
-            // Strips of about the same size in bytes, so each takes about as long to upload
-            val stripRows = (STRIP_BYTES / (stripWidth * bytesPerPixel)).coerceAtLeast(1)
-            val bandRows = (stripRows / scale).toInt().coerceIn(1, frame.height)
-            val matrix = Matrix().apply { setScale(scale, scale) }
-            val band = createBitmap(frame.width, bandRows, config)
-            val strips = (0..<frame.height step bandRows).map { top ->
-                val rows = min(bandRows, frame.height - top)
-                if (rows != band.height) band.reconfigure(frame.width, rows, config)
-                band.copyPixelsFromBuffer(
-                    frame.image.duplicate().apply {
-                        position(top * rowBytes)
-                        limit((top + rows) * rowBytes)
-                    },
-                )
-                val strip = if (stripWidth < frame.width) {
-                    Bitmap.createBitmap(band, 0, 0, frame.width, rows, matrix, true)
-                } else {
-                    band
+    private suspend fun decodeStrips(): DecodeResult =
+        stripDecodes.withPermit {
+            val (frame, isHdr, widths) =
+                resources.source().use {
+                    ImageDecoder.open(it.inputStream()).use { dec ->
+                        val bytesPerPixel = if (dec.isHdr) 8 else 4
+                        val viewWidth = options.size.widthPx(options.scale) { dec.width }
+                        val sampleSize =
+                            DecodeUtils.calculateInSampleSize(
+                                srcWidth = dec.width,
+                                srcHeight = dec.height,
+                                dstWidth = viewWidth,
+                                dstHeight = options.size.heightPx(options.scale) { dec.height },
+                                scale = options.scale,
+                            )
+                        val budgetWidth = sqrt(MAX_PAGE_BYTES.toDouble() / bytesPerPixel * dec.width / dec.height).toInt()
+                        val stripWidth =
+                            maxOf(viewWidth, min(dec.width / sampleSize, budgetWidth))
+                                // Older GPUs can't draw a texture wider than this
+                                .coerceAtMost(MAX_STRIP_WIDTH)
+                                .coerceIn(1, dec.width)
+                        // ceil(width / decodeSample) >= stripWidth: strips only scale down
+                        val decodeSample = (dec.width / stripWidth).coerceAtLeast(1)
+                        Triple(dec.decode(null, decodeSample), dec.isHdr, stripWidth to dec.width)
+                    }
                 }
-                // createBitmap returns a mutable bitmap despite its docs, and copy is the only way to an immutable one
-                strip.copy(config, false).also { if (strip !== band) strip.recycle() }
+            val (stripWidth, pageWidth) = widths
+            frame.use {
+                val config = if (isHdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888
+                val bytesPerPixel = if (isHdr) 8 else 4
+                val rowBytes = frame.width * bytesPerPixel
+                val scale = stripWidth.toFloat() / frame.width
+
+                // Strips of about the same size in bytes, so each takes about as long to upload
+                val stripRows = (STRIP_BYTES / (stripWidth * bytesPerPixel)).coerceAtLeast(1)
+                val bandRows = (stripRows / scale).toInt().coerceIn(1, frame.height)
+                val matrix = Matrix().apply { setScale(scale, scale) }
+                val band = createBitmap(frame.width, bandRows, config)
+                val strips =
+                    (0..<frame.height step bandRows).map { top ->
+                        val rows = min(bandRows, frame.height - top)
+                        if (rows != band.height) band.reconfigure(frame.width, rows, config)
+                        band.copyPixelsFromBuffer(
+                            frame.image.duplicate().apply {
+                                position(top * rowBytes)
+                                limit((top + rows) * rowBytes)
+                            },
+                        )
+                        val strip =
+                            if (stripWidth < frame.width) {
+                                Bitmap.createBitmap(band, 0, 0, frame.width, rows, matrix, true)
+                            } else {
+                                band
+                            }
+                        // createBitmap returns a mutable bitmap despite its docs, and copy is the only way to an immutable one
+                        strip.copy(config, false).also { if (strip !== band) strip.recycle() }
+                    }
+                band.recycle()
+                DecodeResult(image = StripsImage(strips), isSampled = stripWidth < pageWidth)
             }
-            band.recycle()
-            DecodeResult(image = StripsImage(strips), isSampled = stripWidth < pageWidth)
         }
-    }
 
     class Factory : Decoder.Factory {
-        override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
-            return if (options.newDecoder || options.webtoonStrips || isApplicable(result.source.source())) {
+        override fun create(
+            result: SourceFetchResult,
+            options: Options,
+            imageLoader: ImageLoader,
+        ): Decoder? =
+            if (options.newDecoder || options.webtoonStrips || isApplicable(result.source.source())) {
                 ImageDecoder(result.source, options)
             } else {
                 null
             }
-        }
 
         private fun isApplicable(source: BufferedSource): Boolean {
-            val type = source.peek().inputStream().use {
-                ImageUtil.findImageType(it)
-            }
+            val type =
+                source.peek().inputStream().use {
+                    ImageUtil.findImageType(it)
+                }
             return when (type) {
                 ImageUtil.ImageType.AVIF,
                 ImageUtil.ImageType.JXL,

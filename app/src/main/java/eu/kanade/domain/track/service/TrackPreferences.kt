@@ -17,28 +17,35 @@ import tachiyomi.core.common.preference.getEnum
 class TrackPreferences(
     private val preferenceStore: PreferenceStore,
 ) {
+    fun trackUsername(tracker: Tracker) =
+        preferenceStore.getString(
+            Preference.privateKey("pref_mangasync_username_${tracker.id}"),
+            "",
+        )
 
-    fun trackUsername(tracker: Tracker) = preferenceStore.getString(
-        Preference.privateKey("pref_mangasync_username_${tracker.id}"),
-        "",
-    )
+    fun trackDisplayUsername(tracker: Tracker) =
+        preferenceStore.getString(
+            Preference.privateKey("pref_mangasync_displayname_${tracker.id}"),
+            "",
+        )
 
-    fun trackDisplayUsername(tracker: Tracker) = preferenceStore.getString(
-        Preference.privateKey("pref_mangasync_displayname_${tracker.id}"),
-        "",
-    )
+    fun trackPassword(tracker: Tracker) =
+        preferenceStore.getString(
+            Preference.privateKey("pref_mangasync_password_${tracker.id}"),
+            "",
+        )
 
-    fun trackPassword(tracker: Tracker) = preferenceStore.getString(
-        Preference.privateKey("pref_mangasync_password_${tracker.id}"),
-        "",
-    )
+    fun trackAuthExpired(tracker: Tracker) =
+        preferenceStore.getBoolean(
+            Preference.privateKey("pref_tracker_auth_expired_${tracker.id}"),
+            false,
+        )
 
-    fun trackAuthExpired(tracker: Tracker) = preferenceStore.getBoolean(
-        Preference.privateKey("pref_tracker_auth_expired_${tracker.id}"),
-        false,
-    )
-
-    fun setCredentials(tracker: Tracker, username: String, password: String) {
+    fun setCredentials(
+        tracker: Tracker,
+        username: String,
+        password: String,
+    ) {
         trackUsername(tracker).set(username)
         trackPassword(tracker).set(password)
         trackAuthExpired(tracker).set(false)
@@ -54,8 +61,9 @@ class TrackPreferences(
 
     val autoUpdateTrack: Preference<Boolean> = preferenceStore.getBoolean("pref_auto_update_manga_sync_key", true)
 
-    val autoUpdateTrackOnMarkRead: Preference<AutoTrackState> = preferenceStore.getEnum(
-        "pref_auto_update_manga_on_mark_read",
-        AutoTrackState.ALWAYS,
-    )
+    val autoUpdateTrackOnMarkRead: Preference<AutoTrackState> =
+        preferenceStore.getEnum(
+            "pref_auto_update_manga_on_mark_read",
+            AutoTrackState.ALWAYS,
+        )
 }

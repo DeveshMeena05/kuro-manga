@@ -8,12 +8,7 @@ import tachiyomi.domain.manga.repository.MangaRepository
 class GetExcludedScanlators(
     private val mangaRepository: MangaRepository,
 ) {
+    suspend fun await(mangaId: Long): Set<String> = mangaRepository.getExcludedScanlators(mangaId)
 
-    suspend fun await(mangaId: Long): Set<String> {
-        return mangaRepository.getExcludedScanlators(mangaId)
-    }
-
-    fun subscribe(mangaId: Long): Flow<Set<String>> {
-        return mangaRepository.getExcludedScanlatorsAsFlow(mangaId)
-    }
+    fun subscribe(mangaId: Long): Flow<Set<String>> = mangaRepository.getExcludedScanlatorsAsFlow(mangaId)
 }

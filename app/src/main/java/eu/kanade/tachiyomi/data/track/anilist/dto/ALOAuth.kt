@@ -12,7 +12,15 @@ data class ALOAuth(
     @SerialName("access_token")
     val accessToken: String,
     @EncodeDefault
-    val expires: Long = Clock.System.now().plus(365.days).toEpochMilliseconds(),
+    val expires: Long =
+        Clock.System
+            .now()
+            .plus(365.days)
+            .toEpochMilliseconds(),
 ) {
-    fun isExpired() = Clock.System.now().plus(1.minutes).toEpochMilliseconds() > expires
+    fun isExpired() =
+        Clock.System
+            .now()
+            .plus(1.minutes)
+            .toEpochMilliseconds() > expires
 }

@@ -45,7 +45,11 @@ class MigrateMangaUseCase(
 ) {
     private val enhancedServices by lazy { trackerManager.trackers.filterIsInstance<EnhancedTracker>() }
 
-    suspend operator fun invoke(current: Manga, target: Manga, replace: Boolean) {
+    suspend operator fun invoke(
+        current: Manga,
+        target: Manga,
+        replace: Boolean,
+    ) {
         val targetSource = sourceManager.get(target.source) ?: return
         val currentSource = sourceManager.get(current.source)
         val flags = sourcePreferences.migrationFlags.get()
@@ -58,27 +62,30 @@ class MigrateMangaUseCase(
                 val prevMangaChapters = getChaptersByMangaId.await(current.id)
                 val mangaChapters = getChaptersByMangaId.await(target.id)
 
-                val maxChapterRead = prevMangaChapters
-                    .filter { it.read }
-                    .maxOfOrNull { it.chapterNumber }
+                val maxChapterRead =
+                    prevMangaChapters
+                        .filter { it.read }
+                        .maxOfOrNull { it.chapterNumber }
 
-                val chapterUpdates = mangaChapters
-                    .filter { it.isRecognizedNumber }
-                    .map { mangaChapter ->
-                        val prevChapter = prevMangaChapters
-                            .find { it.isRecognizedNumber && it.chapterNumber == mangaChapter.chapterNumber }
+                val chapterUpdates =
+                    mangaChapters
+                        .filter { it.isRecognizedNumber }
+                        .map { mangaChapter ->
+                            val prevChapter =
+                                prevMangaChapters
+                                    .find { it.isRecognizedNumber && it.chapterNumber == mangaChapter.chapterNumber }
 
-                        ChapterUpdate(mangaChapter.id) {
-                            if (prevChapter != null) {
-                                dateFetch = prevChapter.dateFetch
-                                bookmark = prevChapter.bookmark
-                            }
+                            ChapterUpdate(mangaChapter.id) {
+                                if (prevChapter != null) {
+                                    dateFetch = prevChapter.dateFetch
+                                    bookmark = prevChapter.bookmark
+                                }
 
-                            if (maxChapterRead != null && mangaChapter.chapterNumber <= maxChapterRead) {
-                                read = true
+                                if (maxChapterRead != null && mangaChapter.chapterNumber <= maxChapterRead) {
+                                    read = true
+                                }
                             }
                         }
-                    }
                 updateChapter.awaitAll(chapterUpdates)
             }
 
@@ -89,19 +96,21 @@ class MigrateMangaUseCase(
             }
 
             // Update track
-            getTracks.await(current.id).mapNotNull { track ->
-                val updatedTrack = track.copy(mangaId = target.id)
+            getTracks
+                .await(current.id)
+                .mapNotNull { track ->
+                    val updatedTrack = track.copy(mangaId = target.id)
 
-                val service = enhancedServices
-                    .firstOrNull { it.isTrackFrom(updatedTrack, current, currentSource) }
+                    val service =
+                        enhancedServices
+                            .firstOrNull { it.isTrackFrom(updatedTrack, current, currentSource) }
 
-                if (service != null) {
-                    service.migrateTrack(updatedTrack, target, targetSource)
-                } else {
-                    updatedTrack
-                }
-            }
-                .takeIf { it.isNotEmpty() }
+                    if (service != null) {
+                        service.migrateTrack(updatedTrack, target, targetSource)
+                    } else {
+                        updatedTrack
+                    }
+                }.takeIf { it.isNotEmpty() }
                 ?.let { upsertTrack.awaitAll(it) }
 
             // Delete downloaded
@@ -117,16 +126,17 @@ class MigrateMangaUseCase(
                 }
             }
 
-            val currentMangaUpdate = MangaUpdate(current.id) {
-                favoriteAt = null
-            }
-                .takeIf { replace }
-            val targetMangaUpdate = MangaUpdate(target.id) {
-                favoriteAt = current.favoriteAt?.takeIf { replace } ?: Clock.System.now()
-                chapterFlags = current.chapterFlags
-                viewerFlags = current.viewerFlags
-                if (MigrationFlag.NOTES in flags) notes = current.notes
-            }
+            val currentMangaUpdate =
+                MangaUpdate(current.id) {
+                    favoriteAt = null
+                }.takeIf { replace }
+            val targetMangaUpdate =
+                MangaUpdate(target.id) {
+                    favoriteAt = current.favoriteAt?.takeIf { replace } ?: Clock.System.now()
+                    chapterFlags = current.chapterFlags
+                    viewerFlags = current.viewerFlags
+                    if (MigrationFlag.NOTES in flags) notes = current.notes
+                }
 
             updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
         } catch (e: Throwable) {

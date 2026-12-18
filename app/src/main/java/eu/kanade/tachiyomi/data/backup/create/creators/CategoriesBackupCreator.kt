@@ -10,10 +10,9 @@ import tachiyomi.domain.category.model.Category
 class CategoriesBackupCreator(
     private val getCategories: GetCategories,
 ) {
-
-    suspend operator fun invoke(): List<BackupCategory> {
-        return getCategories.await()
+    suspend operator fun invoke(): List<BackupCategory> =
+        getCategories
+            .await()
             .filterNot(Category::isSystemCategory)
             .map(backupCategoryMapper)
-    }
 }

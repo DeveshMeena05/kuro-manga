@@ -20,7 +20,6 @@ class SyncChapterProgressWithTrack(
     private val upsertTrack: UpsertTrack,
     private val getChaptersByMangaId: GetChaptersByMangaId,
 ) {
-
     suspend fun await(
         mangaId: Long,
         remoteTrack: Track,
@@ -30,13 +29,16 @@ class SyncChapterProgressWithTrack(
             return
         }
 
-        val sortedChapters = getChaptersByMangaId.await(mangaId)
-            .sortedBy { it.chapterNumber }
-            .filter { it.isRecognizedNumber }
+        val sortedChapters =
+            getChaptersByMangaId
+                .await(mangaId)
+                .sortedBy { it.chapterNumber }
+                .filter { it.isRecognizedNumber }
 
-        val chapterUpdates = sortedChapters
-            .filter { chapter -> chapter.chapterNumber <= remoteTrack.lastChapterRead && !chapter.read }
-            .map { ChapterUpdate(it.id) { read = true } }
+        val chapterUpdates =
+            sortedChapters
+                .filter { chapter -> chapter.chapterNumber <= remoteTrack.lastChapterRead && !chapter.read }
+                .map { ChapterUpdate(it.id) { read = true } }
 
         // only take into account continuous reading
         val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.chapterNumber ?: 0F

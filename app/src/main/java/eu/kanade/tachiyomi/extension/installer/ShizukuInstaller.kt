@@ -27,75 +27,90 @@ import rikka.shizuku.Shizuku
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 
-class ShizukuInstaller(private val service: Service) : Installer(service) {
-
+class ShizukuInstaller(
+    private val service: Service,
+) : Installer(service) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var shellInterface: IShellInterface? = null
 
     private val shizukuArgs by lazy {
-        Shizuku.UserServiceArgs(
-            ComponentName(service, ShellInterface::class.java),
-        )
-            .tag("shizuku_service")
+        Shizuku
+            .UserServiceArgs(
+                ComponentName(service, ShellInterface::class.java),
+            ).tag("shizuku_service")
             .processNameSuffix("shizuku_service")
             .debuggable(BuildConfig.DEBUG)
             .daemon(false)
             .version(2)
     }
 
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            shellInterface = IShellInterface.Stub.asInterface(service)
-            ready = true
-            checkQueue()
-        }
+    private val connection =
+        object : ServiceConnection {
+            override fun onServiceConnected(
+                name: ComponentName?,
+                service: IBinder?,
+            ) {
+                shellInterface = IShellInterface.Stub.asInterface(service)
+                ready = true
+                checkQueue()
+            }
 
-        override fun onServiceDisconnected(name: ComponentName?) {
-            shellInterface = null
-        }
-    }
-
-    private val statusIntent = PendingIntent.getBroadcast(
-        service.applicationContext,
-        0,
-        Intent(ACTION_INSTALL_RESULT).setPackage(BuildConfig.APPLICATION_ID),
-        PendingIntent.FLAG_MUTABLE,
-    )
-
-    private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, Int.MIN_VALUE)
-            val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-            val packageName = intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)
-
-            if (status == PackageInstaller.STATUS_SUCCESS) {
-                continueQueue(InstallStep.Installed)
-            } else {
-                logcat(LogPriority.INFO) { "Shizuku failed to install $packageName ($status): $message" }
-                continueQueue(InstallStep.Error)
+            override fun onServiceDisconnected(name: ComponentName?) {
+                shellInterface = null
             }
         }
-    }
 
-    private val shizukuDeadListener = Shizuku.OnBinderDeadListener {
-        logcat { "Shizuku was killed prematurely" }
-        service.stopSelf()
-    }
+    private val statusIntent =
+        PendingIntent.getBroadcast(
+            service.applicationContext,
+            0,
+            Intent(ACTION_INSTALL_RESULT).setPackage(BuildConfig.APPLICATION_ID),
+            PendingIntent.FLAG_MUTABLE,
+        )
 
-    private val shizukuPermissionListener = object : Shizuku.OnRequestPermissionResultListener {
-        override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
-            if (requestCode == SHIZUKU_PERMISSION_REQUEST_CODE) {
-                if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                    checkQueue()
-                    Shizuku.bindUserService(shizukuArgs, connection)
+    private val receiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, Int.MIN_VALUE)
+                val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                val packageName = intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)
+
+                if (status == PackageInstaller.STATUS_SUCCESS) {
+                    continueQueue(InstallStep.Installed)
                 } else {
-                    service.stopSelf()
+                    logcat(LogPriority.INFO) { "Shizuku failed to install $packageName ($status): $message" }
+                    continueQueue(InstallStep.Error)
                 }
-                Shizuku.removeRequestPermissionResultListener(this)
             }
         }
-    }
+
+    private val shizukuDeadListener =
+        Shizuku.OnBinderDeadListener {
+            logcat { "Shizuku was killed prematurely" }
+            service.stopSelf()
+        }
+
+    private val shizukuPermissionListener =
+        object : Shizuku.OnRequestPermissionResultListener {
+            override fun onRequestPermissionResult(
+                requestCode: Int,
+                grantResult: Int,
+            ) {
+                if (requestCode == SHIZUKU_PERMISSION_REQUEST_CODE) {
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                        checkQueue()
+                        Shizuku.bindUserService(shizukuArgs, connection)
+                    } else {
+                        service.stopSelf()
+                    }
+                    Shizuku.removeRequestPermissionResultListener(this)
+                }
+            }
+        }
 
     fun initShizuku() {
         if (ready) return

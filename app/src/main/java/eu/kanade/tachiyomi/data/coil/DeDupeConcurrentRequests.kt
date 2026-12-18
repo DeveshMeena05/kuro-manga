@@ -16,15 +16,19 @@ class DeDupeConcurrentRequests<T>(
 ) {
     private val requests = mutableMapOf<Any, CompletableDeferred<Boolean>>()
 
-    suspend fun apply(key: Any, block: suspend () -> T): T {
+    suspend fun apply(
+        key: Any,
+        block: suspend () -> T,
+    ): T {
         while (true) {
             var isLeader = false
-            val request = synchronized(requests) {
-                requests.getOrPut(key) {
-                    isLeader = true
-                    CompletableDeferred()
+            val request =
+                synchronized(requests) {
+                    requests.getOrPut(key) {
+                        isLeader = true
+                        CompletableDeferred()
+                    }
                 }
-            }
 
             if (!isLeader) {
                 if (request.await()) return block()

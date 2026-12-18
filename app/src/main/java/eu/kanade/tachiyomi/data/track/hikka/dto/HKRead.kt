@@ -24,8 +24,8 @@ data class HKRead(
     val endDate: Long? = null,
     val content: HKManga? = null,
 ) {
-    fun toTrack(trackerId: Long): TrackSearch {
-        return TrackSearch.create(trackerId).apply {
+    fun toTrack(trackerId: Long): TrackSearch =
+        TrackSearch.create(trackerId).apply {
             val mangaContent = this@HKRead.content
             if (mangaContent != null) {
                 title = mangaContent.titleUa ?: mangaContent.titleEn ?: mangaContent.titleOriginal
@@ -42,5 +42,4 @@ data class HKRead(
             started_reading_date = startDate?.let { it * 1000 } ?: 0L
             finished_reading_date = endDate?.let { it * 1000 } ?: 0L
         }
-    }
 }

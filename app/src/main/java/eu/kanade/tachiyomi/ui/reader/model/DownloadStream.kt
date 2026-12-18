@@ -29,7 +29,11 @@ class DownloadStream {
         }
     }
 
-    fun append(src: ByteArray, offset: Int, length: Int) {
+    fun append(
+        src: ByteArray,
+        offset: Int,
+        length: Int,
+    ) {
         synchronized(lock) {
             if (error != null || done) return
             val needed = size.toLong() + length
@@ -39,13 +43,14 @@ class DownloadStream {
                 return
             }
             if (needed > data.size) {
-                data = try {
-                    data.copyOf(maxOf(needed, minOf(data.size.toLong() * 2, MAX_BYTES)).toInt())
-                } catch (e: OutOfMemoryError) {
-                    // As too large: the download mustn't fail over this copy.
-                    drop("Out of memory buffering the download")
-                    return
-                }
+                data =
+                    try {
+                        data.copyOf(maxOf(needed, minOf(data.size.toLong() * 2, MAX_BYTES)).toInt())
+                    } catch (e: OutOfMemoryError) {
+                        // As too large: the download mustn't fail over this copy.
+                        drop("Out of memory buffering the download")
+                        return
+                    }
             }
             System.arraycopy(src, offset, data, size, length)
             size += length
@@ -84,17 +89,22 @@ class DownloadStream {
 
         /** All read; throws if the download failed. */
         val ended: Boolean
-            get() = synchronized(lock) {
-                checkError()
-                done && position >= size
-            }
+            get() =
+                synchronized(lock) {
+                    checkError()
+                    done && position >= size
+                }
 
         override fun read(): Int {
             val b = ByteArray(1)
             return if (read(b, 0, 1) < 0) -1 else b[0].toInt() and 0xFF
         }
 
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
+        override fun read(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ): Int {
             synchronized(lock) {
                 if (len == 0) return 0
                 while (position >= size && !done && error == null) lock.wait()
@@ -110,7 +120,10 @@ class DownloadStream {
         override fun available(): Int = synchronized(lock) { if (error != null) 0 else size - position }
 
         /** Waits up to [timeoutMs] for [min] unread bytes or the end. */
-        fun await(min: Int, timeoutMs: Long) {
+        fun await(
+            min: Int,
+            timeoutMs: Long,
+        ) {
             synchronized(lock) {
                 val until = System.nanoTime() + timeoutMs * 1_000_000
                 while (size - position < min && !done && error == null) {

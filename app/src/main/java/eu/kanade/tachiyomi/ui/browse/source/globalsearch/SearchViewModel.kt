@@ -37,7 +37,6 @@ abstract class SearchViewModel(
     private val getManga: GetManga,
     private val preferences: SourcePreferences,
 ) : ViewModel() {
-
     val state: StateFlow<State>
         field = MutableStateFlow<State>(initialState)
 
@@ -76,18 +75,19 @@ abstract class SearchViewModel(
     }
 
     @Composable
-    fun getManga(initialManga: Manga): androidx.compose.runtime.State<Manga> {
-        return produceState(initialValue = initialManga) {
-            getManga.subscribe(initialManga.url, initialManga.source)
+    fun getManga(initialManga: Manga): androidx.compose.runtime.State<Manga> =
+        produceState(initialValue = initialManga) {
+            getManga
+                .subscribe(initialManga.url, initialManga.source)
                 .filterNotNull()
                 .collectLatest { manga ->
                     value = manga
                 }
         }
-    }
 
-    open suspend fun getEnabledSources(): List<Source> {
-        return sourceManager.getAll()
+    open suspend fun getEnabledSources(): List<Source> =
+        sourceManager
+            .getAll()
             .filter { (it.lang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
             .sortedWith(
                 compareBy(
@@ -95,7 +95,6 @@ abstract class SearchViewModel(
                     { "${it.name.lowercase()} (${it.lang})" },
                 ),
             )
-    }
 
     private suspend fun getSelectedSources(): List<Source> {
         val enabledSources = getEnabledSources()
@@ -105,7 +104,8 @@ abstract class SearchViewModel(
             return enabledSources
         }
 
-        return extensionManager.getLoadedExtensions()
+        return extensionManager
+            .getLoadedExtensions()
             .filter { it.pkgName == filter }
             .flatMap { it.sources }
             .filter { it in enabledSources }
@@ -138,63 +138,70 @@ abstract class SearchViewModel(
 
         searchJob?.cancel()
 
-        searchJob = viewModelScope.launch(Dispatchers.IO) {
-            val sources = getSelectedSources()
+        searchJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                val sources = getSelectedSources()
 
-            // Reuse previous results if possible
-            if (sameQuery) {
-                val existingResults = state.value.items
-                updateItems(
-                    sources
-                        .associateWith { existingResults[it] ?: SearchItemResult.Loading },
-                )
-            } else {
-                updateItems(
-                    sources
-                        .associateWith { SearchItemResult.Loading },
-                )
-            }
-
-            sources.map { source ->
-                async {
-                    if (state.value.items[source] !is SearchItemResult.Loading) {
-                        return@async
-                    }
-
-                    try {
-                        val page = withContext(coroutineDispatcher) {
-                            source.getSearchManga(1, query, source.getFilterList())
-                        }
-
-                        val titles = page.mangas
-                            .map { it.toDomainManga(source.id) }
-                            .distinctBy { it.url }
-                            .let { networkToLocalManga(it) }
-
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Success(titles))
-                        }
-                    } catch (e: Exception) {
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Error(e))
-                        }
-                    }
+                // Reuse previous results if possible
+                if (sameQuery) {
+                    val existingResults = state.value.items
+                    updateItems(
+                        sources
+                            .associateWith { existingResults[it] ?: SearchItemResult.Loading },
+                    )
+                } else {
+                    updateItems(
+                        sources
+                            .associateWith { SearchItemResult.Loading },
+                    )
                 }
+
+                sources
+                    .map { source ->
+                        async {
+                            if (state.value.items[source] !is SearchItemResult.Loading) {
+                                return@async
+                            }
+
+                            try {
+                                val page =
+                                    withContext(coroutineDispatcher) {
+                                        source.getSearchManga(1, query, source.getFilterList())
+                                    }
+
+                                val titles =
+                                    page.mangas
+                                        .map { it.toDomainManga(source.id) }
+                                        .distinctBy { it.url }
+                                        .let { networkToLocalManga(it) }
+
+                                if (isActive) {
+                                    updateItem(source, SearchItemResult.Success(titles))
+                                }
+                            } catch (e: Exception) {
+                                if (isActive) {
+                                    updateItem(source, SearchItemResult.Error(e))
+                                }
+                            }
+                        }
+                    }.awaitAll()
             }
-                .awaitAll()
-        }
     }
 
     private fun updateItems(items: Map<Source, SearchItemResult>) {
         state.update {
             it.copy(
-                items = items
-                    .toSortedMap(sortComparator(items)),
+                items =
+                    items
+                        .toSortedMap(sortComparator(items)),
             )
         }
     }
 
-    private fun updateItem(source: Source, result: SearchItemResult) {
+    private fun updateItem(
+        source: Source,
+        result: SearchItemResult,
+    ) {
         state.update { currentState ->
             val key = currentState.items.keys.find { it.id == source.id } ?: return@update currentState
             val newItems = currentState.items + (key to result)
@@ -204,7 +211,10 @@ abstract class SearchViewModel(
         }
     }
 
-    fun setMigrateDialog(currentId: Long, target: Manga) {
+    fun setMigrateDialog(
+        currentId: Long,
+        target: Manga,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
             val current = getManga.await(currentId) ?: return@launch
             state.update { it.copy(dialog = Dialog.Migrate(target, current)) }
@@ -230,7 +240,11 @@ abstract class SearchViewModel(
     }
 
     sealed interface Dialog {
-        data class Migrate(val target: Manga, val current: Manga) : Dialog
+        data class Migrate(
+            val target: Manga,
+            val current: Manga,
+        ) : Dialog
+
         data class SourceChapterCountWarning(
             val currentCount: Int?,
             val targetCount: Int?,
@@ -258,7 +272,5 @@ sealed interface SearchItemResult {
             get() = result.isEmpty()
     }
 
-    fun isVisible(onlyShowHasResults: Boolean): Boolean {
-        return !onlyShowHasResults || (this is Success && !this.isEmpty)
-    }
+    fun isVisible(onlyShowHasResults: Boolean): Boolean = !onlyShowHasResults || (this is Success && !this.isEmpty)
 }

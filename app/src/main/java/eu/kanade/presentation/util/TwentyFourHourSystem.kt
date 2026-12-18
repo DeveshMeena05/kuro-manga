@@ -18,11 +18,12 @@ fun rememberIs24HourSystem(): Boolean {
     val context = LocalContext.current
     var is24 by remember { mutableStateOf(DateFormat.is24HourFormat(context)) }
     DisposableEffect(lifecycleOwner.lifecycle) {
-        val observer = object : DefaultLifecycleObserver {
-            override fun onResume(owner: LifecycleOwner) {
-                is24 = DateFormat.is24HourFormat(context)
+        val observer =
+            object : DefaultLifecycleObserver {
+                override fun onResume(owner: LifecycleOwner) {
+                    is24 = DateFormat.is24HourFormat(context)
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)

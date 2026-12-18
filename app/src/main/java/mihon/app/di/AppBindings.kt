@@ -21,43 +21,47 @@ import tachiyomi.core.common.util.system.logcat
 
 @BindingContainer
 object AppBindings {
-
     @Provides
     @SingleIn(AppScope::class)
     @AppCoroutineScope
-    fun providesAppCoroutineScope(@IsDebugBuild isDebugBuild: Boolean): CoroutineScope {
+    fun providesAppCoroutineScope(
+        @IsDebugBuild isDebugBuild: Boolean,
+    ): CoroutineScope {
         // Work here outlives the screen that started it, so a failure would crash the app on whatever screen is open
         // by then. Debug builds still crash so the bug gets noticed.
-        val handler = CoroutineExceptionHandler { _, throwable ->
-            if (isDebugBuild) {
-                val thread = Thread.currentThread()
-                thread.uncaughtExceptionHandler?.uncaughtException(thread, throwable)
-            } else {
-                logcat(LogPriority.ERROR, throwable) { "Uncaught exception in the app scope" }
-                TelemetryConfig.recordException(throwable)
+        val handler =
+            CoroutineExceptionHandler { _, throwable ->
+                if (isDebugBuild) {
+                    val thread = Thread.currentThread()
+                    thread.uncaughtExceptionHandler?.uncaughtException(thread, throwable)
+                } else {
+                    logcat(LogPriority.ERROR, throwable) { "Uncaught exception in the app scope" }
+                    TelemetryConfig.recordException(throwable)
+                }
             }
-        }
         return CoroutineScope(SupervisorJob() + Dispatchers.IO + handler)
     }
 
     @Provides
     @SingleIn(AppScope::class)
-    fun providesJson(): Json = Json {
-        ignoreUnknownKeys = true
-        explicitNulls = false
-    }
+    fun providesJson(): Json =
+        Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+        }
 
     @Provides
     @SingleIn(AppScope::class)
-    fun providesXML(): XML = XML.v1 {
-        policy {
-            ignoreUnknownChildren()
-            autoPolymorphic = true
+    fun providesXML(): XML =
+        XML.v1 {
+            policy {
+                ignoreUnknownChildren()
+                autoPolymorphic = true
+            }
+            xmlDeclMode = XmlDeclMode.Charset
+            xmlVersion = XmlVersion.XML10
+            setIndent(2)
         }
-        xmlDeclMode = XmlDeclMode.Charset
-        xmlVersion = XmlVersion.XML10
-        setIndent(2)
-    }
 
     @Provides
     @SingleIn(AppScope::class)

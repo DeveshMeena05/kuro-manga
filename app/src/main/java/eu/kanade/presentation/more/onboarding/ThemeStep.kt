@@ -12,7 +12,6 @@ import mihon.app.di.appGraph
 import tachiyomi.presentation.core.util.collectAsState
 
 internal class ThemeStep : OnboardingStep {
-
     override val isComplete: Boolean = true
 
     @Composable

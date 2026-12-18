@@ -12,7 +12,6 @@ import tachiyomi.domain.release.interactor.GetApplicationRelease
 class AppUpdateChecker(
     private val getApplicationRelease: GetApplicationRelease,
 ) {
-
     suspend fun checkForUpdate(forceCheck: Boolean = false): GetApplicationRelease.Result {
         // Disable app update checks for older Android versions that we're going to drop support for
         // if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
@@ -20,16 +19,17 @@ class AppUpdateChecker(
         // }
 
         return withContext(Dispatchers.IO) {
-            val result = getApplicationRelease.await(
-                GetApplicationRelease.Arguments(
-                    isFossBuildType,
-                    isNightlyBuildType,
-                    BuildConfig.COMMIT_COUNT.toInt(),
-                    BuildConfig.VERSION_NAME,
-                    GITHUB_REPO,
-                    forceCheck,
-                ),
-            )
+            val result =
+                getApplicationRelease.await(
+                    GetApplicationRelease.Arguments(
+                        isFossBuildType,
+                        isNightlyBuildType,
+                        BuildConfig.COMMIT_COUNT.toInt(),
+                        BuildConfig.VERSION_NAME,
+                        GITHUB_REPO,
+                        forceCheck,
+                    ),
+                )
 
             result
         }

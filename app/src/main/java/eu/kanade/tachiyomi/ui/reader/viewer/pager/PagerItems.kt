@@ -14,8 +14,9 @@ import eu.kanade.tachiyomi.ui.reader.viewer.viewerItems
  * Items of a pager, where [ViewerChapters] updates are posted, inverted when the pager [isReversed] reads right to
  * left. Wide pages split in two get an [InsertPage] for their second half.
  */
-class PagerItems(private val isReversed: Boolean) {
-
+class PagerItems(
+    private val isReversed: Boolean,
+) {
     /**
      * List of currently set items.
      */
@@ -37,23 +38,29 @@ class PagerItems(private val isReversed: Boolean) {
      * Updates the items with the given [chapters] while the pager is at [currentPosition], and returns where it must
      * go next.
      */
-    fun setChapters(chapters: ViewerChapters, forceTransition: Boolean, currentPosition: Int): Update {
+    fun setChapters(
+        chapters: ViewerChapters,
+        forceTransition: Boolean,
+        currentPosition: Int,
+    ): Update {
         var insertPageLastPage: InsertPage? = null
 
-        val currPages = chapters.currChapter.pages?.toMutableList()?.also { pages ->
-            val lastPage = pages.last()
+        val currPages =
+            chapters.currChapter.pages?.toMutableList()?.also { pages ->
+                val lastPage = pages.last()
 
-            // Insert preprocessed pages into current page list. Pages of the adjacent chapters are split too, and
-            // placed by their index, so only this chapter's belong here.
-            preprocessed.filter { it.chapter.chapter.id == chapters.currChapter.chapter.id }
-                .sortedByDescending { it.index }
-                .forEach { page ->
-                    if (lastPage.index == page.index) {
-                        insertPageLastPage = page
+                // Insert preprocessed pages into current page list. Pages of the adjacent chapters are split too, and
+                // placed by their index, so only this chapter's belong here.
+                preprocessed
+                    .filter { it.chapter.chapter.id == chapters.currChapter.chapter.id }
+                    .sortedByDescending { it.index }
+                    .forEach { page ->
+                        if (lastPage.index == page.index) {
+                            insertPageLastPage = page
+                        }
+                        pages.add(page.index + 1, page)
                     }
-                    pages.add(page.index + 1, page)
-                }
-        }
+            }
 
         val newItems = viewerItems(chapters, forceTransition, currPages)
         currentChapter = chapters.currChapter
@@ -79,7 +86,10 @@ class PagerItems(private val isReversed: Boolean) {
     /**
      * Adds [newPage], the second half of [currentPage], and returns whether the items changed.
      */
-    fun onPageSplit(currentPage: Any?, newPage: InsertPage): Boolean {
+    fun onPageSplit(
+        currentPage: Any?,
+        newPage: InsertPage,
+    ): Boolean {
         if (currentPage !is ReaderPage) return false
 
         val currentIndex = items.indexOf(currentPage)
@@ -117,5 +127,8 @@ class PagerItems(private val isReversed: Boolean) {
      * Where the pager goes after the items change: to [position] to stay on the same item, then to [insertPage] at
      * the end of the chapter, which it would skip otherwise.
      */
-    class Update(val position: Int?, val insertPage: InsertPage?)
+    class Update(
+        val position: Int?,
+        val insertPage: InsertPage?,
+    )
 }

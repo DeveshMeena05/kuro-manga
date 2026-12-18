@@ -24,66 +24,78 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 
-class PackageInstallerInstaller(private val service: Service) : Installer(service) {
-
+class PackageInstallerInstaller(
+    private val service: Service,
+) : Installer(service) {
     private val packageInstaller = service.packageManager.packageInstaller
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private val packageActionReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-            when (status) {
-                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                    val userAction = intent.getParcelableExtraCompat<Intent>(Intent.EXTRA_INTENT)
-                        ?.run {
-                            // Doesn't actually needed as the receiver is actually not exported
-                            // But the warnings can't be suppressed without this
-                            IntentSanitizer.Builder()
-                                .allowAction(this.action!!)
-                                .allowExtra(PackageInstaller.EXTRA_SESSION_ID) { id -> id == activeSession?.second }
-                                .allowAnyComponent()
-                                .allowPackage {
-                                    // There is no way to check the actual installer name so allow all.
-                                    true
+    private val packageActionReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+                when (status) {
+                    PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                        val userAction =
+                            intent
+                                .getParcelableExtraCompat<Intent>(Intent.EXTRA_INTENT)
+                                ?.run {
+                                    // Doesn't actually needed as the receiver is actually not exported
+                                    // But the warnings can't be suppressed without this
+                                    IntentSanitizer
+                                        .Builder()
+                                        .allowAction(this.action!!)
+                                        .allowExtra(PackageInstaller.EXTRA_SESSION_ID) { id -> id == activeSession?.second }
+                                        .allowAnyComponent()
+                                        .allowPackage {
+                                            // There is no way to check the actual installer name so allow all.
+                                            true
+                                        }.build()
+                                        .sanitizeByFiltering(this)
                                 }
-                                .build()
-                                .sanitizeByFiltering(this)
+                        if (userAction == null) {
+                            logcat(LogPriority.INFO) {
+                                "The system installer asked for an action it didn't provide: $intent"
+                            }
+                            continueQueue(InstallStep.Error)
+                            return
                         }
-                    if (userAction == null) {
+                        userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        try {
+                            service.startActivity(userAction)
+                        } catch (e: ActivityNotFoundException) {
+                            // Some devices have the system installer's confirmation screen disabled or removed
+                            logcat(LogPriority.WARN, e) { "Nothing can confirm the install" }
+                            activeSession?.let { (_, sessionId) ->
+                                val _ = runCatching { packageInstaller.abandonSession(sessionId) }
+                            }
+                            continueQueue(InstallStep.Error)
+                        }
+                    }
+
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> {
+                        continueQueue(InstallStep.Idle)
+                    }
+
+                    PackageInstaller.STATUS_SUCCESS -> {
+                        continueQueue(InstallStep.Installed)
+                    }
+
+                    else -> {
                         logcat(LogPriority.INFO) {
-                            "The system installer asked for an action it didn't provide: $intent"
-                        }
-                        continueQueue(InstallStep.Error)
-                        return
-                    }
-                    userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    try {
-                        service.startActivity(userAction)
-                    } catch (e: ActivityNotFoundException) {
-                        // Some devices have the system installer's confirmation screen disabled or removed
-                        logcat(LogPriority.WARN, e) { "Nothing can confirm the install" }
-                        activeSession?.let { (_, sessionId) ->
-                            val _ = runCatching { packageInstaller.abandonSession(sessionId) }
+                            "The system installer failed ($status): ${intent.getStringExtra(
+                                PackageInstaller.EXTRA_STATUS_MESSAGE,
+                            )}"
                         }
                         continueQueue(InstallStep.Error)
                     }
-                }
-                PackageInstaller.STATUS_FAILURE_ABORTED -> {
-                    continueQueue(InstallStep.Idle)
-                }
-                PackageInstaller.STATUS_SUCCESS -> continueQueue(InstallStep.Installed)
-                else -> {
-                    logcat(LogPriority.INFO) {
-                        "The system installer failed ($status): ${intent.getStringExtra(
-                            PackageInstaller.EXTRA_STATUS_MESSAGE,
-                        )}"
-                    }
-                    continueQueue(InstallStep.Error)
                 }
             }
         }
-    }
 
     @Volatile
     private var activeSession: Pair<Entry, Int>? = null
@@ -114,12 +126,14 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                     }
                     service.contentResolver.delete(entry.uri, null, null)
 
-                    val intentSender = PendingIntent.getBroadcast(
-                        service,
-                        activeSession!!.second,
-                        Intent(INSTALL_ACTION).setPackage(service.packageName),
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,
-                    ).intentSender
+                    val intentSender =
+                        PendingIntent
+                            .getBroadcast(
+                                service,
+                                activeSession!!.second,
+                                Intent(INSTALL_ACTION).setPackage(service.packageName),
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,
+                            ).intentSender
                     @SuppressLint("RequestInstallPackagesPolicy")
                     session.commit(intentSender)
                 }

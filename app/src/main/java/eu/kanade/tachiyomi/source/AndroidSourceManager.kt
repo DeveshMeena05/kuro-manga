@@ -32,7 +32,6 @@ class AndroidSourceManager(
     private val localSource: LocalSource,
     private val downloadManager: Lazy<DownloadManager>,
 ) : SourceManager {
-
     /**
      * Null until the extensions have loaded, so that nothing observes the empty seed value.
      */
@@ -40,17 +39,19 @@ class AndroidSourceManager(
 
     private val stubSourcesMap = ConcurrentHashMap<Long, StubSource>()
 
-    override val sources: Flow<List<Source>> = sourcesMapFlow
-        .filterNotNull()
-        .map { it.values.toList() }
+    override val sources: Flow<List<Source>> =
+        sourcesMapFlow
+            .filterNotNull()
+            .map { it.values.toList() }
 
     init {
         scope.launch {
             extensionManager.loadedExtensionsFlow
                 .collectLatest { extensions ->
-                    val mutableMap = ConcurrentHashMap<Long, Source>(
-                        mapOf(LocalSource.ID to localSource),
-                    )
+                    val mutableMap =
+                        ConcurrentHashMap<Long, Source>(
+                            mapOf(LocalSource.ID to localSource),
+                        )
                     extensions.forEach { extension ->
                         extension.sources.forEach {
                             mutableMap[it.id] = it
@@ -62,7 +63,8 @@ class AndroidSourceManager(
         }
 
         scope.launch {
-            sourceRepository.subscribeAll()
+            sourceRepository
+                .subscribeAll()
                 .collectLatest { sources ->
                     sources.forEach {
                         stubSourcesMap[it.id] = it
@@ -76,23 +78,16 @@ class AndroidSourceManager(
      */
     private suspend fun sourcesMap(): Map<Long, Source> = sourcesMapFlow.filterNotNull().first()
 
-    override suspend fun get(sourceKey: Long): Source? {
-        return sourcesMap()[sourceKey]
-    }
+    override suspend fun get(sourceKey: Long): Source? = sourcesMap()[sourceKey]
 
-    override suspend fun getOrStub(sourceKey: Long): Source {
-        return sourcesMap()[sourceKey] ?: stubSourcesMap.getOrPut(sourceKey) {
+    override suspend fun getOrStub(sourceKey: Long): Source =
+        sourcesMap()[sourceKey] ?: stubSourcesMap.getOrPut(sourceKey) {
             createStubSource(sourceKey)
         }
-    }
 
-    override suspend fun getAll(): List<Source> {
-        return sourcesMap().values.toList()
-    }
+    override suspend fun getAll(): List<Source> = sourcesMap().values.toList()
 
-    override suspend fun getOnlineSources(): List<HttpSource> {
-        return sourcesMap().values.filterIsInstance<HttpSource>()
-    }
+    override suspend fun getOnlineSources(): List<HttpSource> = sourcesMap().values.filterIsInstance<HttpSource>()
 
     override suspend fun getStubSources(): List<StubSource> {
         val onlineSourceIds = getOnlineSources().map { it.id }

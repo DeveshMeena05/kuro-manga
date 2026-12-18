@@ -30,8 +30,8 @@ class BackupChapter(
     // @ProtoNumber(12) var version: Long, artifact of the abandoned sync attempt
     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
 ) {
-    fun toChapterImpl(): Chapter {
-        return Chapter.create().copy(
+    fun toChapterImpl(): Chapter =
+        Chapter.create().copy(
             url = this@BackupChapter.url,
             name = this@BackupChapter.name,
             chapterNumber = this@BackupChapter.chapterNumber.toDouble(),
@@ -45,19 +45,19 @@ class BackupChapter(
             sourceOrder = this@BackupChapter.sourceOrder,
             memo = this@BackupChapter.memo.toJsonObject(),
         )
-    }
 }
 
-fun Chapter.toBackupChapter() = BackupChapter(
-    url = url,
-    name = name,
-    chapterNumber = chapterNumber.toFloat(),
-    scanlator = scanlator,
-    read = read,
-    bookmark = bookmark,
-    lastPageRead = lastPageRead.toLong(),
-    dateFetch = dateFetch.toEpochMilliseconds(),
-    dateUpload = dateUpload.toEpochMillisOrZero(),
-    sourceOrder = sourceOrder,
-    memo = memo.toByteArray(),
-)
+fun Chapter.toBackupChapter() =
+    BackupChapter(
+        url = url,
+        name = name,
+        chapterNumber = chapterNumber.toFloat(),
+        scanlator = scanlator,
+        read = read,
+        bookmark = bookmark,
+        lastPageRead = lastPageRead.toLong(),
+        dateFetch = dateFetch.toEpochMilliseconds(),
+        dateUpload = dateUpload.toEpochMillisOrZero(),
+        sourceOrder = sourceOrder,
+        memo = memo.toByteArray(),
+    )

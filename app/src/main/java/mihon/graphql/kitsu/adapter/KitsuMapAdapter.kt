@@ -7,7 +7,6 @@ import com.apollographql.apollo.api.json.JsonReader
 import com.apollographql.apollo.api.json.JsonWriter
 
 object KitsuMapAdapter : Adapter<Map<String, Any?>> {
-
     override fun fromJson(
         reader: JsonReader,
         customScalarAdapters: CustomScalarAdapters,

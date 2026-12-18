@@ -28,9 +28,10 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 
-class BackupRestoreWorker(private val context: Context, workerParams: WorkerParameters) :
-    CoroutineWorker(context, workerParams) {
-
+class BackupRestoreWorker(
+    private val context: Context,
+    workerParams: WorkerParameters,
+) : CoroutineWorker(context, workerParams) {
     private val graph: AppGraph = context.metroGraph()
 
     @Inject private lateinit var backupRestorerFactory: BackupRestorer.Factory
@@ -70,8 +71,8 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
         }
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo {
-        return ForegroundInfo(
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        ForegroundInfo(
             Notifications.ID_RESTORE_PROGRESS,
             notifier.showRestoreProgress().build(),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -80,12 +81,9 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                 0
             },
         )
-    }
 
     companion object {
-        suspend fun isRunning(workManager: WorkManager): Boolean {
-            return workManager.isRunning(TAG)
-        }
+        suspend fun isRunning(workManager: WorkManager): Boolean = workManager.isRunning(TAG)
 
         fun start(
             workManager: WorkManager,
@@ -93,15 +91,17 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
             options: RestoreOptions,
             sync: Boolean = false,
         ) {
-            val inputData = workDataOf(
-                LOCATION_URI_KEY to uri.toString(),
-                SYNC_KEY to sync,
-                OPTIONS_KEY to options.asBooleanArray(),
-            )
-            val request = OneTimeWorkRequestBuilder<BackupRestoreWorker>()
-                .addTag(TAG)
-                .setInputData(inputData)
-                .build()
+            val inputData =
+                workDataOf(
+                    LOCATION_URI_KEY to uri.toString(),
+                    SYNC_KEY to sync,
+                    OPTIONS_KEY to options.asBooleanArray(),
+                )
+            val request =
+                OneTimeWorkRequestBuilder<BackupRestoreWorker>()
+                    .addTag(TAG)
+                    .setInputData(inputData)
+                    .build()
             workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.KEEP, request)
         }
 

@@ -37,7 +37,6 @@ class ChapterCache(
     private val json: Json,
     @AppCoroutineScope scope: CoroutineScope,
 ) {
-
     private val root = File(context.cacheDir, "chapter_cache")
 
     // Out of the cache directory, so the system clearing that leaves the indexes
@@ -68,7 +67,10 @@ class ChapterCache(
         }
     }
 
-    suspend fun putPageList(chapter: Chapter, pages: List<Page>) {
+    suspend fun putPageList(
+        chapter: Chapter,
+        pages: List<Page>,
+    ) {
         try {
             val value = json.encodeToString(pages).toByteArray()
             pageLists.put(chapter.key) { it.write(value) }
@@ -100,7 +102,11 @@ class ChapterCache(
      * @param live also receives the bytes as they arrive.
      */
     @Throws(IOException::class)
-    suspend fun putImage(imageUrl: String, response: Response, live: DownloadStream? = null): File {
+    suspend fun putImage(
+        imageUrl: String,
+        response: Response,
+        live: DownloadStream? = null,
+    ): File {
         response.body.use { body ->
             live?.reserve(body.contentLength())
             return images.put(imageUrl) { out ->

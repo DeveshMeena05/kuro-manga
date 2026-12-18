@@ -38,7 +38,10 @@ import java.io.File
  * @param label Label to show to the user describing the content
  * @param content the actual text to copy to the board
  */
-fun Context.copyToClipboard(label: String, content: String) {
+fun Context.copyToClipboard(
+    label: String,
+    content: String,
+) {
     if (content.isBlank()) return
 
     try {
@@ -59,21 +62,31 @@ fun Context.copyToClipboard(label: String, content: String) {
 val Context.powerManager: PowerManager
     get() = getSystemService()!!
 
-fun Context.openInBrowser(url: String, forceDefaultBrowser: Boolean = false) {
+fun Context.openInBrowser(
+    url: String,
+    forceDefaultBrowser: Boolean = false,
+) {
     this.openInBrowser(url.toUri(), forceDefaultBrowser)
 }
 
-fun Context.openInBrowser(uri: Uri, forceDefaultBrowser: Boolean = false) {
-    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-        // Force default browser so that verified extensions don't re-open Tachiyomi
-        if (forceDefaultBrowser) {
-            defaultBrowserPackageName()?.let { setPackage(it) }
+fun Context.openInBrowser(
+    uri: Uri,
+    forceDefaultBrowser: Boolean = false,
+) {
+    val intent =
+        Intent(Intent.ACTION_VIEW, uri).apply {
+            // Force default browser so that verified extensions don't re-open Tachiyomi
+            if (forceDefaultBrowser) {
+                defaultBrowserPackageName()?.let { setPackage(it) }
+            }
         }
-    }
     startActivityOrToast(intent)
 }
 
-fun Context.startActivityOrToast(intent: Intent, message: StringResource = MR.strings.no_app_found) {
+fun Context.startActivityOrToast(
+    intent: Intent,
+    message: StringResource = MR.strings.no_app_found,
+) {
     toastIfNoActivity(message) { startActivity(intent) }
 }
 
@@ -85,7 +98,10 @@ fun <I> ActivityResultLauncher<I>.launchOrToast(
     context.toastIfNoActivity(message) { launch(input) }
 }
 
-private inline fun Context.toastIfNoActivity(message: StringResource, start: () -> Unit) {
+private inline fun Context.toastIfNoActivity(
+    message: StringResource,
+    start: () -> Unit,
+) {
     try {
         start()
     } catch (e: ActivityNotFoundException) {
@@ -99,16 +115,18 @@ private inline fun Context.toastIfNoActivity(message: StringResource, start: () 
 
 private fun Context.defaultBrowserPackageName(): String? {
     val browserIntent = Intent(Intent.ACTION_VIEW, "http://".toUri())
-    val resolveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        packageManager.resolveActivity(
-            browserIntent,
-            PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-        )
-    } else {
-        packageManager.resolveActivity(browserIntent, PackageManager.MATCH_DEFAULT_ONLY)
-    }
+    val resolveInfo =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.resolveActivity(
+                browserIntent,
+                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+            )
+        } else {
+            packageManager.resolveActivity(browserIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
     return resolveInfo
-        ?.activityInfo?.packageName
+        ?.activityInfo
+        ?.packageName
         ?.takeUnless { it in DeviceUtil.invalidDefaultBrowsers }
 }
 
@@ -128,12 +146,13 @@ private val ReaderGrayBackgroundColor = Color.rgb(0x20, 0x21, 0x25)
  *
  * Automatic resolves against the current night mode, matching the activity background.
  */
-fun Context.readerBackgroundColor(readerTheme: ReaderPreferences.ReaderTheme): Int = when (readerTheme) {
-    ReaderPreferences.ReaderTheme.WHITE -> Color.WHITE
-    ReaderPreferences.ReaderTheme.BLACK -> Color.BLACK
-    ReaderPreferences.ReaderTheme.GRAY -> ReaderGrayBackgroundColor
-    ReaderPreferences.ReaderTheme.AUTOMATIC -> if (isNightMode()) ReaderGrayBackgroundColor else Color.WHITE
-}
+fun Context.readerBackgroundColor(readerTheme: ReaderPreferences.ReaderTheme): Int =
+    when (readerTheme) {
+        ReaderPreferences.ReaderTheme.WHITE -> Color.WHITE
+        ReaderPreferences.ReaderTheme.BLACK -> Color.BLACK
+        ReaderPreferences.ReaderTheme.GRAY -> ReaderGrayBackgroundColor
+        ReaderPreferences.ReaderTheme.AUTOMATIC -> if (isNightMode()) ReaderGrayBackgroundColor else Color.WHITE
+    }
 
 /**
  * Creates night mode Context depending on reader theme/background
@@ -146,15 +165,24 @@ fun Context.createReaderThemeContext(): Context {
     val preferences = graph.uiPreferences
     val readerPreferences = graph.readerPreferences
     val themeMode = preferences.themeMode.get()
-    val isDarkBackground = when (ReaderPreferences.ReaderTheme.fromValue(readerPreferences.readerTheme.get())) {
-        ReaderPreferences.ReaderTheme.BLACK, ReaderPreferences.ReaderTheme.GRAY -> true
-        // Automatic bg uses activity background by default
-        ReaderPreferences.ReaderTheme.AUTOMATIC -> when (themeMode) {
-            ThemeMode.SYSTEM -> applicationContext.isNightMode()
-            else -> themeMode == ThemeMode.DARK
+    val isDarkBackground =
+        when (ReaderPreferences.ReaderTheme.fromValue(readerPreferences.readerTheme.get())) {
+            ReaderPreferences.ReaderTheme.BLACK, ReaderPreferences.ReaderTheme.GRAY -> {
+                true
+            }
+
+            // Automatic bg uses activity background by default
+            ReaderPreferences.ReaderTheme.AUTOMATIC -> {
+                when (themeMode) {
+                    ThemeMode.SYSTEM -> applicationContext.isNightMode()
+                    else -> themeMode == ThemeMode.DARK
+                }
+            }
+
+            ReaderPreferences.ReaderTheme.WHITE -> {
+                false
+            }
         }
-        ReaderPreferences.ReaderTheme.WHITE -> false
-    }
     val expected = if (isDarkBackground) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
     if (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != expected) {
         val overrideConf = Configuration()
@@ -163,7 +191,8 @@ fun Context.createReaderThemeContext(): Context {
 
         val wrappedContext = ContextThemeWrapper(this, R.style.Theme_Tachiyomi)
         wrappedContext.applyOverrideConfiguration(overrideConf)
-        ThemingDelegate.getThemeResIds(preferences.themeDarkAmoled.get())
+        ThemingDelegate
+            .getThemeResIds(preferences.themeDarkAmoled.get())
             .forEach { wrappedContext.theme.applyStyle(it, true) }
         return wrappedContext
     }
@@ -175,32 +204,30 @@ fun Context.createReaderThemeContext(): Context {
  *
  * @return document size of [uri] or null if size can't be obtained
  */
-fun Context.getUriSize(uri: Uri): Long? {
-    return UniFile.fromUri(this, uri)?.length()?.takeIf { it >= 0 }
-}
+fun Context.getUriSize(uri: Uri): Long? = UniFile.fromUri(this, uri)?.length()?.takeIf { it >= 0 }
 
 /**
  * Returns true if [packageName] is installed.
  */
-fun Context.isPackageInstalled(packageName: String): Boolean {
-    return try {
+fun Context.isPackageInstalled(packageName: String): Boolean =
+    try {
         packageManager.getApplicationInfo(packageName, 0)
         true
     } catch (e: PackageManager.NameNotFoundException) {
         false
     }
-}
 
 val Context.hasMiuiPackageInstaller get() = isPackageInstalled("com.miui.packageinstaller")
 
 val Context.isShizukuInstalled: Boolean
-    get() = Sui.isSui() ||
-        try {
-            packageManager.getPermissionInfo(ShizukuProvider.PERMISSION, 0)
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
-        }
+    get() =
+        Sui.isSui() ||
+            try {
+                packageManager.getPermissionInfo(ShizukuProvider.PERMISSION, 0)
+                true
+            } catch (e: PackageManager.NameNotFoundException) {
+                false
+            }
 
 fun Context.launchRequestPackageInstallsPermission() {
     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {

@@ -12,20 +12,18 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 
 class TrackLoginActivity : BaseOAuthLoginActivity() {
-
     override fun handleResult(uri: Uri) {
-        val data = when {
-            !uri.encodedQuery.isNullOrBlank() -> uri.encodedQuery
-            !uri.encodedFragment.isNullOrBlank() -> uri.encodedFragment
-            else -> null
-        }
-            ?.split("&")
-            ?.filter { it.isNotBlank() }
-            ?.associate {
-                val parts = it.split("=", limit = 2).map<String, String>(Uri::decode)
-                parts[0] to parts.getOrNull(1)
-            }
-            .orEmpty()
+        val data =
+            when {
+                !uri.encodedQuery.isNullOrBlank() -> uri.encodedQuery
+                !uri.encodedFragment.isNullOrBlank() -> uri.encodedFragment
+                else -> null
+            }?.split("&")
+                ?.filter { it.isNotBlank() }
+                ?.associate {
+                    val parts = it.split("=", limit = 2).map<String, String>(Uri::decode)
+                    parts[0] to parts.getOrNull(1)
+                }.orEmpty()
 
         lifecycleScope.launch {
             when (uri.host) {
@@ -57,7 +55,10 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
         }
     }
 
-    private suspend fun handleComick(code: String?, state: String?) {
+    private suspend fun handleComick(
+        code: String?,
+        state: String?,
+    ) {
         if (state == null) {
             logcat(LogPriority.WARN) { "Did not receive state parameter from Comick OAuth" }
             return
@@ -80,7 +81,10 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
         }
     }
 
-    private suspend fun handleMangaBaka(code: String?, state: String?) {
+    private suspend fun handleMangaBaka(
+        code: String?,
+        state: String?,
+    ) {
         if (state == null) {
             logcat(LogPriority.WARN) { "Did not receive state parameter from MangaBaka OAuth" }
             return

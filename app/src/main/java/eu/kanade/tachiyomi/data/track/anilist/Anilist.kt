@@ -23,7 +23,6 @@ class Anilist(
     private val json: Json,
 ) : BaseTracker(2L, "AniList", dependencies),
     DeletableTracker {
-
     companion object {
         const val READING = 1L
         const val COMPLETED = 2L
@@ -63,19 +62,18 @@ class Anilist(
 
     override fun getLogo() = R.drawable.brand_anilist
 
-    override fun getStatusList(): List<Long> {
-        return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
-    }
+    override fun getStatusList(): List<Long> = listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        READING -> MR.strings.reading
-        PLAN_TO_READ -> MR.strings.plan_to_read
-        COMPLETED -> MR.strings.completed
-        ON_HOLD -> MR.strings.on_hold
-        DROPPED -> MR.strings.dropped
-        REREADING -> MR.strings.repeating
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            READING -> MR.strings.reading
+            PLAN_TO_READ -> MR.strings.plan_to_read
+            COMPLETED -> MR.strings.completed
+            ON_HOLD -> MR.strings.on_hold
+            DROPPED -> MR.strings.dropped
+            REREADING -> MR.strings.repeating
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -83,78 +81,106 @@ class Anilist(
 
     override fun getCompletionStatus(): Long = COMPLETED
 
-    override fun getScoreList(): List<String> {
-        return when (scorePreference.get()) {
+    override fun getScoreList(): List<String> =
+        when (scorePreference.get()) {
             // 10 point
             POINT_10 -> IntRange(0, 10).map(Int::toString)
+
             // 100 point
             POINT_100 -> IntRange(0, 100).map(Int::toString)
+
             // 5 stars
             POINT_5 -> IntRange(0, 5).map { "$it ★" }
+
             // Smiley
             POINT_3 -> listOf("-", "😦", "😐", "😊")
+
             // 10 point decimal
             POINT_10_DECIMAL -> IntRange(0, 100).map { (it / 10f).toString() }
+
             else -> throw Exception("Unknown score type")
         }
-    }
 
     override fun get10PointScore(track: DomainTrack): Double {
         // Score is stored in 100 point format
         return track.score / 10.0
     }
 
-    override fun indexToScore(index: Int): Double {
-        return when (scorePreference.get()) {
+    override fun indexToScore(index: Int): Double =
+        when (scorePreference.get()) {
             // 10 point
-            POINT_10 -> index * 10.0
+            POINT_10 -> {
+                index * 10.0
+            }
+
             // 100 point
-            POINT_100 -> index.toDouble()
+            POINT_100 -> {
+                index.toDouble()
+            }
+
             // 5 stars
-            POINT_5 -> when (index) {
-                0 -> 0.0
-                else -> index * 20.0 - 10.0
+            POINT_5 -> {
+                when (index) {
+                    0 -> 0.0
+                    else -> index * 20.0 - 10.0
+                }
             }
+
             // Smiley
-            POINT_3 -> when (index) {
-                0 -> 0.0
-                else -> index * 25.0 + 10.0
+            POINT_3 -> {
+                when (index) {
+                    0 -> 0.0
+                    else -> index * 25.0 + 10.0
+                }
             }
+
             // 10 point decimal
-            POINT_10_DECIMAL -> index.toDouble()
-            else -> throw Exception("Unknown score type")
+            POINT_10_DECIMAL -> {
+                index.toDouble()
+            }
+
+            else -> {
+                throw Exception("Unknown score type")
+            }
         }
-    }
 
     override fun displayScore(track: DomainTrack): String {
         val score = track.score
 
         return when (scorePreference.get()) {
-            POINT_5 -> when (score) {
-                0.0 -> "0 ★"
-                else -> "${((score + 10) / 20).toInt()} ★"
+            POINT_5 -> {
+                when (score) {
+                    0.0 -> "0 ★"
+                    else -> "${((score + 10) / 20).toInt()} ★"
+                }
             }
 
-            POINT_3 -> when {
-                score == 0.0 -> "0"
-                score <= 35 -> "😦"
-                score <= 60 -> "😐"
-                else -> "😊"
+            POINT_3 -> {
+                when {
+                    score == 0.0 -> "0"
+                    score <= 35 -> "😦"
+                    score <= 60 -> "😐"
+                    else -> "😊"
+                }
             }
 
-            else -> track.toApiScore(trackPreferences)
+            else -> {
+                track.toApiScore(trackPreferences)
+            }
         }
     }
 
-    private suspend fun add(track: Track): Track {
-        return api.addLibManga(track)
-    }
+    private suspend fun add(track: Track): Track = api.addLibManga(track)
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(
+        track: Track,
+        didReadChapter: Boolean,
+    ): Track {
         // If user was using API v1 fetch library_id
         if (track.library_id == null || track.library_id!! == 0L) {
-            val libManga = api.findLibManga(track, getUsername().toInt())
-                ?: throw Exception("$track not found on user library")
+            val libManga =
+                api.findLibManga(track, getUsername().toInt())
+                    ?: throw Exception("$track not found on user library")
             track.library_id = libManga.library_id
         }
 
@@ -184,7 +210,10 @@ class Anilist(
         api.deleteLibManga(track)
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track {
         val remoteTrack = api.findLibManga(track, getUsername().toInt())
         return if (remoteTrack != null) {
             track.copyPersonalFrom(remoteTrack, copyRemotePrivate = false)
@@ -228,7 +257,10 @@ class Anilist(
         saveDisplayUsername(currentUser.name)
     }
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) = login(password)
 
     suspend fun login(token: String) {
         try {
@@ -253,11 +285,10 @@ class Anilist(
         trackPreferences.trackToken(this).set(json.encodeToString(alOAuth))
     }
 
-    fun loadOAuth(): ALOAuth? {
-        return try {
+    fun loadOAuth(): ALOAuth? =
+        try {
             json.decodeFromString<ALOAuth>(trackPreferences.trackToken(this).get())
         } catch (_: Exception) {
             null
         }
-    }
 }

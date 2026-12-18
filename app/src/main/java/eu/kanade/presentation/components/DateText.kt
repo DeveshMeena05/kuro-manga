@@ -15,18 +15,13 @@ import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Instant
 
 @Composable
-fun relativeDateText(
-    date: Instant?,
-): String {
-    return relativeDateText(
+fun relativeDateText(date: Instant?): String =
+    relativeDateText(
         localDate = date?.toLocalDateTime(TimeZone.currentSystemDefault())?.date,
     )
-}
 
 @Composable
-fun relativeDateText(
-    localDate: LocalDate?,
-): String {
+fun relativeDateText(localDate: LocalDate?): String {
     val context = LocalContext.current
     val locale = LocalLocale.current
 

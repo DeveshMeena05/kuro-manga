@@ -29,7 +29,6 @@ class Kavita(
     private val sourceManager: Lazy<SourceManager>,
 ) : BaseTracker(8L, "Kavita", dependencies),
     EnhancedTracker {
-
     companion object {
         const val UNREAD = 1L
         const val READING = 2L
@@ -45,12 +44,13 @@ class Kavita(
 
     override fun getStatusList(): List<Long> = listOf(UNREAD, READING, COMPLETED)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        UNREAD -> MR.strings.unread
-        READING -> MR.strings.reading
-        COMPLETED -> MR.strings.completed
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            UNREAD -> MR.strings.unread
+            READING -> MR.strings.reading
+            COMPLETED -> MR.strings.completed
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -62,7 +62,10 @@ class Kavita(
 
     override fun displayScore(track: DomainTrack): String = ""
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(
+        track: Track,
+        didReadChapter: Boolean,
+    ): Track {
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -75,9 +78,10 @@ class Kavita(
         return api.updateProgress(track)
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
-        return track
-    }
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track = track
 
     override suspend fun search(query: String): List<TrackSearch> {
         TODO("Not yet implemented: search")
@@ -90,7 +94,10 @@ class Kavita(
         return track
     }
 
-    override suspend fun login(username: String, password: String) {
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) {
         saveCredentials("user", "pass")
     }
 
@@ -109,10 +116,17 @@ class Kavita(
             null
         }
 
-    override fun isTrackFrom(track: DomainTrack, manga: Manga, source: Source?): Boolean =
-        track.remoteUrl == manga.url && source?.let { accept(it) } == true
+    override fun isTrackFrom(
+        track: DomainTrack,
+        manga: Manga,
+        source: Source?,
+    ): Boolean = track.remoteUrl == manga.url && source?.let { accept(it) } == true
 
-    override fun migrateTrack(track: DomainTrack, manga: Manga, newSource: Source): DomainTrack? =
+    override fun migrateTrack(
+        track: DomainTrack,
+        manga: Manga,
+        newSource: Source,
+    ): DomainTrack? =
         if (accept(newSource)) {
             track.copy(remoteUrl = manga.url)
         } else {
@@ -126,11 +140,13 @@ class Kavita(
             val sourceId by lazy {
                 val key = "kavita_$id/all/1" // Hardcoded versionID to 1
                 val bytes = MessageDigest.getInstance("MD5").digest(key.toByteArray())
-                (0..7).map { bytes[it].toLong() and 0xff shl 8 * (7 - it) }
+                (0..7)
+                    .map { bytes[it].toLong() and 0xff shl 8 * (7 - it) }
                     .reduce(Long::or) and Long.MAX_VALUE
             }
-            val preferences = runBlocking { sourceManager.value.get(sourceId) as ConfigurableSource }
-                .sourcePreferences()
+            val preferences =
+                runBlocking { sourceManager.value.get(sourceId) as ConfigurableSource }
+                    .sourcePreferences()
 
             val prefApiUrl = preferences.getString("APIURL", "")
             val prefApiKey = preferences.getString("APIKEY", "")

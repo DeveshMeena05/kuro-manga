@@ -9,15 +9,14 @@ import kotlinx.serialization.Serializable
 data class ComickLibraryEntry(
     val data: ComickLibraryEntryItem,
 ) {
-    fun toTrack(trackerId: Long): Track {
-        return Track.create(trackerId).apply {
+    fun toTrack(trackerId: Long): Track =
+        Track.create(trackerId).apply {
             remote_id = data.hid.asHidToLong()
             title = data.title
             status = data.status.fromApiListStatus()
             last_chapter_read = data.progress?.number?.toDouble() ?: 0.0
             score = data.rating ?: 0.0
         }
-    }
 }
 
 @Serializable

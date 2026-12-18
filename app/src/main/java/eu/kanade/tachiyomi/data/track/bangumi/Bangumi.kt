@@ -20,7 +20,6 @@ class Bangumi(
     dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(5L, "Bangumi", dependencies) {
-
     private val interceptor by lazy { BangumiInterceptor(this, json) }
 
     private val api by lazy { BangumiApi(id, client, interceptor, json) }
@@ -29,15 +28,14 @@ class Bangumi(
 
     override fun getScoreList(): List<String> = SCORE_LIST
 
-    override fun displayScore(track: DomainTrack): String {
-        return track.score.toInt().toString()
-    }
+    override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
-    private suspend fun add(track: Track): Track {
-        return api.addLibManga(track)
-    }
+    private suspend fun add(track: Track): Track = api.addLibManga(track)
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(
+        track: Track,
+        didReadChapter: Boolean,
+    ): Track {
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -51,7 +49,10 @@ class Bangumi(
         return api.updateLibManga(track)
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track {
         val statusTrack = api.statusLibManga(track, getUsername())
         return if (statusTrack != null) {
             track.copyPersonalFrom(statusTrack, copyRemotePrivate = false)
@@ -90,18 +91,17 @@ class Bangumi(
 
     override fun getLogo() = R.drawable.brand_bangumi
 
-    override fun getStatusList(): List<Long> {
-        return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
-    }
+    override fun getStatusList(): List<Long> = listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        READING -> MR.strings.reading
-        PLAN_TO_READ -> MR.strings.plan_to_read
-        COMPLETED -> MR.strings.completed
-        ON_HOLD -> MR.strings.on_hold
-        DROPPED -> MR.strings.dropped
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            READING -> MR.strings.reading
+            PLAN_TO_READ -> MR.strings.plan_to_read
+            COMPLETED -> MR.strings.completed
+            ON_HOLD -> MR.strings.on_hold
+            DROPPED -> MR.strings.dropped
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -109,7 +109,10 @@ class Bangumi(
 
     override fun getCompletionStatus(): Long = COMPLETED
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) = login(password)
 
     suspend fun login(code: String) {
         try {
@@ -135,13 +138,12 @@ class Bangumi(
         trackPreferences.trackToken(this).set(json.encodeToString(oauth))
     }
 
-    fun restoreToken(): BGMOAuth? {
-        return try {
+    fun restoreToken(): BGMOAuth? =
+        try {
             json.decodeFromString<BGMOAuth>(trackPreferences.trackToken(this).get())
         } catch (_: Exception) {
             null
         }
-    }
 
     override fun logout() {
         super.logout()
@@ -156,8 +158,9 @@ class Bangumi(
         const val ON_HOLD = 4L
         const val DROPPED = 5L
 
-        private val SCORE_LIST = IntRange(0, 10)
-            .map(Int::toString)
+        private val SCORE_LIST =
+            IntRange(0, 10)
+                .map(Int::toString)
 
         private const val SEARCH_ID_PREFIX = "id:"
     }

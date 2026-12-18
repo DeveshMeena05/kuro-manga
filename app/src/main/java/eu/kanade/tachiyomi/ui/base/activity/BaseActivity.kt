@@ -14,7 +14,6 @@ open class BaseActivity :
     AppCompatActivity(),
     SecureActivityDelegate by SecureActivityDelegateImpl(),
     ThemingDelegate by ThemingDelegateImpl() {
-
     override fun attachBaseContext(newBase: Context) {
         val uiPreferences = newBase.appGraph.uiPreferences
         super.attachBaseContext(newBase.prepareTabletUiContext(uiPreferences))

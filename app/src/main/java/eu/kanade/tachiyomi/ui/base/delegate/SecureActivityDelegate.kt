@@ -56,11 +56,16 @@ interface SecureActivityDelegate {
 
             // `requireUnlock` can be true on process start or if app was closed in locked state
             if (!AuthenticatorUtil.isAuthenticating && !requireUnlock) {
-                requireUnlock = when (val lockDelay = preferences.lockAppAfter.get()) {
-                    -1 -> false // Never
-                    0 -> true // Always
-                    else -> lastClosedPref.get() + lockDelay * 60_000 <= System.currentTimeMillis()
-                }
+                requireUnlock =
+                    when (val lockDelay = preferences.lockAppAfter.get()) {
+                        -1 -> false
+
+                        // Never
+                        0 -> true
+
+                        // Always
+                        else -> lastClosedPref.get() + lockDelay * 60_000 <= System.currentTimeMillis()
+                    }
             }
 
             lastClosedPref.delete()
@@ -72,8 +77,9 @@ interface SecureActivityDelegate {
     }
 }
 
-class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObserver {
-
+class SecureActivityDelegateImpl :
+    SecureActivityDelegate,
+    DefaultLifecycleObserver {
     private lateinit var activity: AppCompatActivity
 
     @Inject private lateinit var preferences: BasePreferences
@@ -100,8 +106,7 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
         combine(secureScreenFlow, incognitoModeFlow) { secureScreen, incognitoMode ->
             secureScreen == SecurityPreferences.SecureScreenMode.ALWAYS ||
                 (secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO && incognitoMode)
-        }
-            .onEach(activity.window::setSecureScreen)
+        }.onEach(activity.window::setSecureScreen)
             .launchIn(activity.lifecycleScope)
     }
 

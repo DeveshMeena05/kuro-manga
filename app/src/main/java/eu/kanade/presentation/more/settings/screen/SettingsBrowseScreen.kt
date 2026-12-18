@@ -21,7 +21,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 @Serializable
 data object SettingsBrowseScreen : SearchableSettings {
-
     @ReadOnlyComposable
     @Composable
     override fun getTitleRes() = MR.strings.browse
@@ -39,67 +38,70 @@ data object SettingsBrowseScreen : SearchableSettings {
         return listOf(
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.label_sources),
-                preferenceItems = listOf(
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = sourcePreferences.hideInLibraryItems,
-                        title = stringResource(MR.strings.pref_hide_in_library_items),
+                preferenceItems =
+                    listOf(
+                        Preference.PreferenceItem.SwitchPreference(
+                            preference = sourcePreferences.hideInLibraryItems,
+                            title = stringResource(MR.strings.pref_hide_in_library_items),
+                        ),
+                        Preference.PreferenceItem.TextPreference(
+                            title = stringResource(MR.strings.extensionStores),
+                            subtitle = pluralStringResource(MR.plurals.num_repos, reposCount.toInt(), reposCount),
+                            onClick = {
+                                navigator.push(ExtensionStoresRoute)
+                            },
+                        ),
                     ),
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(MR.strings.extensionStores),
-                        subtitle = pluralStringResource(MR.plurals.num_repos, reposCount.toInt(), reposCount),
-                        onClick = {
-                            navigator.push(ExtensionStoresRoute)
-                        },
-                    ),
-                ),
             ),
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.pref_category_extensions),
-                preferenceItems = listOf(
-                    Preference.PreferenceItem.MultiSelectListPreference(
-                        preference = sourcePreferences.enabledContentWarnings,
-                        entries = mapOf(
-                            ContentWarning.SAFE to stringResource(MR.strings.ext_content_warning_safe),
-                            ContentWarning.MIXED to stringResource(MR.strings.ext_content_warning_mixed),
-                            ContentWarning.NSFW to stringResource(MR.strings.ext_content_warning_nsfw),
+                preferenceItems =
+                    listOf(
+                        Preference.PreferenceItem.MultiSelectListPreference(
+                            preference = sourcePreferences.enabledContentWarnings,
+                            entries =
+                                mapOf(
+                                    ContentWarning.SAFE to stringResource(MR.strings.ext_content_warning_safe),
+                                    ContentWarning.MIXED to stringResource(MR.strings.ext_content_warning_mixed),
+                                    ContentWarning.NSFW to stringResource(MR.strings.ext_content_warning_nsfw),
+                                ),
+                            title = stringResource(MR.strings.pref_allowed_content_warnings),
+                            subtitleProvider = { value, entries ->
+                                remember(value, entries) {
+                                    entries.filterKeys { it in value }.values.joinToString()
+                                }.takeUnless { it.isBlank() }
+                                    ?: stringResource(MR.strings.none)
+                            },
+                            onValueChanged = { newValue ->
+                                val added = newValue - sourcePreferences.enabledContentWarnings.get()
+                                if (added.any { it != ContentWarning.SAFE }) {
+                                    (context as FragmentActivity).authenticate(
+                                        title = context.stringResource(MR.strings.pref_allowed_content_warnings),
+                                    )
+                                } else {
+                                    true
+                                }
+                            },
                         ),
-                        title = stringResource(MR.strings.pref_allowed_content_warnings),
-                        subtitleProvider = { value, entries ->
-                            remember(value, entries) {
-                                entries.filterKeys { it in value }.values.joinToString()
-                            }
-                                .takeUnless { it.isBlank() }
-                                ?: stringResource(MR.strings.none)
-                        },
-                        onValueChanged = { newValue ->
-                            val added = newValue - sourcePreferences.enabledContentWarnings.get()
-                            if (added.any { it != ContentWarning.SAFE }) {
-                                (context as FragmentActivity).authenticate(
-                                    title = context.stringResource(MR.strings.pref_allowed_content_warnings),
-                                )
-                            } else {
-                                true
-                            }
-                        },
+                        Preference.PreferenceItem.SwitchPreference(
+                            preference = sourcePreferences.applyContentWarningsToInstalled,
+                            title = stringResource(MR.strings.pref_apply_content_warnings_to_installed),
+                            subtitle = stringResource(MR.strings.pref_apply_content_warnings_to_installed_summary),
+                            onValueChanged = { newValue ->
+                                if (newValue) {
+                                    true
+                                } else {
+                                    (context as FragmentActivity).authenticate(
+                                        title =
+                                            context.stringResource(
+                                                MR.strings.pref_apply_content_warnings_to_installed,
+                                            ),
+                                    )
+                                }
+                            },
+                        ),
+                        Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.content_warnings_info)),
                     ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = sourcePreferences.applyContentWarningsToInstalled,
-                        title = stringResource(MR.strings.pref_apply_content_warnings_to_installed),
-                        subtitle = stringResource(MR.strings.pref_apply_content_warnings_to_installed_summary),
-                        onValueChanged = { newValue ->
-                            if (newValue) {
-                                true
-                            } else {
-                                (context as FragmentActivity).authenticate(
-                                    title = context.stringResource(
-                                        MR.strings.pref_apply_content_warnings_to_installed,
-                                    ),
-                                )
-                            }
-                        },
-                    ),
-                    Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.content_warnings_info)),
-                ),
             ),
         )
     }

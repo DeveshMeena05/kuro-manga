@@ -33,14 +33,16 @@ class AnilistApi(
     val client: OkHttpClient,
     interceptor: AnilistInterceptor,
 ) {
-
-    private val authClient = client.newBuilder()
-        .addInterceptor(interceptor)
-        .rateLimit(permits = 25, period = 1.minutes)
-        .build()
+    private val authClient =
+        client
+            .newBuilder()
+            .addInterceptor(interceptor)
+            .rateLimit(permits = 25, period = 1.minutes)
+            .build()
 
     private val graphQlClient by lazy {
-        ApolloClient.Builder()
+        ApolloClient
+            .Builder()
             .serverUrl("https://graphql.anilist.co")
             .okHttpClient(authClient)
             .dispatcher(Dispatchers.IO)
@@ -49,8 +51,8 @@ class AnilistApi(
             .build()
     }
 
-    suspend fun addLibManga(track: Track): Track {
-        return graphQlClient
+    suspend fun addLibManga(track: Track): Track =
+        graphQlClient
             .mutation(
                 AniListAddMangaMutation(
                     manga_id = track.remote_id.toInt(),
@@ -58,8 +60,7 @@ class AnilistApi(
                     status = track.toApiStatus(),
                     private = track.private,
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "AniList: Failed to add manga",
                 default = { null },
@@ -70,7 +71,6 @@ class AnilistApi(
                 }
             }
             ?: throw Exception("Failed to add manga")
-    }
 
     suspend fun updateLibManga(track: Track): Track {
         val libraryId = track.library_id
@@ -87,8 +87,7 @@ class AnilistApi(
                     startedAt = createFuzzyDate(track.started_reading_date),
                     completedAt = createFuzzyDate(track.finished_reading_date),
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "AniList: Failed to update manga",
                 default = { null },
@@ -105,61 +104,62 @@ class AnilistApi(
         val libraryId = track.libraryId
         requireNotNull(libraryId) { "AniList cannot delete track with null library_id" }
 
-        val deletion = graphQlClient
-            .mutation(
-                AniListDeleteMangaMutation(library_id = libraryId.toInt()),
-            )
-            .execute()
-            .dataOrElse(
-                errorLog = "AniList: Failed to delete manga",
-                default = { null },
-            ) {
-                it.DeleteMediaListEntry?.deleted?.let { deleted ->
-                    if (deleted) {
-                        logcat { "AniList: Deleted manga ${track.libraryId} successfully" }
+        val deletion =
+            graphQlClient
+                .mutation(
+                    AniListDeleteMangaMutation(library_id = libraryId.toInt()),
+                ).execute()
+                .dataOrElse(
+                    errorLog = "AniList: Failed to delete manga",
+                    default = { null },
+                ) {
+                    it.DeleteMediaListEntry?.deleted?.let { deleted ->
+                        if (deleted) {
+                            logcat { "AniList: Deleted manga ${track.libraryId} successfully" }
+                        }
                     }
                 }
-            }
         if (deletion == null) throw Exception("Failed to delete manga")
     }
 
-    suspend fun search(search: String): List<TrackSearch> {
-        return graphQlClient
+    suspend fun search(search: String): List<TrackSearch> =
+        graphQlClient
             .query(
                 AniListSearchMangaQuery(search = search),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "AniList: Search failed",
                 default = { emptyList() },
             ) {
-                it.Page?.media
+                it.Page
+                    ?.media
                     ?.mapNotNull { alManga -> alManga?.toTrackSearch(trackerId) }
                     ?: emptyList()
             }
-    }
 
-    suspend fun findLibManga(track: Track, userId: Int): Track? {
-        return graphQlClient
+    suspend fun findLibManga(
+        track: Track,
+        userId: Int,
+    ): Track? =
+        graphQlClient
             .query(
                 AniListGetLibMangaQuery(
                     user_id = userId,
                     manga_id = track.remote_id.toInt(),
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "AniList: Failed to find manga in library",
                 default = { null },
             ) {
-                it.Page?.mediaList
+                it.Page
+                    ?.mediaList
                     ?.firstOrNull()
                     ?.toTrack(trackerId)
             }
-    }
 
-    suspend fun getCurrentUser(): ALUser {
-        return graphQlClient
+    suspend fun getCurrentUser(): ALUser =
+        graphQlClient
             .query(AniListGetCurrentUserQuery())
             .execute()
             .dataOrElse(
@@ -169,23 +169,21 @@ class AnilistApi(
                 it.Viewer?.toALUser()
             }
             ?: throw Exception("Failed to get AniList user data")
-    }
 
-    suspend fun getMangaDetails(id: Int): TrackSearch? {
-        return graphQlClient
+    suspend fun getMangaDetails(id: Int): TrackSearch? =
+        graphQlClient
             .query(
                 AniListGetMangaDetailsQuery(manga_id = id),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "AniList: Failed to get manga details",
                 default = { null },
             ) {
-                it.Page?.media
+                it.Page
+                    ?.media
                     ?.firstOrNull()
                     ?.toTrackSearch(trackerId)
             }
-    }
 
     private fun createFuzzyDate(dateValue: Long): FuzzyDateInput {
         // all absent/null
@@ -202,9 +200,12 @@ class AnilistApi(
     companion object {
         private const val CLIENT_ID = "16329"
 
-        fun authUrl(): Uri = "https://anilist.co/api/v2/oauth/authorize".toUri().buildUpon()
-            .appendQueryParameter("client_id", CLIENT_ID)
-            .appendQueryParameter("response_type", "token")
-            .build()
+        fun authUrl(): Uri =
+            "https://anilist.co/api/v2/oauth/authorize"
+                .toUri()
+                .buildUpon()
+                .appendQueryParameter("client_id", CLIENT_ID)
+                .appendQueryParameter("response_type", "token")
+                .build()
     }
 }

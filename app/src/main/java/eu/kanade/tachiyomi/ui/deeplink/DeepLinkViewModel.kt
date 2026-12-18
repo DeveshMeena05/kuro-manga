@@ -35,7 +35,6 @@ class DeepLinkViewModel(
     private val getChapterByUrlAndMangaId: GetChapterByUrlAndMangaId,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
 ) : ViewModel() {
-
     val state: StateFlow<DeepLinkViewModel.State>
         field = MutableStateFlow<DeepLinkViewModel.State>(State.Loading)
 
@@ -48,19 +47,23 @@ class DeepLinkViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val source = sourceManager.getAll()
-                .filterIsInstance<ResolvableSource>()
-                .firstOrNull { it.getUriType(query) != UriType.Unknown }
+            val source =
+                sourceManager
+                    .getAll()
+                    .filterIsInstance<ResolvableSource>()
+                    .firstOrNull { it.getUriType(query) != UriType.Unknown }
 
-            val manga = source?.getManga(query)?.let {
-                networkToLocalManga(it.toDomainManga(source.id))
-            }
+            val manga =
+                source?.getManga(query)?.let {
+                    networkToLocalManga(it.toDomainManga(source.id))
+                }
 
-            val chapter = if (source?.getUriType(query) == UriType.Chapter && manga != null) {
-                source.getChapter(query)?.let { getChapterFromSChapter(it, manga, source) }
-            } else {
-                null
-            }
+            val chapter =
+                if (source?.getUriType(query) == UriType.Chapter && manga != null) {
+                    source.getChapter(query)?.let { getChapterFromSChapter(it, manga, source) }
+                } else {
+                    null
+                }
 
             state.update {
                 if (manga == null) {
@@ -76,7 +79,11 @@ class DeepLinkViewModel(
         }
     }
 
-    private suspend fun getChapterFromSChapter(sChapter: SChapter, manga: Manga, source: Source): Chapter? {
+    private suspend fun getChapterFromSChapter(
+        sChapter: SChapter,
+        manga: Manga,
+        source: Source,
+    ): Chapter? {
         val localChapter = getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
 
         if (localChapter != null) return localChapter
@@ -92,6 +99,9 @@ class DeepLinkViewModel(
         data object NoResults : State
 
         @Immutable
-        data class Result(val manga: Manga, val chapterId: Long? = null) : State
+        data class Result(
+            val manga: Manga,
+            val chapterId: Long? = null,
+        ) : State
     }
 }

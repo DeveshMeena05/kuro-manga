@@ -60,37 +60,43 @@ class UpdateMangaFromRemote(
         updateChapters: Boolean = false,
         manualFetch: Boolean = false,
         fetchWindow: ClosedRange<Instant>? = null,
-    ): Result<RemoteMangaUpdate> = withContext(Dispatchers.IO) {
-        try {
-            val chapters = chapterRepository.getChapterByMangaId(manga.id)
-                .sortedBy { it.sourceOrder }
-            val update = source.getMangaUpdate(
-                manga = manga.toSManga(),
-                chapters = chapters.map(Chapter::toSChapter),
-                fetchDetails = true,
-                fetchChapters = updateChapters,
-            )
-            val remoteManga = if (updateDetails) {
-                update.manga
-            } else {
-                manga.toSManga().apply { memo = update.manga.memo }
-            }
-            awaitUpdateFromSource(manga, remoteManga, manualFetch)
-            val newChapters = syncChaptersWithSource.await(
-                rawSourceChapters = update.chapters,
-                manga = manga,
-                source = source,
-                manualFetch = manualFetch,
-                fetchWindow = fetchWindow,
-            )
-            val updatedManga = mangaRepository.getMangaById(manga.id)
+    ): Result<RemoteMangaUpdate> =
+        withContext(Dispatchers.IO) {
+            try {
+                val chapters =
+                    chapterRepository
+                        .getChapterByMangaId(manga.id)
+                        .sortedBy { it.sourceOrder }
+                val update =
+                    source.getMangaUpdate(
+                        manga = manga.toSManga(),
+                        chapters = chapters.map(Chapter::toSChapter),
+                        fetchDetails = true,
+                        fetchChapters = updateChapters,
+                    )
+                val remoteManga =
+                    if (updateDetails) {
+                        update.manga
+                    } else {
+                        manga.toSManga().apply { memo = update.manga.memo }
+                    }
+                awaitUpdateFromSource(manga, remoteManga, manualFetch)
+                val newChapters =
+                    syncChaptersWithSource.await(
+                        rawSourceChapters = update.chapters,
+                        manga = manga,
+                        source = source,
+                        manualFetch = manualFetch,
+                        fetchWindow = fetchWindow,
+                    )
+                val updatedManga = mangaRepository.getMangaById(manga.id)
 
-            Result.success(RemoteMangaUpdate(manga = updatedManga, newChapters = newChapters))
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e)
-            Result.failure(e)
+                Result.success(RemoteMangaUpdate(manga = updatedManga, newChapters = newChapters))
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                Result.failure(e)
+            }
         }
-    }
 
     @IgnorableReturnValue
     private suspend fun awaitUpdateFromSource(
@@ -98,11 +104,12 @@ class UpdateMangaFromRemote(
         remoteManga: SManga,
         manualFetch: Boolean,
     ): Boolean {
-        val remoteTitle = try {
-            remoteManga.title
-        } catch (_: UninitializedPropertyAccessException) {
-            ""
-        }
+        val remoteTitle =
+            try {
+                remoteManga.title
+            } catch (_: UninitializedPropertyAccessException) {
+                ""
+            }
 
         // if the manga isn't a favorite (or 'update titles' preference is enabled), set its title from source and update in db
         val title =
@@ -112,39 +119,51 @@ class UpdateMangaFromRemote(
                 null
             }
 
-        val coverLastModified = when {
-            // Never refresh covers if the url is empty to avoid "losing" existing covers
-            remoteManga.thumbnail_url.isNullOrEmpty() -> null
-            !manualFetch && localManga.thumbnailUrl == remoteManga.thumbnail_url -> null
-            localManga.isLocal() -> Clock.System.now()
-            localManga.hasCustomCover(coverCache) -> {
-                coverCache.deleteFromCache(localManga, false)
-                null
+        val coverLastModified =
+            when {
+                // Never refresh covers if the url is empty to avoid "losing" existing covers
+                remoteManga.thumbnail_url.isNullOrEmpty() -> {
+                    null
+                }
+
+                !manualFetch && localManga.thumbnailUrl == remoteManga.thumbnail_url -> {
+                    null
+                }
+
+                localManga.isLocal() -> {
+                    Clock.System.now()
+                }
+
+                localManga.hasCustomCover(coverCache) -> {
+                    coverCache.deleteFromCache(localManga, false)
+                    null
+                }
+
+                else -> {
+                    coverCache.deleteFromCache(localManga, false)
+                    Clock.System.now()
+                }
             }
-            else -> {
-                coverCache.deleteFromCache(localManga, false)
-                Clock.System.now()
-            }
-        }
 
         val thumbnailUrl = remoteManga.thumbnail_url?.takeIf { it.isNotEmpty() }
 
-        val success = mangaRepository.updateRemote(
-            MangaRemoteUpdate(
-                id = localManga.id,
-                title = title,
-                coverLastModified = coverLastModified,
-                author = remoteManga.author,
-                artist = remoteManga.artist,
-                description = remoteManga.description,
-                genre = remoteManga.getGenres(),
-                thumbnailUrl = thumbnailUrl,
-                status = remoteManga.status.toLong(),
-                updateStrategy = remoteManga.update_strategy,
-                initialized = true,
-                memo = remoteManga.memo,
-            ),
-        )
+        val success =
+            mangaRepository.updateRemote(
+                MangaRemoteUpdate(
+                    id = localManga.id,
+                    title = title,
+                    coverLastModified = coverLastModified,
+                    author = remoteManga.author,
+                    artist = remoteManga.artist,
+                    description = remoteManga.description,
+                    genre = remoteManga.getGenres(),
+                    thumbnailUrl = thumbnailUrl,
+                    status = remoteManga.status.toLong(),
+                    updateStrategy = remoteManga.update_strategy,
+                    initialized = true,
+                    memo = remoteManga.memo,
+                ),
+            )
         if (success && title != null) {
             downloadManager.renameManga(localManga, title)
         }

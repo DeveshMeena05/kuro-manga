@@ -50,8 +50,8 @@ class BackupManga(
     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
     @ProtoNumber(113) var nextUpdate: Long = 0,
 ) {
-    fun getMangaImpl(): Manga {
-        return Manga.create().copy(
+    fun getMangaImpl(): Manga =
+        Manga.create().copy(
             url = this@BackupManga.url,
             title = this@BackupManga.title,
             artist = this@BackupManga.artist,
@@ -63,13 +63,14 @@ class BackupManga(
             source = this@BackupManga.source,
             // For libraries older than dateAdded, the favorite timestamp is the only record of when
             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.
-            favoriteAt = if (this@BackupManga.favorite) {
-                this@BackupManga.dateAdded.toInstantOrNull()
-                    ?: this@BackupManga.favoriteModifiedAt?.let { Instant.fromEpochSeconds(it) }
-                    ?: Manga.UNKNOWN_FAVORITE_AT
-            } else {
-                null
-            },
+            favoriteAt =
+                if (this@BackupManga.favorite) {
+                    this@BackupManga.dateAdded.toInstantOrNull()
+                        ?: this@BackupManga.favoriteModifiedAt?.let { Instant.fromEpochSeconds(it) }
+                        ?: Manga.UNKNOWN_FAVORITE_AT
+                } else {
+                    null
+                },
             viewerFlags = (this@BackupManga.viewer_flags ?: this@BackupManga.viewer).toLong(),
             chapterFlags = this@BackupManga.chapterFlags.toLong(),
             updateStrategy = this@BackupManga.updateStrategy,
@@ -78,5 +79,4 @@ class BackupManga(
             memo = this@BackupManga.memo.toJsonObject(),
             nextUpdate = this@BackupManga.nextUpdate.toInstantOrNull(),
         )
-    }
 }

@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.seconds
 
 class MigratorTest {
-
     lateinit var migrationCompletedListener: MigrationCompletedListener
     lateinit var migrationContext: MigrationContext
     lateinit var migrationJobFactory: MigrationJobFactory
@@ -37,112 +36,119 @@ class MigratorTest {
     }
 
     @Test
-    fun initialVersion() = runBlocking {
-        val strategy = migrationStrategyFactory.create(0, 1)
-        assertInstanceOf(InitialMigrationStrategy::class.java, strategy)
+    fun initialVersion() =
+        runBlocking {
+            val strategy = migrationStrategyFactory.create(0, 1)
+            assertInstanceOf(InitialMigrationStrategy::class.java, strategy)
 
-        val migrations = slot<List<Migration>>()
-        val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { false }))
+            val migrations = slot<List<Migration>>()
+            val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { false }))
 
-        execute.await()
+            execute.await()
 
-        verify { val _ = migrationJobFactory.create(capture(migrations)) }
-        assertEquals(1, migrations.captured.size)
-        eventually(2.seconds) { verify { migrationCompletedListener() } }
-    }
-
-    @Test
-    fun sameVersion() = runBlocking {
-        val strategy = migrationStrategyFactory.create(1, 1)
-        assertInstanceOf(NoopMigrationStrategy::class.java, strategy)
-
-        val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { false }))
-
-        val result = execute.await()
-        assertFalse(result)
-
-        verify(exactly = 0) { val _ = migrationJobFactory.create(any()) }
-    }
+            verify { val _ = migrationJobFactory.create(capture(migrations)) }
+            assertEquals(1, migrations.captured.size)
+            eventually(2.seconds) { verify { migrationCompletedListener() } }
+        }
 
     @Test
-    fun noMigrations() = runBlocking {
-        val strategy = migrationStrategyFactory.create(1, 2)
-        assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+    fun sameVersion() =
+        runBlocking {
+            val strategy = migrationStrategyFactory.create(1, 1)
+            assertInstanceOf(NoopMigrationStrategy::class.java, strategy)
 
-        val execute = strategy(emptyList())
+            val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { false }))
 
-        val result = execute.await()
-        assertFalse(result)
+            val result = execute.await()
+            assertFalse(result)
 
-        verify(exactly = 0) { val _ = migrationJobFactory.create(any()) }
-    }
-
-    @Test
-    fun smallMigration() = runBlocking {
-        val strategy = migrationStrategyFactory.create(1, 2)
-        assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
-
-        val migrations = slot<List<Migration>>()
-        val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { true }))
-
-        execute.await()
-
-        verify { val _ = migrationJobFactory.create(capture(migrations)) }
-        assertEquals(2, migrations.captured.size)
-        eventually(2.seconds) { verify { migrationCompletedListener() } }
-    }
+            verify(exactly = 0) { val _ = migrationJobFactory.create(any()) }
+        }
 
     @Test
-    fun largeMigration() = runBlocking {
-        val input = listOf(
-            Migration.of(Migration.ALWAYS) { true },
-            Migration.of(2f) { true },
-            Migration.of(3f) { true },
-            Migration.of(4f) { true },
-            Migration.of(5f) { true },
-            Migration.of(6f) { true },
-            Migration.of(7f) { true },
-            Migration.of(8f) { true },
-            Migration.of(9f) { true },
-            Migration.of(10f) { true },
-        )
+    fun noMigrations() =
+        runBlocking {
+            val strategy = migrationStrategyFactory.create(1, 2)
+            assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
 
-        val strategy = migrationStrategyFactory.create(1, 10)
-        assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+            val execute = strategy(emptyList())
 
-        val migrations = slot<List<Migration>>()
-        val execute = strategy(input)
+            val result = execute.await()
+            assertFalse(result)
 
-        execute.await()
-
-        verify { val _ = migrationJobFactory.create(capture(migrations)) }
-        assertEquals(10, migrations.captured.size)
-        eventually(2.seconds) { verify { migrationCompletedListener() } }
-    }
+            verify(exactly = 0) { val _ = migrationJobFactory.create(any()) }
+        }
 
     @Test
-    fun withinRangeMigration() = runBlocking {
-        val strategy = migrationStrategyFactory.create(1, 2)
-        assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+    fun smallMigration() =
+        runBlocking {
+            val strategy = migrationStrategyFactory.create(1, 2)
+            assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
 
-        val migrations = slot<List<Migration>>()
-        val execute = strategy(
-            listOf(
-                Migration.of(Migration.ALWAYS) { true },
-                Migration.of(2f) { true },
-                Migration.of(3f) { false },
-            ),
-        )
+            val migrations = slot<List<Migration>>()
+            val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { true }))
 
-        execute.await()
+            execute.await()
 
-        verify { val _ = migrationJobFactory.create(capture(migrations)) }
-        assertEquals(2, migrations.captured.size)
-        eventually(2.seconds) { verify { migrationCompletedListener() } }
-    }
+            verify { val _ = migrationJobFactory.create(capture(migrations)) }
+            assertEquals(2, migrations.captured.size)
+            eventually(2.seconds) { verify { migrationCompletedListener() } }
+        }
+
+    @Test
+    fun largeMigration() =
+        runBlocking {
+            val input =
+                listOf(
+                    Migration.of(Migration.ALWAYS) { true },
+                    Migration.of(2f) { true },
+                    Migration.of(3f) { true },
+                    Migration.of(4f) { true },
+                    Migration.of(5f) { true },
+                    Migration.of(6f) { true },
+                    Migration.of(7f) { true },
+                    Migration.of(8f) { true },
+                    Migration.of(9f) { true },
+                    Migration.of(10f) { true },
+                )
+
+            val strategy = migrationStrategyFactory.create(1, 10)
+            assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+
+            val migrations = slot<List<Migration>>()
+            val execute = strategy(input)
+
+            execute.await()
+
+            verify { val _ = migrationJobFactory.create(capture(migrations)) }
+            assertEquals(10, migrations.captured.size)
+            eventually(2.seconds) { verify { migrationCompletedListener() } }
+        }
+
+    @Test
+    fun withinRangeMigration() =
+        runBlocking {
+            val strategy = migrationStrategyFactory.create(1, 2)
+            assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+
+            val migrations = slot<List<Migration>>()
+            val execute =
+                strategy(
+                    listOf(
+                        Migration.of(Migration.ALWAYS) { true },
+                        Migration.of(2f) { true },
+                        Migration.of(3f) { false },
+                    ),
+                )
+
+            execute.await()
+
+            verify { val _ = migrationJobFactory.create(capture(migrations)) }
+            assertEquals(2, migrations.captured.size)
+            eventually(2.seconds) { verify { migrationCompletedListener() } }
+        }
 
     companion object {
-
         @OptIn(DelicateCoroutinesApi::class)
         val mainThreadSurrogate = newSingleThreadContext("UI thread")
 

@@ -18,7 +18,6 @@ class PagerPageTracker(
     private val setChaptersNow: (ViewerChapters) -> Unit,
     private val onPageHolderSelected: (page: ReaderPage, forward: Boolean) -> Unit,
 ) {
-
     /**
      * Currently active item. It can be a chapter page or a chapter transition.
      */
@@ -67,20 +66,26 @@ class PagerPageTracker(
         val page = items.items.getOrNull(position)
         if (page != null && currentPage != page) {
             val allowPreload = checkAllowPreload(page as? ReaderPage)
-            val forward = when {
-                currentPage is ReaderPage && page is ReaderPage -> {
-                    // if both pages have the same number, it's a split page with an InsertPage
-                    if (page.number == (currentPage as ReaderPage).number) {
-                        // the InsertPage is always the second in the reading direction
-                        page is InsertPage
-                    } else {
-                        page.number > (currentPage as ReaderPage).number
+            val forward =
+                when {
+                    currentPage is ReaderPage && page is ReaderPage -> {
+                        // if both pages have the same number, it's a split page with an InsertPage
+                        if (page.number == (currentPage as ReaderPage).number) {
+                            // the InsertPage is always the second in the reading direction
+                            page is InsertPage
+                        } else {
+                            page.number > (currentPage as ReaderPage).number
+                        }
+                    }
+
+                    currentPage is ChapterTransition.Prev && page is ReaderPage -> {
+                        false
+                    }
+
+                    else -> {
+                        true
                     }
                 }
-                currentPage is ChapterTransition.Prev && page is ReaderPage ->
-                    false
-                else -> true
-            }
             currentPage = page
             when (page) {
                 is ReaderPage -> onReaderPageSelected(page, allowPreload, forward)
@@ -112,7 +117,11 @@ class PagerPageTracker(
      * Called when a [ReaderPage] is marked as active. It notifies the
      * activity of the change and requests the preload of the next chapter if this is the last page.
      */
-    private fun onReaderPageSelected(page: ReaderPage, allowPreload: Boolean, forward: Boolean) {
+    private fun onReaderPageSelected(
+        page: ReaderPage,
+        allowPreload: Boolean,
+        forward: Boolean,
+    ) {
         val pages = page.chapter.pages ?: return
         logcat { "onReaderPageSelected: ${page.number}/${pages.size}" }
         activity.onPageSelected(page)

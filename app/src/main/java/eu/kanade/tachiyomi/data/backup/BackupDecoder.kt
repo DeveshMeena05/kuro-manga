@@ -25,8 +25,8 @@ class BackupDecoder(
     /**
      * Decode everything but the entries of a potentially-gzipped backup, counting the entries without decoding them.
      */
-    fun decodeMetadata(uri: Uri): Metadata {
-        return read(uri) { reader ->
+    fun decodeMetadata(uri: Uri): Metadata =
+        read(uri) { reader ->
             orInvalid {
                 var entryCount = 0
                 while (reader.nextEntry()) {
@@ -36,14 +36,17 @@ class BackupDecoder(
                 Metadata(entryCount, reader.readMetadata())
             }
         }
-    }
 
     /**
      * Like [decodeMetadata], but hands each entry to [onEntry] decoded as [entry], which can declare only the fields
      * it needs so the rest are skipped.
      */
-    fun <T> decodeMetadata(uri: Uri, entry: DeserializationStrategy<T>, onEntry: (T) -> Unit): Metadata {
-        return read(uri) { reader ->
+    fun <T> decodeMetadata(
+        uri: Uri,
+        entry: DeserializationStrategy<T>,
+        onEntry: (T) -> Unit,
+    ): Metadata =
+        read(uri) { reader ->
             var entryCount = 0
             while (orInvalid { reader.nextEntry() }) {
                 onEntry(orInvalid { reader.readEntry(entry) })
@@ -51,47 +54,57 @@ class BackupDecoder(
             }
             Metadata(entryCount, orInvalid { reader.readMetadata() })
         }
-    }
 
     /**
      * Decode the entries of a potentially-gzipped backup one at a time.
      */
-    fun decodeEntries(uri: Uri): Flow<BackupManga> = flow {
-        read(uri) { reader ->
-            while (orInvalid { reader.nextEntry() }) {
-                emit(orInvalid { reader.readEntry() })
+    fun decodeEntries(uri: Uri): Flow<BackupManga> =
+        flow {
+            read(uri) { reader ->
+                while (orInvalid { reader.nextEntry() }) {
+                    emit(orInvalid { reader.readEntry() })
+                }
             }
         }
-    }
 
-    private inline fun <T> read(uri: Uri, block: (BackupReader) -> T): T {
-        return context.contentResolver.openInputStream(uri)!!.use { inputStream ->
+    private inline fun <T> read(
+        uri: Uri,
+        block: (BackupReader) -> T,
+    ): T =
+        context.contentResolver.openInputStream(uri)!!.use { inputStream ->
             val source = inputStream.source().buffer()
 
-            val peeked = source.peek().apply {
-                require(2)
-            }
-            val id1id2 = peeked.readShort()
-            val backupSource: BufferedSource = when (id1id2.toInt()) {
-                0x1f8b -> source.gzip().buffer() // 0x1f8b is gzip magic bytes
-                MAGIC_JSON_SIGNATURE1, MAGIC_JSON_SIGNATURE2, MAGIC_JSON_SIGNATURE3 -> {
-                    throw IOException(context.stringResource(MR.strings.invalid_backup_file_json))
+            val peeked =
+                source.peek().apply {
+                    require(2)
                 }
-                else -> source
-            }
+            val id1id2 = peeked.readShort()
+            val backupSource: BufferedSource =
+                when (id1id2.toInt()) {
+                    0x1f8b -> {
+                        source.gzip().buffer()
+                    }
+
+                    // 0x1f8b is gzip magic bytes
+                    MAGIC_JSON_SIGNATURE1, MAGIC_JSON_SIGNATURE2, MAGIC_JSON_SIGNATURE3 -> {
+                        throw IOException(context.stringResource(MR.strings.invalid_backup_file_json))
+                    }
+
+                    else -> {
+                        source
+                    }
+                }
 
             backupSource.use { block(BackupReader(it, parser)) }
         }
-    }
 
     // Only around reading, so the JSON error above and anything thrown downstream of emit keep their own messages
-    private inline fun <T> orInvalid(block: () -> T): T {
-        return try {
+    private inline fun <T> orInvalid(block: () -> T): T =
+        try {
             block()
         } catch (e: IOException) {
             throw IOException(context.stringResource(MR.strings.invalid_backup_file_unknown), e)
         }
-    }
 
     data class Metadata(
         val entryCount: Int,

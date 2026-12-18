@@ -10,7 +10,6 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 abstract class GenerateLocalesConfigTask : DefaultTask() {
-
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val localeFiles: ConfigurableFileCollection
@@ -20,24 +19,26 @@ abstract class GenerateLocalesConfigTask : DefaultTask() {
 
     @TaskAction
     fun action() {
-        val locales = localeFiles.asSequence()
-            .filterNot { it.readText().contains(emptyResourcesElement) }
-            .map {
-                it.parentFile.name
-                    .replace("base", "en")
-                    .replace("-r", "-")
-                    .replace("+", "-")
-            }
-            .distinct()
-            .sorted()
-            .joinToString("\n") { "|   <locale android:name=\"$it\"/>" }
+        val locales =
+            localeFiles
+                .asSequence()
+                .filterNot { it.readText().contains(emptyResourcesElement) }
+                .map {
+                    it.parentFile.name
+                        .replace("base", "en")
+                        .replace("-r", "-")
+                        .replace("+", "-")
+                }.distinct()
+                .sorted()
+                .joinToString("\n") { "|   <locale android:name=\"$it\"/>" }
 
-        val content = """
+        val content =
+            """
         |<?xml version="1.0" encoding="utf-8"?>
         |<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
         $locales
         |</locale-config>
-        """.trimMargin()
+            """.trimMargin()
 
         outputDir.get().file("xml/locales_config.xml").asFile.apply {
             parentFile.mkdirs()

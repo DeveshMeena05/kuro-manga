@@ -13,25 +13,26 @@ import org.gradle.kotlin.dsl.dependencies
 
 @Suppress("UNUSED")
 class PluginComposeAndroid : Plugin<Project> {
-    override fun apply(target: Project): Unit = with(target) {
-        plugins {
-            alias(libs.plugins.kotlin.compose.compiler)
-        }
+    override fun apply(target: Project): Unit =
+        with(target) {
+            plugins {
+                alias(libs.plugins.kotlin.compose.compiler)
+            }
 
-        android {
-            buildFeatures {
-                compose = true
+            android {
+                buildFeatures {
+                    compose = true
+                }
+            }
+
+            dependencies {
+                implementation(platform(libs.androidx.compose.bom))
+
+                // Compose @Preview tooling
+                api(libs.androidx.compose.uiToolingPreview)
+                debugApi(libs.androidx.compose.uiTooling)
             }
         }
-
-        dependencies {
-            implementation(platform(libs.androidx.compose.bom))
-
-            // Compose @Preview tooling
-            api(libs.androidx.compose.uiToolingPreview)
-            debugApi(libs.androidx.compose.uiTooling)
-        }
-    }
 }
 
 private fun CommonExtension.buildFeatures(block: BuildFeatures.() -> Unit) {

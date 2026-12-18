@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 
 object Migrator {
-
     private var result: Deferred<Boolean>? = null
     val scope = CoroutineScope(Dispatchers.IO + Job())
 
@@ -38,7 +37,5 @@ object Migrator {
         get() = result?.isCompleted == false
 
     @IgnorableReturnValue
-    suspend fun awaitAndRelease(): Boolean {
-        return await().also { release() }
-    }
+    suspend fun awaitAndRelease(): Boolean = await().also { release() }
 }

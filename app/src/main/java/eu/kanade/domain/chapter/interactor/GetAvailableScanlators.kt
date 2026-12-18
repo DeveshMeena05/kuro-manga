@@ -9,13 +9,10 @@ import tachiyomi.domain.chapter.repository.ChapterRepository
 class GetAvailableScanlators(
     private val repository: ChapterRepository,
 ) {
+    suspend fun await(mangaId: Long): Set<String> = repository.getScanlatorsByMangaId(mangaId).toSet()
 
-    suspend fun await(mangaId: Long): Set<String> {
-        return repository.getScanlatorsByMangaId(mangaId).toSet()
-    }
-
-    fun subscribe(mangaId: Long): Flow<Set<String>> {
-        return repository.getScanlatorsByMangaIdAsFlow(mangaId)
+    fun subscribe(mangaId: Long): Flow<Set<String>> =
+        repository
+            .getScanlatorsByMangaIdAsFlow(mangaId)
             .map { it.toSet() }
-    }
 }

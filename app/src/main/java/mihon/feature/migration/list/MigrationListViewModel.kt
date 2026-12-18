@@ -56,7 +56,6 @@ class MigrationListViewModel(
     private val migrateManga: MigrateMangaUseCase,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
 ) : ViewModel() {
-
     val state: StateFlow<MigrationListViewModel.State>
         field = MutableStateFlow<MigrationListViewModel.State>(State())
 
@@ -64,7 +63,10 @@ class MigrationListViewModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(mangaIds: Collection<Long>, extraSearchQuery: String?): MigrationListViewModel
+        fun create(
+            mangaIds: Collection<Long>,
+            extraSearchQuery: String?,
+        ): MigrationListViewModel
     }
 
     private val smartSearchEngine = SmartSourceSearchEngine(extraSearchQuery)
@@ -82,33 +84,34 @@ class MigrationListViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val manga = mangaIds
-                .map {
-                    async {
-                        val manga = getManga.await(it) ?: return@async null
-                        val chapterInfo = getChapterInfo(it)
-                        MigratingManga(
-                            manga = manga,
-                            chapterCount = chapterInfo.chapterCount,
-                            latestChapter = chapterInfo.latestChapter,
-                            source = sourceManager.getOrStub(manga.source).getNameForMangaInfo(preferences),
-                            parentContext = viewModelScope.coroutineContext,
-                        )
-                    }
-                }
-                .awaitAll()
-                .filterNotNull()
+            val manga =
+                mangaIds
+                    .map {
+                        async {
+                            val manga = getManga.await(it) ?: return@async null
+                            val chapterInfo = getChapterInfo(it)
+                            MigratingManga(
+                                manga = manga,
+                                chapterCount = chapterInfo.chapterCount,
+                                latestChapter = chapterInfo.latestChapter,
+                                source = sourceManager.getOrStub(manga.source).getNameForMangaInfo(preferences),
+                                parentContext = viewModelScope.coroutineContext,
+                            )
+                        }
+                    }.awaitAll()
+                    .filterNotNull()
             state.update { it.copy(items = manga) }
             runMigrations(manga)
         }
     }
 
-    private suspend fun getChapterInfo(id: Long) = getChapterSummaryByMangaId.await(id).let { summary ->
-        ChapterInfo(
-            latestChapter = summary.latestChapterNumber,
-            chapterCount = summary.chapterCount.toInt(),
-        )
-    }
+    private suspend fun getChapterInfo(id: Long) =
+        getChapterSummaryByMangaId.await(id).let { summary ->
+            ChapterInfo(
+                latestChapter = summary.latestChapterNumber,
+                chapterCount = summary.chapterCount.toInt(),
+            )
+        }
 
     private suspend fun Manga.toSuccessSearchResult(): SearchResult.Success {
         val chapterInfo = getChapterInfo(id)
@@ -125,8 +128,10 @@ class MigrationListViewModel(
         val prioritizeByChapters = preferences.migrationPrioritizeByChapters.get()
         val deepSearchMode = preferences.migrationDeepSearchMode.get()
 
-        val sources = preferences.migrationSources.get()
-            .mapNotNull { sourceManager.get(it) }
+        val sources =
+            preferences.migrationSources
+                .get()
+                .mapNotNull { sourceManager.get(it) }
 
         for (manga in mangas) {
             if (!currentCoroutineContext().isActive) break
@@ -134,33 +139,34 @@ class MigrationListViewModel(
             if (manga.searchResult.value != SearchResult.Searching) continue
             if (!manga.migrationScope.isActive) continue
 
-            val result = try {
-                manga.migrationScope.async {
-                    if (prioritizeByChapters) {
-                        val sourceSemaphore = Semaphore(5)
-                        sources.map { source ->
-                            async innerAsync@{
-                                sourceSemaphore.withPermit {
+            val result =
+                try {
+                    manga.migrationScope
+                        .async {
+                            if (prioritizeByChapters) {
+                                val sourceSemaphore = Semaphore(5)
+                                sources
+                                    .map { source ->
+                                        async innerAsync@{
+                                            sourceSemaphore.withPermit {
+                                                val result = searchSource(manga.manga, source, deepSearchMode)
+                                                if (result == null || result.second.chapterCount == 0) return@innerAsync null
+                                                result
+                                            }
+                                        }
+                                    }.mapNotNull { it.await() }
+                                    .maxByOrNull { it.second.latestChapter ?: 0.0 }
+                            } else {
+                                sources.forEach { source ->
                                     val result = searchSource(manga.manga, source, deepSearchMode)
-                                    if (result == null || result.second.chapterCount == 0) return@innerAsync null
-                                    result
+                                    if (result != null) return@async result
                                 }
+                                null
                             }
-                        }
-                            .mapNotNull { it.await() }
-                            .maxByOrNull { it.second.latestChapter ?: 0.0 }
-                    } else {
-                        sources.forEach { source ->
-                            val result = searchSource(manga.manga, source, deepSearchMode)
-                            if (result != null) return@async result
-                        }
-                        null
-                    }
+                        }.await()
+                } catch (_: CancellationException) {
+                    continue
                 }
-                    .await()
-            } catch (_: CancellationException) {
-                continue
-            }
 
             if (result != null && result.first.thumbnailUrl == null) {
                 try {
@@ -193,11 +199,12 @@ class MigrationListViewModel(
         deepSearchMode: Boolean,
     ): Pair<Manga, ChapterInfo>? {
         return try {
-            val searchResult = if (deepSearchMode) {
-                smartSearchEngine.deepSearch(source, manga.title)
-            } else {
-                smartSearchEngine.regularSearch(source, manga.title)
-            }
+            val searchResult =
+                if (deepSearchMode) {
+                    smartSearchEngine.deepSearch(source, manga.title)
+                } else {
+                    smartSearchEngine.regularSearch(source, manga.title)
+                }
 
             if (searchResult == null || (searchResult.url == manga.url && source.id == manga.source)) return null
 
@@ -227,23 +234,29 @@ class MigrationListViewModel(
         }
     }
 
-    private fun migrationComplete() = items.all { it.searchResult.value != SearchResult.Searching } &&
-        items.any { it.searchResult.value is SearchResult.Success }
+    private fun migrationComplete() =
+        items.all { it.searchResult.value != SearchResult.Searching } &&
+            items.any { it.searchResult.value is SearchResult.Success }
 
-    fun useMangaForMigration(current: Long, target: Long, onMissingChapters: () -> Unit) {
+    fun useMangaForMigration(
+        current: Long,
+        target: Long,
+        onMissingChapters: () -> Unit,
+    ) {
         val migratingManga = items.find { it.manga.id == current } ?: return
         migratingManga.searchResult.value = SearchResult.Searching
         viewModelScope.launch(Dispatchers.IO) {
-            val result = migratingManga.migrationScope.async {
-                val manga = getManga.await(target) ?: return@async null
-                try {
-                    val source = sourceManager.get(manga.source)!!
-                    updateMangaFromRemote(source = source, manga = manga, updateChapters = true).getOrThrow().manga
-                } catch (_: Exception) {
-                    null
-                }
-            }
-                .await()
+            val result =
+                migratingManga.migrationScope
+                    .async {
+                        val manga = getManga.await(target) ?: return@async null
+                        try {
+                            val source = sourceManager.get(manga.source)!!
+                            updateMangaFromRemote(source = source, manga = manga, updateChapters = true).getOrThrow().manga
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }.await()
 
             if (result == null) {
                 migratingManga.searchResult.value = SearchResult.NotFound
@@ -265,38 +278,40 @@ class MigrationListViewModel(
     }
 
     private fun migrateMangas(replace: Boolean) {
-        migrateJob = viewModelScope.launch(Dispatchers.IO) {
-            state.update { it.copy(dialog = Dialog.Progress(0f)) }
-            val items = items
-            try {
-                items.forEachIndexed { index, manga ->
-                    try {
-                        ensureActive()
-                        val target = manga.searchResult.value.let {
-                            if (it is SearchResult.Success) {
-                                it.manga
-                            } else {
-                                null
+        migrateJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                state.update { it.copy(dialog = Dialog.Progress(0f)) }
+                val items = items
+                try {
+                    items.forEachIndexed { index, manga ->
+                        try {
+                            ensureActive()
+                            val target =
+                                manga.searchResult.value.let {
+                                    if (it is SearchResult.Success) {
+                                        it.manga
+                                    } else {
+                                        null
+                                    }
+                                }
+                            if (target != null) {
+                                migrateManga(current = manga.manga, target = target, replace = replace)
                             }
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            logcat(LogPriority.WARN, throwable = e)
                         }
-                        if (target != null) {
-                            migrateManga(current = manga.manga, target = target, replace = replace)
+                        state.update {
+                            it.copy(dialog = Dialog.Progress((index.toFloat() / items.size).coerceAtMost(1f)))
                         }
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        logcat(LogPriority.WARN, throwable = e)
                     }
-                    state.update {
-                        it.copy(dialog = Dialog.Progress((index.toFloat() / items.size).coerceAtMost(1f)))
-                    }
-                }
 
-                navigateBack()
-            } finally {
-                state.update { it.copy(dialog = null) }
-                migrateJob = null
+                    navigateBack()
+                } finally {
+                    state.update { it.copy(dialog = null) }
+                    migrateJob = null
+                }
             }
-        }
     }
 
     fun cancelMigrate() {
@@ -308,7 +323,10 @@ class MigrationListViewModel(
         navigateBackChannel.send(Unit)
     }
 
-    fun migrateNow(mangaId: Long, replace: Boolean) {
+    fun migrateNow(
+        mangaId: Long,
+        replace: Boolean,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
             val manga = items.find { it.manga.id == mangaId } ?: return@launch
             val target = (manga.searchResult.value as? SearchResult.Success)?.manga ?: return@launch
@@ -340,11 +358,12 @@ class MigrationListViewModel(
     fun showMigrateDialog(copy: Boolean) {
         state.update { state ->
             state.copy(
-                dialog = Dialog.Migrate(
-                    copy = copy,
-                    totalCount = items.size,
-                    skippedCount = items.count { it.searchResult.value == SearchResult.NotFound },
-                ),
+                dialog =
+                    Dialog.Migrate(
+                        copy = copy,
+                        totalCount = items.size,
+                        skippedCount = items.count { it.searchResult.value == SearchResult.NotFound },
+                    ),
             )
         }
     }
@@ -365,8 +384,16 @@ class MigrationListViewModel(
     )
 
     sealed interface Dialog {
-        data class Migrate(val copy: Boolean, val totalCount: Int, val skippedCount: Int) : Dialog
-        data class Progress(@FloatRange(0.0, 1.0) val progress: Float) : Dialog
+        data class Migrate(
+            val copy: Boolean,
+            val totalCount: Int,
+            val skippedCount: Int,
+        ) : Dialog
+
+        data class Progress(
+            @FloatRange(0.0, 1.0) val progress: Float,
+        ) : Dialog
+
         data object Exit : Dialog
     }
 

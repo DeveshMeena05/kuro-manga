@@ -22,40 +22,46 @@ class TrackChapter(
     private val upsertTrack: UpsertTrack,
     private val delayedTrackingStore: DelayedTrackingStore,
 ) {
-
-    suspend fun await(context: Context, mangaId: Long, chapterNumber: Double, setupJobOnFailure: Boolean = true) {
+    suspend fun await(
+        context: Context,
+        mangaId: Long,
+        chapterNumber: Double,
+        setupJobOnFailure: Boolean = true,
+    ) {
         coroutineScope {
             val tracks = getTracks.await(mangaId)
             if (tracks.isEmpty()) return@coroutineScope
 
-            tracks.mapNotNull { track ->
-                val service = trackerManager.get(track.trackerId)
-                if (service == null || !service.isLoggedIn || chapterNumber <= track.lastChapterRead) {
-                    return@mapNotNull null
-                }
+            tracks
+                .mapNotNull { track ->
+                    val service = trackerManager.get(track.trackerId)
+                    if (service == null || !service.isLoggedIn || chapterNumber <= track.lastChapterRead) {
+                        return@mapNotNull null
+                    }
 
-                async {
-                    runCatching {
-                        try {
-                            val updatedTrack = service.refresh(track.toDbTrack())
-                                .toDomainTrack(idRequired = true)!!
-                                .copy(lastChapterRead = chapterNumber)
-                                .toDbTrack()
-                            // Trackers apply changes such as the status to this track; some return a search result
-                            val _ = service.update(updatedTrack, true)
-                            upsertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
-                            delayedTrackingStore.remove(track.id)
-                        } catch (e: Exception) {
-                            delayedTrackingStore.add(track.id, chapterNumber)
-                            if (setupJobOnFailure) {
-                                DelayedTrackingUpdateWorker.setupTask(context)
+                    async {
+                        runCatching {
+                            try {
+                                val updatedTrack =
+                                    service
+                                        .refresh(track.toDbTrack())
+                                        .toDomainTrack(idRequired = true)!!
+                                        .copy(lastChapterRead = chapterNumber)
+                                        .toDbTrack()
+                                // Trackers apply changes such as the status to this track; some return a search result
+                                val _ = service.update(updatedTrack, true)
+                                upsertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
+                                delayedTrackingStore.remove(track.id)
+                            } catch (e: Exception) {
+                                delayedTrackingStore.add(track.id, chapterNumber)
+                                if (setupJobOnFailure) {
+                                    DelayedTrackingUpdateWorker.setupTask(context)
+                                }
+                                throw e
                             }
-                            throw e
                         }
                     }
-                }
-            }
-                .awaitAll()
+                }.awaitAll()
                 .mapNotNull { it.exceptionOrNull() }
                 .forEach { logcat(LogPriority.WARN, it) }
         }

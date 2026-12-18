@@ -29,13 +29,13 @@ class MigrateSearchViewModel(
     preferences: SourcePreferences,
     private val sourceManager: SourceManager,
 ) : SearchViewModel(
-    sourcePreferences = sourcePreferences,
-    sourceManager = sourceManager,
-    extensionManager = extensionManager,
-    networkToLocalManga = networkToLocalManga,
-    getManga = getMangaForValidation,
-    preferences = preferences,
-) {
+        sourcePreferences = sourcePreferences,
+        sourceManager = sourceManager,
+        extensionManager = extensionManager,
+        networkToLocalManga = networkToLocalManga,
+        getManga = getMangaForValidation,
+        preferences = preferences,
+    ) {
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
@@ -78,40 +78,46 @@ class MigrateSearchViewModel(
             if (currentSource == null || targetSource == null) {
                 updateState {
                     it.copy(
-                        dialog = SearchViewModel.Dialog.SourceChapterCountWarning(
-                            null,
-                            null,
-                            "Chapter counts could not be checked for one of these sources.",
-                        ),
+                        dialog =
+                            SearchViewModel.Dialog.SourceChapterCountWarning(
+                                null,
+                                null,
+                                "Chapter counts could not be checked for one of these sources.",
+                            ),
                     )
                 }
                 return@launch
             }
             try {
-                val currentCount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    currentSource.getMangaUpdate(
-                        current.toSManga(),
-                        emptyList(),
-                        fetchDetails = false,
-                        fetchChapters = true,
-                    ).chapters.size
-                }
-                val targetCount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    targetSource.getMangaUpdate(
-                        target.toSManga(),
-                        emptyList(),
-                        fetchDetails = false,
-                        fetchChapters = true,
-                    ).chapters.size
-                }
+                val currentCount =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        currentSource
+                            .getMangaUpdate(
+                                current.toSManga(),
+                                emptyList(),
+                                fetchDetails = false,
+                                fetchChapters = true,
+                            ).chapters.size
+                    }
+                val targetCount =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        targetSource
+                            .getMangaUpdate(
+                                target.toSManga(),
+                                emptyList(),
+                                fetchDetails = false,
+                                fetchChapters = true,
+                            ).chapters.size
+                    }
                 if (targetCount < currentCount) {
                     updateState {
                         it.copy(
-                            dialog = SearchViewModel.Dialog.SourceChapterCountWarning(
-                                currentCount,
-                                targetCount,
-                                "This source has fewer chapters than the current source.",
-                            ),
+                            dialog =
+                                SearchViewModel.Dialog.SourceChapterCountWarning(
+                                    currentCount,
+                                    targetCount,
+                                    "This source has fewer chapters than the current source.",
+                                ),
                         )
                     }
                 } else {
@@ -120,18 +126,17 @@ class MigrateSearchViewModel(
             } catch (e: Exception) {
                 updateState {
                     it.copy(
-                        dialog = SearchViewModel.Dialog.SourceChapterCountWarning(
-                            null,
-                            null,
-                            "Could not verify chapter counts. Please try again later.",
-                        ),
+                        dialog =
+                            SearchViewModel.Dialog.SourceChapterCountWarning(
+                                null,
+                                null,
+                                "Could not verify chapter counts. Please try again later.",
+                            ),
                     )
                 }
             }
         }
     }
 
-    override suspend fun getEnabledSources(): List<Source> {
-        return migrationSources.mapNotNull { sourceManager.get(it) }
-    }
+    override suspend fun getEnabledSources(): List<Source> = migrationSources.mapNotNull { sourceManager.get(it) }
 }

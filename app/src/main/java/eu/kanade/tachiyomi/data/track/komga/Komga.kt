@@ -28,7 +28,6 @@ class Komga(
     private val sourceManager: Lazy<SourceManager>,
 ) : BaseTracker(6L, "Komga", dependencies),
     EnhancedTracker {
-
     companion object {
         const val UNREAD = 1L
         const val READING = 2L
@@ -41,12 +40,13 @@ class Komga(
 
     override fun getStatusList(): List<Long> = listOf(UNREAD, READING, COMPLETED)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        UNREAD -> MR.strings.unread
-        READING -> MR.strings.reading
-        COMPLETED -> MR.strings.completed
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            UNREAD -> MR.strings.unread
+            READING -> MR.strings.reading
+            COMPLETED -> MR.strings.completed
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -58,7 +58,10 @@ class Komga(
 
     override fun displayScore(track: DomainTrack): String = ""
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(
+        track: Track,
+        didReadChapter: Boolean,
+    ): Track {
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -72,9 +75,10 @@ class Komga(
         return api.updateProgress(getSource(track), track)
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
-        return track
-    }
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track = track
 
     override suspend fun search(query: String): List<TrackSearch> {
         TODO("Not yet implemented: search")
@@ -87,7 +91,10 @@ class Komga(
         return track
     }
 
-    override suspend fun login(username: String, password: String) {
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) {
         saveCredentials("user", "pass")
     }
 
@@ -106,12 +113,20 @@ class Komga(
             null
         }
 
-    override fun isTrackFrom(track: DomainTrack, manga: Manga, source: Source?): Boolean =
+    override fun isTrackFrom(
+        track: DomainTrack,
+        manga: Manga,
+        source: Source?,
+    ): Boolean =
         track.trackerId == id &&
             track.remoteUrl.komgaPath()?.let { it == manga.url.komgaPath() } == true &&
             source?.let { accept(it) } == true
 
-    override fun migrateTrack(track: DomainTrack, manga: Manga, newSource: Source): DomainTrack? =
+    override fun migrateTrack(
+        track: DomainTrack,
+        manga: Manga,
+        newSource: Source,
+    ): DomainTrack? =
         if (accept(newSource) && manga.url.komgaPath() != null) {
             track.copy(remoteUrl = manga.url)
         } else {

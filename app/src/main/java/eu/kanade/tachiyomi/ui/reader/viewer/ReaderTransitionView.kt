@@ -15,45 +15,48 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 /**
  * [ReaderTransitionPage] for the view-based viewers, in the theme of its reader-themed [context].
  */
-class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
-    AbstractComposeView(context, attrs) {
+class ReaderTransitionView
+    @JvmOverloads
+    constructor(
+        context: Context,
+        attrs: AttributeSet? = null,
+    ) : AbstractComposeView(context, attrs) {
+        private var data: Data? by mutableStateOf(null)
 
-    private var data: Data? by mutableStateOf(null)
-
-    init {
-        layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-    }
-
-    fun bind(
-        transition: ChapterTransition,
-        downloadState: TransitionDownloadState?,
-        onRetry: (ReaderChapter) -> Unit,
-        onButtonPressChange: (pressed: Boolean) -> Unit = {},
-        statusPadding: PaddingValues = PaddingValues(),
-    ) {
-        data = Data(transition, downloadState, onRetry, onButtonPressChange, statusPadding)
-    }
-
-    @Composable
-    override fun Content() {
-        val data = data ?: return
-        LaunchedEffect(data.downloadState) { data.downloadState?.checkDisk() }
-        ReaderThemedContent(context) {
-            ReaderTransitionPage(
-                transition = data.transition,
-                downloadState = data.downloadState,
-                onRetry = data.onRetry,
-                onButtonPressChange = data.onButtonPressChange,
-                statusPadding = data.statusPadding,
-            )
+        init {
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
         }
-    }
 
-    private data class Data(
-        val transition: ChapterTransition,
-        val downloadState: TransitionDownloadState?,
-        val onRetry: (ReaderChapter) -> Unit,
-        val onButtonPressChange: (pressed: Boolean) -> Unit,
-        val statusPadding: PaddingValues,
-    )
-}
+        fun bind(
+            transition: ChapterTransition,
+            downloadState: TransitionDownloadState?,
+            onRetry: (ReaderChapter) -> Unit,
+            onButtonPressChange: (pressed: Boolean) -> Unit = {},
+            statusPadding: PaddingValues = PaddingValues(),
+        ) {
+            data = Data(transition, downloadState, onRetry, onButtonPressChange, statusPadding)
+        }
+
+        @Composable
+        override fun Content() {
+            val data = data ?: return
+            LaunchedEffect(data.downloadState) { data.downloadState?.checkDisk() }
+            ReaderThemedContent(context) {
+                ReaderTransitionPage(
+                    transition = data.transition,
+                    downloadState = data.downloadState,
+                    onRetry = data.onRetry,
+                    onButtonPressChange = data.onButtonPressChange,
+                    statusPadding = data.statusPadding,
+                )
+            }
+        }
+
+        private data class Data(
+            val transition: ChapterTransition,
+            val downloadState: TransitionDownloadState?,
+            val onRetry: (ReaderChapter) -> Unit,
+            val onButtonPressChange: (pressed: Boolean) -> Unit,
+            val statusPadding: PaddingValues,
+        )
+    }

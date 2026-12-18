@@ -35,7 +35,6 @@ class ChapterLoader(
     private val manga: Manga,
     private val source: Source,
 ) {
-
     /**
      * Assigns the chapter's page loader and loads the its pages. Returns immediately if the chapter
      * is already loaded.
@@ -58,8 +57,10 @@ class ChapterLoader(
                     chapter.requestedPage = chapter.chapter.lastPageRead
                 }
 
-                val pages = loader.getPages()
-                    .onEach { it.chapter = chapter }
+                val pages =
+                    loader
+                        .getPages()
+                        .onEach { it.chapter = chapter }
 
                 if (pages.isEmpty()) {
                     throw Exception(context.stringResource(MR.strings.page_list_empty_error))
@@ -76,43 +77,56 @@ class ChapterLoader(
     /**
      * Checks [chapter] to be loaded based on present pages and loader in addition to state.
      */
-    private fun chapterIsReady(chapter: ReaderChapter): Boolean {
-        return chapter.state is ReaderChapter.State.Loaded && chapter.pageLoader != null
-    }
+    private fun chapterIsReady(chapter: ReaderChapter): Boolean = chapter.state is ReaderChapter.State.Loaded && chapter.pageLoader != null
 
     /**
      * Returns the page loader to use for this [chapter].
      */
     private suspend fun getPageLoader(chapter: ReaderChapter): PageLoader {
         val dbChapter = chapter.chapter
-        val isDownloaded = downloadManager.isChapterDownloadedOnDisk(
-            dbChapter.name,
-            dbChapter.scanlator,
-            dbChapter.url,
-            manga.title,
-            source,
-        )
-        return when {
-            isDownloaded -> DownloadPageLoader(
-                context,
-                chapter,
-                manga,
+        val isDownloaded =
+            downloadManager.isChapterDownloadedOnDisk(
+                dbChapter.name,
+                dbChapter.scanlator,
+                dbChapter.url,
+                manga.title,
                 source,
-                downloadManager,
-                downloadProvider,
             )
-            source is LocalSource -> source.getFormat(chapter.chapter.toSChapter()).let { format ->
-                when (format) {
-                    is Format.Directory -> DirectoryPageLoader(format.file)
-                    is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
-                    is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
+        return when {
+            isDownloaded -> {
+                DownloadPageLoader(
+                    context,
+                    chapter,
+                    manga,
+                    source,
+                    downloadManager,
+                    downloadProvider,
+                )
+            }
+
+            source is LocalSource -> {
+                source.getFormat(chapter.chapter.toSChapter()).let { format ->
+                    when (format) {
+                        is Format.Directory -> DirectoryPageLoader(format.file)
+                        is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
+                        is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
+                    }
                 }
             }
-            source is HttpSource -> HttpPageLoader(chapter, source, chapterCache, appScope, canLoadAhead) {
-                isBeingRead(chapter)
+
+            source is HttpSource -> {
+                HttpPageLoader(chapter, source, chapterCache, appScope, canLoadAhead) {
+                    isBeingRead(chapter)
+                }
             }
-            source is StubSource -> error(context.stringResource(MR.strings.source_not_installed, source.toString()))
-            else -> error(context.stringResource(MR.strings.loader_not_implemented_error))
+
+            source is StubSource -> {
+                error(context.stringResource(MR.strings.source_not_installed, source.toString()))
+            }
+
+            else -> {
+                error(context.stringResource(MR.strings.loader_not_implemented_error))
+            }
         }
     }
 }

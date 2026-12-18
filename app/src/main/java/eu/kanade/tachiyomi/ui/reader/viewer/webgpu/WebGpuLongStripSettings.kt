@@ -7,7 +7,6 @@ data class WebGpuLongStripSettings(
     val page: Page,
     val common: WebGpuSettings,
 ) {
-
     /**
      * What the pages are made with, so a change remakes them.
      */

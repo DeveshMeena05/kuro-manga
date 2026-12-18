@@ -9,9 +9,8 @@ import mihon.domain.extension.interactor.GetExtensionStores
 class ExtensionStoresBackupCreator(
     private val getExtensionStores: GetExtensionStores,
 ) {
-
-    suspend operator fun invoke(): List<BackupExtensionStore> {
-        return getExtensionStores.get()
+    suspend operator fun invoke(): List<BackupExtensionStore> =
+        getExtensionStores
+            .get()
             .map(backupExtensionStoreMapper)
-    }
 }

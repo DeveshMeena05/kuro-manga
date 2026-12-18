@@ -25,9 +25,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-fun extensionsTab(
-    extensionsViewModel: ExtensionsViewModel,
-): TabContent {
+fun extensionsTab(extensionsViewModel: ExtensionsViewModel): TabContent {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
 
@@ -46,16 +44,17 @@ fun extensionsTab(
         titleRes = MR.strings.label_extensions,
         badgeNumber = updatesCount.takeIf { it > 0 },
         searchEnabled = true,
-        actions = listOf(
-            AppBar.OverflowAction(
-                title = stringResource(MR.strings.action_filter),
-                onClick = { navigator.push(ExtensionFilterRoute) },
+        actions =
+            listOf(
+                AppBar.OverflowAction(
+                    title = stringResource(MR.strings.action_filter),
+                    onClick = { navigator.push(ExtensionFilterRoute) },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(MR.strings.extensionStores),
+                    onClick = { navigator.push(ExtensionStoresRoute) },
+                ),
             ),
-            AppBar.OverflowAction(
-                title = stringResource(MR.strings.extensionStores),
-                onClick = { navigator.push(ExtensionStoresRoute) },
-            ),
-        ),
         content = { contentPadding, _ ->
             val state by extensionsViewModel.state.collectAsStateWithLifecycle()
 
@@ -69,7 +68,10 @@ fun extensionsTab(
                 searchQuery = state.searchQuery,
                 onLongClickItem = { extension ->
                     when (extension) {
-                        is Extension.Available -> installExtension(extension)
+                        is Extension.Available -> {
+                            installExtension(extension)
+                        }
+
                         is Extension.Installed -> {
                             if (context.isPackageInstalled(extension.pkgName)) {
                                 extensionsViewModel.uninstallExtension(extension)

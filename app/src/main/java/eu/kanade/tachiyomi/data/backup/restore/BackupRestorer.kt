@@ -55,10 +55,12 @@ class BackupRestorer(
     private val sourceManager: SourceManager,
     private val stubSourceRepository: StubSourceRepository,
 ) {
-
     @AssistedFactory
     fun interface Factory {
-        fun create(notifier: BackupNotifier, isSync: Boolean): BackupRestorer
+        fun create(
+            notifier: BackupNotifier,
+            isSync: Boolean,
+        ): BackupRestorer
     }
 
     private var restoreAmount = 0
@@ -70,7 +72,10 @@ class BackupRestorer(
      */
     private var sourceMapping: Map<Long, String> = emptyMap()
 
-    suspend fun restore(uri: Uri, options: RestoreOptions) {
+    suspend fun restore(
+        uri: Uri,
+        options: RestoreOptions,
+    ) {
         val startTime = System.currentTimeMillis()
 
         restoreFromFile(uri, options)
@@ -97,7 +102,10 @@ class BackupRestorer(
         )
     }
 
-    private suspend fun restoreFromFile(uri: Uri, options: RestoreOptions) {
+    private suspend fun restoreFromFile(
+        uri: Uri,
+        options: RestoreOptions,
+    ) {
         val (entryCount, backup) = backupDecoder.decodeMetadata(uri)
 
         // Store source mapping for error messages
@@ -122,11 +130,12 @@ class BackupRestorer(
         }
 
         coroutineScope {
-            val restoreCategoriesJob = if (options.categories) {
-                restoreCategories(backup.backupCategories)
-            } else {
-                null
-            }
+            val restoreCategoriesJob =
+                if (options.categories) {
+                    restoreCategories(backup.backupCategories)
+                } else {
+                    null
+                }
             if (options.appSettings) {
                 restoreAppPreferences(
                     backup.backupPreferences,
@@ -158,22 +167,22 @@ class BackupRestorer(
             .filter { it.name.isNotBlank() }
             .filter {
                 sourceManager.get(it.sourceId) == null && stubSourceRepository.getStubSource(it.sourceId) == null
-            }
-            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, lang = "", name = it.name) }
+            }.forEach { stubSourceRepository.upsertStubSource(it.sourceId, lang = "", name = it.name) }
     }
 
-    private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {
-        ensureActive()
-        categoriesRestorer(backupCategories)
+    private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) =
+        launch {
+            ensureActive()
+            categoriesRestorer(backupCategories)
 
-        val progress = restoreProgress.incrementAndFetch()
-        notifier.showRestoreProgress(
-            context.stringResource(MR.strings.categories),
-            progress,
-            restoreAmount,
-            isSync,
-        )
-    }
+            val progress = restoreProgress.incrementAndFetch()
+            notifier.showRestoreProgress(
+                context.stringResource(MR.strings.categories),
+                progress,
+                restoreAmount,
+                isSync,
+            )
+        }
 
     @IgnorableReturnValue
     private fun CoroutineScope.restoreManga(
@@ -183,18 +192,20 @@ class BackupRestorer(
     ) = launch {
         categoriesRestoreJob?.join()
 
-        backupDecoder.decodeEntries(uri)
+        backupDecoder
+            .decodeEntries(uri)
             .chunked(100)
             .collect { chunk ->
-                val restoredAsBatch = try {
-                    ensureActive()
-                    mangaRestorer.restore(chunk, backupCategories)
-                    true
-                } catch (e: Exception) {
-                    ensureActive()
-                    logcat(LogPriority.WARN, e) { "Batch restore failed, retrying entry by entry" }
-                    false
-                }
+                val restoredAsBatch =
+                    try {
+                        ensureActive()
+                        mangaRestorer.restore(chunk, backupCategories)
+                        true
+                    } catch (e: Exception) {
+                        ensureActive()
+                        logcat(LogPriority.WARN, e) { "Batch restore failed, retrying entry by entry" }
+                        false
+                    }
 
                 if (restoredAsBatch) {
                     restoreProgress += chunk.size
@@ -241,45 +252,45 @@ class BackupRestorer(
     }
 
     @IgnorableReturnValue
-    private fun CoroutineScope.restoreSourcePreferences(preferences: List<BackupSourcePreferences>) = launch {
-        ensureActive()
-        preferenceRestorer.restoreSource(preferences)
+    private fun CoroutineScope.restoreSourcePreferences(preferences: List<BackupSourcePreferences>) =
+        launch {
+            ensureActive()
+            preferenceRestorer.restoreSource(preferences)
 
-        val progress = restoreProgress.incrementAndFetch()
-        notifier.showRestoreProgress(
-            context.stringResource(MR.strings.source_settings),
-            progress,
-            restoreAmount,
-            isSync,
-        )
-    }
+            val progress = restoreProgress.incrementAndFetch()
+            notifier.showRestoreProgress(
+                context.stringResource(MR.strings.source_settings),
+                progress,
+                restoreAmount,
+                isSync,
+            )
+        }
 
     @IgnorableReturnValue
-    private fun CoroutineScope.restoreExtensionStores(
-        backupExtensionStores: List<BackupExtensionStore>,
-    ) = launch {
-        backupExtensionStores
-            .chunked(100)
-            .forEach { chunk ->
-                chunk.forEach {
-                    ensureActive()
+    private fun CoroutineScope.restoreExtensionStores(backupExtensionStores: List<BackupExtensionStore>) =
+        launch {
+            backupExtensionStores
+                .chunked(100)
+                .forEach { chunk ->
+                    chunk.forEach {
+                        ensureActive()
 
-                    try {
-                        extensionStoreRestorer(it)
-                    } catch (e: Exception) {
-                        errors.add(Date() to "Error Adding Repo: ${it.name} : ${e.message}")
+                        try {
+                            extensionStoreRestorer(it)
+                        } catch (e: Exception) {
+                            errors.add(Date() to "Error Adding Repo: ${it.name} : ${e.message}")
+                        }
+
+                        restoreProgress += 1
                     }
-
-                    restoreProgress += 1
+                    notifier.showRestoreProgress(
+                        context.stringResource(MR.strings.extensionStores),
+                        restoreProgress.load(),
+                        restoreAmount,
+                        isSync,
+                    )
                 }
-                notifier.showRestoreProgress(
-                    context.stringResource(MR.strings.extensionStores),
-                    restoreProgress.load(),
-                    restoreAmount,
-                    isSync,
-                )
-            }
-    }
+        }
 
     private fun writeErrorLog(): File {
         try {

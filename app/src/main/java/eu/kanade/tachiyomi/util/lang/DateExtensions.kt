@@ -22,31 +22,24 @@ fun LocalDateTime.toDateTimestampString(dateTimeFormatter: DateTimeFormatter): S
     return dateTimeFormatter.format(javaLocalDateTime)
 }
 
-fun Instant.toTimestampString(timeFormatter: DateTimeFormatter): String {
-    return timeFormatter.format(toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime())
-}
+fun Instant.toTimestampString(timeFormatter: DateTimeFormatter): String =
+    timeFormatter.format(toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime())
 
 fun Long.convertEpochMillisZone(
     from: TimeZone,
     to: TimeZone,
-): Long {
-    return Instant.fromEpochMilliseconds(this)
+): Long =
+    Instant
+        .fromEpochMilliseconds(this)
         .toLocalDateTime(from)
         .toInstant(to)
         .toEpochMilliseconds()
-}
 
-fun Long.toLocalDate(): LocalDate {
-    return Instant.fromEpochMilliseconds(this).toLocalDate()
-}
+fun Long.toLocalDate(): LocalDate = Instant.fromEpochMilliseconds(this).toLocalDate()
 
-fun Instant.toLocalDate(): LocalDate {
-    return toLocalDateTime(TimeZone.currentSystemDefault()).date
-}
+fun Instant.toLocalDate(): LocalDate = toLocalDateTime(TimeZone.currentSystemDefault()).date
 
-fun Instant.toJavaLocalDate(): java.time.LocalDate {
-    return this.toLocalDate().toJavaLocalDate()
-}
+fun Instant.toJavaLocalDate(): java.time.LocalDate = this.toLocalDate().toJavaLocalDate()
 
 fun LocalDate.toRelativeString(
     context: Context,
@@ -56,23 +49,39 @@ fun LocalDate.toRelativeString(
     if (!relative) {
         return dateFormat.format(this.toJavaLocalDate())
     }
-    val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val today =
+        Clock.System
+            .now()
+            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .date
     val difference = this.daysUntil(today)
     return when {
-        difference < -7 -> dateFormat.format(this.toJavaLocalDate())
-        difference < 0 -> context.pluralStringResource(
-            MR.plurals.upcoming_relative_time,
-            difference.absoluteValue,
-            difference.absoluteValue,
-        )
+        difference < -7 -> {
+            dateFormat.format(this.toJavaLocalDate())
+        }
 
-        difference < 1 -> context.stringResource(MR.strings.relative_time_today)
-        difference < 7 -> context.pluralStringResource(
-            MR.plurals.relative_time,
-            difference,
-            difference,
-        )
+        difference < 0 -> {
+            context.pluralStringResource(
+                MR.plurals.upcoming_relative_time,
+                difference.absoluteValue,
+                difference.absoluteValue,
+            )
+        }
 
-        else -> dateFormat.format(this.toJavaLocalDate())
+        difference < 1 -> {
+            context.stringResource(MR.strings.relative_time_today)
+        }
+
+        difference < 7 -> {
+            context.pluralStringResource(
+                MR.plurals.relative_time,
+                difference,
+                difference,
+            )
+        }
+
+        else -> {
+            dateFormat.format(this.toJavaLocalDate())
+        }
     }
 }

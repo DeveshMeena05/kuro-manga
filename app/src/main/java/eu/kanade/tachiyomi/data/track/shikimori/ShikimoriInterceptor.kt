@@ -11,7 +11,6 @@ class ShikimoriInterceptor(
     private val shikimori: Shikimori,
     private val json: Json,
 ) : Interceptor {
-
     /**
      * OAuth object used for authenticated requests.
      */
@@ -25,24 +24,27 @@ class ShikimoriInterceptor(
 
         // Refresh access token if expired, once for all the requests that found it expired.
         if (currAuth.isExpired()) {
-            currAuth = synchronized(this) {
-                val latest = oauth ?: throw Exception("Not authenticated with Shikimori")
-                if (!latest.isExpired()) return@synchronized latest
+            currAuth =
+                synchronized(this) {
+                    val latest = oauth ?: throw Exception("Not authenticated with Shikimori")
+                    if (!latest.isExpired()) return@synchronized latest
 
-                val response = chain.proceed(ShikimoriApi.refreshTokenRequest(latest.refreshToken!!))
-                if (response.isSuccessful) {
-                    with(json) { response.parseAs<SMOAuth>() }.also(::newAuth)
-                } else {
-                    response.close()
-                    latest
+                    val response = chain.proceed(ShikimoriApi.refreshTokenRequest(latest.refreshToken!!))
+                    if (response.isSuccessful) {
+                        with(json) { response.parseAs<SMOAuth>() }.also(::newAuth)
+                    } else {
+                        response.close()
+                        latest
+                    }
                 }
-            }
         }
         // Add the authorization header to the original request.
-        val authRequest = originalRequest.newBuilder()
-            .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
-            .header("User-Agent", "Mihon v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
-            .build()
+        val authRequest =
+            originalRequest
+                .newBuilder()
+                .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
+                .header("User-Agent", "Mihon v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
+                .build()
 
         return chain.proceed(authRequest)
     }

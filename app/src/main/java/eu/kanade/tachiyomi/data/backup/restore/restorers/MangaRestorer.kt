@@ -18,7 +18,6 @@ class MangaRestorer(
     private val getCategories: GetCategories,
     private val fetchInterval: FetchInterval,
 ) {
-
     private val timeZone = TimeZone.currentSystemDefault()
     private val now = Clock.System.now().toLocalDateTime(timeZone)
     private val currentFetchWindow = fetchInterval.getWindow(now.date, timeZone)
@@ -33,23 +32,26 @@ class MangaRestorer(
         val dbCategoriesByName = getCategories.await().associateBy { it.name }
         val backupCategoriesByOrder = backupCategories.associateBy { it.order }
 
-        val entries = backupMangas.map { backupManga ->
-            RestoredManga(
-                manga = backupManga.getMangaImpl(),
-                chapters = backupManga.chapters.map { it.toChapterImpl() },
-                categoryIds = backupManga.categories.mapNotNull { backupCategoryOrder ->
-                    backupCategoriesByOrder[backupCategoryOrder]?.let { backupCategory ->
-                        dbCategoriesByName[backupCategory.name]?.id
-                    }
-                },
-                history = backupManga.history.map {
-                    val history = it.getHistoryImpl()
-                    RestoredHistory(it.url, history.readAt, history.readDuration)
-                },
-                tracks = backupManga.tracking.map { it.getTrackImpl() },
-                excludedScanlators = backupManga.excludedScanlators,
-            )
-        }
+        val entries =
+            backupMangas.map { backupManga ->
+                RestoredManga(
+                    manga = backupManga.getMangaImpl(),
+                    chapters = backupManga.chapters.map { it.toChapterImpl() },
+                    categoryIds =
+                        backupManga.categories.mapNotNull { backupCategoryOrder ->
+                            backupCategoriesByOrder[backupCategoryOrder]?.let { backupCategory ->
+                                dbCategoriesByName[backupCategory.name]?.id
+                            }
+                        },
+                    history =
+                        backupManga.history.map {
+                            val history = it.getHistoryImpl()
+                            RestoredHistory(it.url, history.readAt, history.readDuration)
+                        },
+                    tracks = backupManga.tracking.map { it.getTrackImpl() },
+                    excludedScanlators = backupManga.excludedScanlators,
+                )
+            }
 
         restoreRepository.restoreManga(entries) { manga ->
             fetchInterval.withFetchInterval(manga, now, timeZone, currentFetchWindow).apply {

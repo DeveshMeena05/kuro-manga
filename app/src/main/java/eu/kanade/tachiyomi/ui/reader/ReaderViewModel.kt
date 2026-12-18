@@ -128,16 +128,15 @@ class ReaderViewModel(
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
 ) : ViewModel() {
-
     @AssistedFactory
     @ViewModelAssistedFactoryKey(ReaderViewModel::class)
     @ContributesIntoMap(AppScope::class)
     fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): ReaderViewModel {
-            return create(extras.createSavedStateHandle())
-        }
+        override fun create(extras: CreationExtras): ReaderViewModel = create(extras.createSavedStateHandle())
 
-        fun create(@Assisted savedState: SavedStateHandle): ReaderViewModel
+        fun create(
+            @Assisted savedState: SavedStateHandle,
+        ): ReaderViewModel
     }
 
     private val mutableState = MutableStateFlow(State())
@@ -210,11 +209,11 @@ class ReaderViewModel(
 
     private var unfilteredChapterList: List<Chapter>? = null
 
-    private suspend fun getUnfilteredChapterList(): List<Chapter> {
-        return unfilteredChapterList
-            ?: getChaptersByMangaId.await(manga!!.id, applyScanlatorFilter = false)
+    private suspend fun getUnfilteredChapterList(): List<Chapter> =
+        unfilteredChapterList
+            ?: getChaptersByMangaId
+                .await(manga!!.id, applyScanlatorFilter = false)
                 .also { unfilteredChapterList = it }
-    }
 
     /**
      * Chapter list for the active manga. Loaded by [init].
@@ -223,61 +222,75 @@ class ReaderViewModel(
 
     private suspend fun loadChapterList(): List<ReaderChapter> {
         val manga = manga!!
-        val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
-            .let { filtered ->
-                if (filtered.any { it.id == chapterId }) {
-                    filtered
-                } else {
-                    filtered + getUnfilteredChapterList().filter { it.id == chapterId }
-                }
-            }
-
-        val selectedChapter = chapters.find { it.id == chapterId }
-            ?: error("Requested chapter of id $chapterId not found in chapter list")
-
-        val chaptersForReader = when {
-            (readerPreferences.skipRead.get() || readerPreferences.skipFiltered.get()) -> {
-                val filteredChapters = chapters.filterNot {
-                    when {
-                        readerPreferences.skipRead.get() && it.read -> true
-                        readerPreferences.skipFiltered.get() -> {
-                            (manga.unreadFilterRaw == Manga.CHAPTER_SHOW_READ && !it.read) ||
-                                (manga.unreadFilterRaw == Manga.CHAPTER_SHOW_UNREAD && it.read) ||
-                                (
-                                    manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_DOWNLOADED &&
-                                        !downloadManager.isChapterDownloaded(
-                                            it.name,
-                                            it.scanlator,
-                                            it.url,
-                                            manga.title,
-                                            manga.source,
-                                        )
-                                    ) ||
-                                (
-                                    manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_NOT_DOWNLOADED &&
-                                        downloadManager.isChapterDownloaded(
-                                            it.name,
-                                            it.scanlator,
-                                            it.url,
-                                            manga.title,
-                                            manga.source,
-                                        )
-                                    ) ||
-                                (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_BOOKMARKED && !it.bookmark) ||
-                                (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_NOT_BOOKMARKED && it.bookmark)
-                        }
-                        else -> false
+        val chapters =
+            getChaptersByMangaId
+                .await(manga.id, applyScanlatorFilter = true)
+                .let { filtered ->
+                    if (filtered.any { it.id == chapterId }) {
+                        filtered
+                    } else {
+                        filtered + getUnfilteredChapterList().filter { it.id == chapterId }
                     }
                 }
 
-                if (filteredChapters.any { it.id == chapterId }) {
-                    filteredChapters
-                } else {
-                    filteredChapters + listOf(selectedChapter)
+        val selectedChapter =
+            chapters.find { it.id == chapterId }
+                ?: error("Requested chapter of id $chapterId not found in chapter list")
+
+        val chaptersForReader =
+            when {
+                (readerPreferences.skipRead.get() || readerPreferences.skipFiltered.get()) -> {
+                    val filteredChapters =
+                        chapters.filterNot {
+                            when {
+                                readerPreferences.skipRead.get() && it.read -> {
+                                    true
+                                }
+
+                                readerPreferences.skipFiltered.get() -> {
+                                    (manga.unreadFilterRaw == Manga.CHAPTER_SHOW_READ && !it.read) ||
+                                        (manga.unreadFilterRaw == Manga.CHAPTER_SHOW_UNREAD && it.read) ||
+                                        (
+                                            manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_DOWNLOADED &&
+                                                !downloadManager.isChapterDownloaded(
+                                                    it.name,
+                                                    it.scanlator,
+                                                    it.url,
+                                                    manga.title,
+                                                    manga.source,
+                                                )
+                                        ) ||
+                                        (
+                                            manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_NOT_DOWNLOADED &&
+                                                downloadManager.isChapterDownloaded(
+                                                    it.name,
+                                                    it.scanlator,
+                                                    it.url,
+                                                    manga.title,
+                                                    manga.source,
+                                                )
+                                        ) ||
+                                        (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_BOOKMARKED && !it.bookmark) ||
+                                        (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_NOT_BOOKMARKED && it.bookmark)
+                                }
+
+                                else -> {
+                                    false
+                                }
+                            }
+                        }
+
+                    if (filteredChapters.any { it.id == chapterId }) {
+                        filteredChapters
+                    } else {
+                        filteredChapters + listOf(selectedChapter)
+                    }
+                }
+
+                else -> {
+                    chapters
                 }
             }
-            else -> chapters
-        }
 
         return chaptersForReader
             .sortedWith(getChapterSort(manga, sortDescending = false))
@@ -287,15 +300,13 @@ class ReaderViewModel(
                 } else {
                     this
                 }
-            }
-            .run {
+            }.run {
                 if (basePreferences.downloadedOnly.get()) {
                     filterDownloaded(manga, downloadCache)
                 } else {
                     this
                 }
-            }
-            .map(::ReaderChapter)
+            }.map(::ReaderChapter)
     }
 
     private var incognitoMode: Boolean = false
@@ -303,7 +314,8 @@ class ReaderViewModel(
 
     init {
         // To save state
-        state.map { it.viewerChapters?.currChapter }
+        state
+            .map { it.viewerChapters?.currChapter }
             .distinctUntilChanged()
             .filterNotNull()
             .onEach { currentChapter ->
@@ -314,8 +326,7 @@ class ReaderViewModel(
                     currentChapter.requestedPage = currentChapter.chapter.lastPageRead
                 }
                 chapterId = currentChapter.chapter.id
-            }
-            .launchIn(viewModelScope)
+            }.launchIn(viewModelScope)
 
         if (hasValidArgs) {
             viewModelScope.launch { init() }
@@ -355,17 +366,18 @@ class ReaderViewModel(
                 mutableState.update { it.copy(manga = manga, source = source) }
                 if (chapterId == -1L) chapterId = initialChapterId
 
-                loader = ChapterLoader(
-                    context,
-                    downloadManager,
-                    downloadProvider,
-                    chapterCache,
-                    appScope,
-                    ::canLoadAhead,
-                    { it === activeChapter },
-                    manga,
-                    source,
-                )
+                loader =
+                    ChapterLoader(
+                        context,
+                        downloadManager,
+                        downloadProvider,
+                        chapterCache,
+                        appScope,
+                        ::canLoadAhead,
+                        { it === activeChapter },
+                        manga,
+                        source,
+                    )
 
                 chapterList = loadChapterList()
                 loadChapter(loader!!, chapterList.first { chapterId == it.chapter.id })
@@ -390,11 +402,12 @@ class ReaderViewModel(
         loader.loadChapter(chapter)
 
         val chapterPos = chapterList.indexOf(chapter)
-        val newChapters = ViewerChapters(
-            chapter,
-            chapterList.getOrNull(chapterPos - 1),
-            chapterList.getOrNull(chapterPos + 1),
-        )
+        val newChapters =
+            ViewerChapters(
+                chapter,
+                chapterList.getOrNull(chapterPos - 1),
+                chapterList.getOrNull(chapterPos + 1),
+            )
         preloadNextChapterAfter(newChapters)
 
         withContext(Dispatchers.Main) {
@@ -470,24 +483,24 @@ class ReaderViewModel(
     private fun preloadNextChapterAfter(chapters: ViewerChapters) {
         val nextChapter = chapters.nextChapter ?: return
         nextChapterPreloadJob?.cancel()
-        nextChapterPreloadJob = viewModelScope.launch(Dispatchers.IO) {
-            if (!canLoadAhead()) return@launch
-            val current = chapters.currChapter
-            // Only online pages load in the background; other loaders load a page once it's shown
-            if (current.pageLoader is HttpPageLoader) {
-                current.pages.orEmpty().forEach { page ->
-                    page.statusFlow.first { it == Page.State.Ready || it is Page.State.Error }
+        nextChapterPreloadJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                if (!canLoadAhead()) return@launch
+                val current = chapters.currChapter
+                // Only online pages load in the background; other loaders load a page once it's shown
+                if (current.pageLoader is HttpPageLoader) {
+                    current.pages.orEmpty().forEach { page ->
+                        page.statusFlow.first { it == Page.State.Ready || it is Page.State.Error }
+                    }
                 }
+                preload(nextChapter)
             }
-            preload(nextChapter)
-        }
     }
 
     /**
      * Whether online chapters may load past the pages near the one being read.
      */
-    private fun canLoadAhead(): Boolean =
-        !readerPreferences.loadAheadOnlyOverWifi.get() || context.activeNetworkState().isWifi
+    private fun canLoadAhead(): Boolean = !readerPreferences.loadAheadOnlyOverWifi.get() || context.activeNetworkState().isWifi
 
     /**
      * Called when the viewers decide it's a good time to preload a [chapter] and improve the UX so
@@ -502,13 +515,14 @@ class ReaderViewModel(
             val manga = manga ?: return
             val dbChapter = chapter.chapter
             val source = state.value.source ?: return
-            val isDownloaded = downloadManager.isChapterDownloadedOnDisk(
-                dbChapter.name,
-                dbChapter.scanlator,
-                dbChapter.url,
-                manga.title,
-                source,
-            )
+            val isDownloaded =
+                downloadManager.isChapterDownloadedOnDisk(
+                    dbChapter.name,
+                    dbChapter.scanlator,
+                    dbChapter.url,
+                    manga.title,
+                    source,
+                )
             if (isDownloaded) {
                 chapter.state = ReaderChapter.State.Wait
             }
@@ -569,25 +583,32 @@ class ReaderViewModel(
 
         // Only download ahead if current + next chapter is already downloaded too to avoid jank
         if (getCurrentChapter()?.pageLoader !is DownloadPageLoader) return
-        val nextChapter = state.value.viewerChapters?.nextChapter?.chapter ?: return
+        val nextChapter =
+            state.value.viewerChapters
+                ?.nextChapter
+                ?.chapter ?: return
 
         viewModelScope.launch(Dispatchers.IO) {
-            val isNextChapterDownloaded = downloadManager.isChapterDownloaded(
-                nextChapter.name,
-                nextChapter.scanlator,
-                nextChapter.url,
-                manga.title,
-                manga.source,
-            )
+            val isNextChapterDownloaded =
+                downloadManager.isChapterDownloaded(
+                    nextChapter.name,
+                    nextChapter.scanlator,
+                    nextChapter.url,
+                    manga.title,
+                    manga.source,
+                )
             if (!isNextChapterDownloaded) return@launch
 
-            val chaptersToDownload = getNextChapters.await(manga.id, nextChapter.id).run {
-                if (readerPreferences.skipDupe.get()) {
-                    removeDuplicates(nextChapter)
-                } else {
-                    this
-                }
-            }.take(downloadAheadAmount)
+            val chaptersToDownload =
+                getNextChapters
+                    .await(manga.id, nextChapter.id)
+                    .run {
+                        if (readerPreferences.skipDupe.get()) {
+                            removeDuplicates(nextChapter)
+                        } else {
+                            this
+                        }
+                    }.take(downloadAheadAmount)
 
             downloadManager.downloadChapters(
                 manga,
@@ -600,11 +621,10 @@ class ReaderViewModel(
      * Removes [currentChapter] from download queue
      * if setting is enabled and [currentChapter] is queued for download
      */
-    private suspend fun cancelQueuedDownloads(currentChapter: ReaderChapter): Download? {
-        return downloadManager.getQueuedDownloadOrNull(currentChapter.chapter.id)?.also {
+    private suspend fun cancelQueuedDownloads(currentChapter: ReaderChapter): Download? =
+        downloadManager.getQueuedDownloadOrNull(currentChapter.chapter.id)?.also {
             downloadManager.cancelQueuedDownloads(listOf(it))
         }
-    }
 
     /**
      * Determines if deleting option is enabled and nth to last chapter actually exists.
@@ -624,20 +644,23 @@ class ReaderViewModel(
 
         if (chapterToDelete == null || !chapterToDelete.chapter.read) return
 
-        val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead.get()
-            .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
-        val duplicateChapters = if (markDuplicateAsRead) {
-            getUnfilteredChapterList()
-                .filter {
-                    it.id != chapterToDelete.chapter.id &&
-                        it.isRecognizedNumber &&
-                        it.chapterNumber == chapterToDelete.chapter.chapterNumber
-                }
-                // The list is loaded once, before these were marked read along with chapterToDelete
-                .map { it.copy(read = true) }
-        } else {
-            emptyList()
-        }
+        val markDuplicateAsRead =
+            libraryPreferences.markDuplicateReadChapterAsRead
+                .get()
+                .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
+        val duplicateChapters =
+            if (markDuplicateAsRead) {
+                getUnfilteredChapterList()
+                    .filter {
+                        it.id != chapterToDelete.chapter.id &&
+                            it.isRecognizedNumber &&
+                            it.chapterNumber == chapterToDelete.chapter.chapterNumber
+                    }
+                    // The list is loaded once, before these were marked read along with chapterToDelete
+                    .map { it.copy(read = true) }
+            } else {
+                emptyList()
+            }
         enqueueDeleteChapters(listOf(chapterToDelete.chapter) + duplicateChapters)
     }
 
@@ -648,7 +671,10 @@ class ReaderViewModel(
      * Completing a chapter is saved right away. Other page changes are saved once the reader settles on a page, or
      * when [saveChapterProgress] is called, so flipping through pages doesn't write to the database on every page.
      */
-    private fun updateChapterProgress(readerChapter: ReaderChapter, page: Page) {
+    private fun updateChapterProgress(
+        readerChapter: ReaderChapter,
+        page: Page,
+    ) {
         val pageIndex = page.index
 
         mutableState.update {
@@ -670,10 +696,11 @@ class ReaderViewModel(
             writeChapterProgress(readerChapter, onComplete = true)
         } else {
             pendingProgressChapter = readerChapter
-            pendingProgressSave = viewModelScope.launch {
-                delay(PROGRESS_SAVE_DELAY)
-                saveChapterProgress()
-            }
+            pendingProgressSave =
+                viewModelScope.launch {
+                    delay(PROGRESS_SAVE_DELAY)
+                    saveChapterProgress()
+                }
         }
     }
 
@@ -689,7 +716,10 @@ class ReaderViewModel(
     /**
      * Writes the progress of [readerChapter] on the app scope, so it's saved even when the reader is closing.
      */
-    private fun writeChapterProgress(readerChapter: ReaderChapter, onComplete: Boolean) {
+    private fun writeChapterProgress(
+        readerChapter: ReaderChapter,
+        onComplete: Boolean,
+    ) {
         // Immediate and through the mutex, which is fair, so the writes land in the order they were made
         appScope.launch(Dispatchers.Main.immediate) {
             progressWrites.withLock {
@@ -710,22 +740,25 @@ class ReaderViewModel(
         updateTrackChapterRead(readerChapter)
         deleteChapterIfNeeded(readerChapter)
 
-        val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead.get()
-            .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
+        val markDuplicateAsRead =
+            libraryPreferences.markDuplicateReadChapterAsRead
+                .get()
+                .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
         if (!markDuplicateAsRead) return
 
-        val duplicateUnreadChapters = getUnfilteredChapterList()
-            .mapNotNull { chapter ->
-                if (
-                    !chapter.read &&
-                    chapter.isRecognizedNumber &&
-                    chapter.chapterNumber == readerChapter.chapter.chapterNumber
-                ) {
-                    ChapterUpdate(chapter.id) { read = true }
-                } else {
-                    null
+        val duplicateUnreadChapters =
+            getUnfilteredChapterList()
+                .mapNotNull { chapter ->
+                    if (
+                        !chapter.read &&
+                        chapter.isRecognizedNumber &&
+                        chapter.chapterNumber == readerChapter.chapter.chapterNumber
+                    ) {
+                        ChapterUpdate(chapter.id) { read = true }
+                    } else {
+                        null
+                    }
                 }
-            }
         updateChapter.awaitAll(duplicateUnreadChapters)
     }
 
@@ -777,9 +810,7 @@ class ReaderViewModel(
     /**
      * Returns the currently active chapter.
      */
-    private fun getCurrentChapter(): ReaderChapter? {
-        return state.value.currentChapter
-    }
+    private fun getCurrentChapter(): ReaderChapter? = state.value.currentChapter
 
     fun getSource() = state.value.source as? HttpSource
 
@@ -840,19 +871,20 @@ class ReaderViewModel(
         val manga = manga ?: return
         // Only the latest pick matters, and letting an older one finish last would restore its choice
         readingModeJob?.cancel()
-        readingModeJob = viewModelScope.launch(Dispatchers.IO) {
-            setMangaViewerFlags.awaitSetReadingMode(manga.id, readingMode.flagValue.toLong())
-            val updatedManga = getManga.await(manga.id)
-            val currChapters = state.value.viewerChapters
-            if (currChapters != null) {
-                // Save current page
-                val currChapter = currChapters.currChapter
-                currChapter.requestedPage = currChapter.chapter.lastPageRead
+        readingModeJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                setMangaViewerFlags.awaitSetReadingMode(manga.id, readingMode.flagValue.toLong())
+                val updatedManga = getManga.await(manga.id)
+                val currChapters = state.value.viewerChapters
+                if (currChapters != null) {
+                    // Save current page
+                    val currChapter = currChapters.currChapter
+                    currChapter.requestedPage = currChapter.chapter.lastPageRead
 
-                mutableState.update { it.copy(manga = updatedManga) }
-                eventChannel.send(Event.ReloadViewerChapters)
+                    mutableState.update { it.copy(manga = updatedManga) }
+                    eventChannel.send(Event.ReloadViewerChapters)
+                }
             }
-        }
     }
 
     /**
@@ -876,20 +908,21 @@ class ReaderViewModel(
         val manga = manga ?: return
         // Only the latest pick matters, and letting an older one finish last would restore its choice
         orientationJob?.cancel()
-        orientationJob = viewModelScope.launch(Dispatchers.IO) {
-            setMangaViewerFlags.awaitSetOrientation(manga.id, orientation.flagValue.toLong())
-            val updatedManga = getManga.await(manga.id)
-            val currChapters = state.value.viewerChapters
-            if (currChapters != null) {
-                // Save current page
-                val currChapter = currChapters.currChapter
-                currChapter.requestedPage = currChapter.chapter.lastPageRead
+        orientationJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                setMangaViewerFlags.awaitSetOrientation(manga.id, orientation.flagValue.toLong())
+                val updatedManga = getManga.await(manga.id)
+                val currChapters = state.value.viewerChapters
+                if (currChapters != null) {
+                    // Save current page
+                    val currChapter = currChapters.currChapter
+                    currChapter.requestedPage = currChapter.chapter.lastPageRead
 
-                mutableState.update { it.copy(manga = updatedManga) }
-                eventChannel.send(Event.SetOrientation(getMangaOrientation()))
-                eventChannel.send(Event.ReloadViewerChapters)
+                    mutableState.update { it.copy(manga = updatedManga) }
+                    eventChannel.send(Event.SetOrientation(getMangaOrientation()))
+                    eventChannel.send(Event.ReloadViewerChapters)
+                }
             }
-        }
     }
 
     fun toggleCropBorders(): Boolean {
@@ -955,32 +988,37 @@ class ReaderViewModel(
         val filename = generateFilename(manga, page)
 
         // Pictures directory.
-        val relativePath = if (readerPreferences.folderPerManga.get()) {
-            DiskUtil.buildValidFilename(
-                manga.title,
-            )
-        } else {
-            ""
-        }
+        val relativePath =
+            if (readerPreferences.folderPerManga.get()) {
+                DiskUtil.buildValidFilename(
+                    manga.title,
+                )
+            } else {
+                ""
+            }
 
         // The save and its notification outlive the reader, the result event doesn't
         viewModelScope.launch {
-            val result = appScope.async {
-                try {
-                    val uri = imageSaver.save(
-                        image = Image.Page(
-                            inputStream = page.stream!!,
-                            name = filename,
-                            location = Location.Pictures.create(relativePath),
-                        ),
-                    )
-                    withContext(Dispatchers.Main) { notifier.onComplete(uri) }
-                    SaveImageResult.Success(uri)
-                } catch (e: Throwable) {
-                    notifier.onError(e.message)
-                    SaveImageResult.Error(e)
-                }
-            }.await()
+            val result =
+                appScope
+                    .async {
+                        try {
+                            val uri =
+                                imageSaver.save(
+                                    image =
+                                        Image.Page(
+                                            inputStream = page.stream!!,
+                                            name = filename,
+                                            location = Location.Pictures.create(relativePath),
+                                        ),
+                                )
+                            withContext(Dispatchers.Main) { notifier.onComplete(uri) }
+                            SaveImageResult.Success(uri)
+                        } catch (e: Throwable) {
+                            notifier.onError(e.message)
+                            SaveImageResult.Error(e)
+                        }
+                    }.await()
             eventChannel.send(Event.SavedImage(result))
         }
     }
@@ -1004,13 +1042,15 @@ class ReaderViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 destDir.deleteRecursively()
-                val uri = imageSaver.save(
-                    image = Image.Page(
-                        inputStream = page.stream!!,
-                        name = filename,
-                        location = Location.Cache,
-                    ),
-                )
+                val uri =
+                    imageSaver.save(
+                        image =
+                            Image.Page(
+                                inputStream = page.stream!!,
+                                name = filename,
+                                location = Location.Cache,
+                            ),
+                    )
                 eventChannel.send(if (copyToClipboard) Event.CopyImage(uri) else Event.ShareImage(uri, page))
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -1029,18 +1069,20 @@ class ReaderViewModel(
         val stream = page.stream ?: return
 
         viewModelScope.launch {
-            val result = appScope.async {
-                try {
-                    manga.editCover(coverManager, stream(), updateManga, coverCache)
-                    if (manga.isLocal() || manga.favorite) {
-                        SetAsCoverResult.Success
-                    } else {
-                        SetAsCoverResult.AddToLibraryFirst
-                    }
-                } catch (e: Exception) {
-                    SetAsCoverResult.Error
-                }
-            }.await()
+            val result =
+                appScope
+                    .async {
+                        try {
+                            manga.editCover(coverManager, stream(), updateManga, coverCache)
+                            if (manga.isLocal() || manga.favorite) {
+                                SetAsCoverResult.Success
+                            } else {
+                                SetAsCoverResult.AddToLibraryFirst
+                            }
+                        } catch (e: Exception) {
+                            SetAsCoverResult.Error
+                        }
+                    }.await()
             eventChannel.send(Event.SetCoverResult(result))
         }
     }
@@ -1052,8 +1094,13 @@ class ReaderViewModel(
     }
 
     sealed interface SaveImageResult {
-        class Success(val uri: Uri) : SaveImageResult
-        class Error(val error: Throwable) : SaveImageResult
+        class Success(
+            val uri: Uri,
+        ) : SaveImageResult
+
+        class Error(
+            val error: Throwable,
+        ) : SaveImageResult
     }
 
     /**
@@ -1114,20 +1161,41 @@ class ReaderViewModel(
 
     sealed interface Dialog {
         data object Settings : Dialog
+
         data object ReadingModeSelect : Dialog
+
         data object OrientationModeSelect : Dialog
-        data class PageActions(val page: ReaderPage) : Dialog
+
+        data class PageActions(
+            val page: ReaderPage,
+        ) : Dialog
     }
 
     sealed interface Event {
         data object ReloadViewerChapters : Event
-        data object PageChanged : Event
-        data class SetOrientation(val orientation: Int) : Event
-        data class SetCoverResult(val result: SetAsCoverResult) : Event
 
-        data class SavedImage(val result: SaveImageResult) : Event
-        data class ShareImage(val uri: Uri, val page: ReaderPage) : Event
-        data class CopyImage(val uri: Uri) : Event
+        data object PageChanged : Event
+
+        data class SetOrientation(
+            val orientation: Int,
+        ) : Event
+
+        data class SetCoverResult(
+            val result: SetAsCoverResult,
+        ) : Event
+
+        data class SavedImage(
+            val result: SaveImageResult,
+        ) : Event
+
+        data class ShareImage(
+            val uri: Uri,
+            val page: ReaderPage,
+        ) : Event
+
+        data class CopyImage(
+            val uri: Uri,
+        ) : Event
     }
 }
 

@@ -15,7 +15,6 @@ import mihon.core.navigation.LocalAssistUrl
 import mihon.core.navigation.WebViewRoute
 
 class WebViewActivity : BaseActivity() {
-
     private var assistUrl: String? = null
 
     init {
@@ -66,11 +65,15 @@ class WebViewActivity : BaseActivity() {
     companion object {
         private const val ROUTE_KEY = "route_key"
 
-        fun newIntent(context: Context, url: String, sourceId: Long? = null, title: String? = null): Intent {
-            return Intent(context, WebViewActivity::class.java).apply {
+        fun newIntent(
+            context: Context,
+            url: String,
+            sourceId: Long? = null,
+            title: String? = null,
+        ): Intent =
+            Intent(context, WebViewActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 putExtra(ROUTE_KEY, Json.encodeToString(WebViewRoute(url, title, sourceId)))
             }
-        }
     }
 }

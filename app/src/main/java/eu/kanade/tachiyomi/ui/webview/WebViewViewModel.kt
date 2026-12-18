@@ -32,7 +32,6 @@ class WebViewViewModel(
     private val sourceManager: SourceManager,
     private val network: NetworkHelper,
 ) : ViewModel() {
-
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
@@ -47,20 +46,27 @@ class WebViewViewModel(
     init {
         viewModelScope.launch(Dispatchers.IO) {
             val source = sourceId?.let { sourceManager.get(it) as? HttpSource }
-            headers.value = try {
-                source?.headers?.toWebViewHeaders().orEmpty()
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to build headers" }
-                emptyMap()
-            }
+            headers.value =
+                try {
+                    source?.headers?.toWebViewHeaders().orEmpty()
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+                    emptyMap()
+                }
         }
     }
 
-    fun shareWebpage(context: Context, url: String) {
+    fun shareWebpage(
+        context: Context,
+        url: String,
+    ) {
         context.startActivityOrToast(url.toUri().toShareIntent(context, type = "text/plain"))
     }
 
-    fun openInBrowser(context: Context, url: String) {
+    fun openInBrowser(
+        context: Context,
+        url: String,
+    ) {
         context.openInBrowser(url, forceDefaultBrowser = true)
     }
 

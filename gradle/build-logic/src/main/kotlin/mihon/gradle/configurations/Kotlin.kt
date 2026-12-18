@@ -12,7 +12,11 @@ import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile
 
 fun Project.configureKotlin() {
-    configureJavaCompatibility(mihonx.versions.java.get().toInt())
+    configureJavaCompatibility(
+        mihonx.versions.java
+            .get()
+            .toInt(),
+    )
     // Set on the tasks because the kotlin extension's returnValueCheckerMode doesn't reach AGP's built-in Kotlin
     tasks.withType<BaseKotlinCompile>().configureEach {
         returnValueCheckerMode.set(ReturnValueCheckerMode.Full)

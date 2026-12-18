@@ -50,7 +50,6 @@ class ExtensionsViewModel(
     private val getExtensions: GetExtensionsByType,
     private val context: Context,
 ) : ViewModel() {
-
     private val currentDownloads = MutableStateFlow<Map<String, InstallStep>>(hashMapOf())
 
     // Public so BrowseTab's search bar can observe it without subscribing to the whole state.
@@ -58,73 +57,77 @@ class ExtensionsViewModel(
         field = MutableStateFlow(null)
 
     // Public so the tab badge can observe it without subscribing to the whole state.
-    val updatesCount = preferences.extensionUpdatesCount.changes()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), 0)
+    val updatesCount =
+        preferences.extensionUpdatesCount
+            .changes()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), 0)
 
     private val isRefreshing = MutableStateFlow(false)
 
-    private fun extensionMapper(map: Map<String, InstallStep>): (Extension) -> ExtensionUiModel.Item = {
-        ExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
-    }
+    private fun extensionMapper(map: Map<String, InstallStep>): (Extension) -> ExtensionUiModel.Item =
+        {
+            ExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
+        }
 
     @Suppress("LocalVariableName")
-    private val items = combine(
-        searchQuery
-            // No query is the common case on every open, so don't delay it
-            .debounce { if (it.isNullOrEmpty()) Duration.ZERO else 0.25.seconds }
-            .map { searchQueryPredicate(it ?: "") },
-        currentDownloads,
-        getExtensions.subscribe(),
-    ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->
-        buildMap {
-            val updates = _updates.filter(predicate).map(extensionMapper(downloads))
-            if (updates.isNotEmpty()) {
-                put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
-            }
-
-            val notLoaded = _notLoaded.filter(predicate).map(extensionMapper(downloads))
-            if (notLoaded.isNotEmpty()) {
-                put(ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded), notLoaded)
-            }
-
-            val loaded = _loaded.filter(predicate).map(extensionMapper(downloads))
-            if (loaded.isNotEmpty()) {
-                put(ExtensionUiModel.Header.Resource(MR.strings.ext_installed), loaded)
-            }
-
-            val languagesWithExtensions = _available
-                .filter(predicate)
-                .groupBy { it.lang }
-                .toSortedMap(LocaleHelper.comparator)
-                .map { (lang, exts) ->
-                    ExtensionUiModel.Header.Text(lang, LocaleHelper.getSourceDisplayName(lang, context)) to
-                        exts.map(extensionMapper(downloads))
+    private val items =
+        combine(
+            searchQuery
+                // No query is the common case on every open, so don't delay it
+                .debounce { if (it.isNullOrEmpty()) Duration.ZERO else 0.25.seconds }
+                .map { searchQueryPredicate(it ?: "") },
+            currentDownloads,
+            getExtensions.subscribe(),
+        ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->
+            buildMap {
+                val updates = _updates.filter(predicate).map(extensionMapper(downloads))
+                if (updates.isNotEmpty()) {
+                    put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
                 }
-            if (languagesWithExtensions.isNotEmpty()) {
-                putAll(languagesWithExtensions)
-            }
-        }
-    }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
-    val state: StateFlow<State> = combine(
-        items,
-        searchQuery,
-        isRefreshing,
-        preferences.extensionUpdatesCount.changes(),
-        basePreferences.extensionInstaller.changes(),
-    ) { items, searchQuery, isRefreshing, updates, installer ->
-        State(
-            isLoading = items == null,
-            isRefreshing = isRefreshing,
-            items = items.orEmpty(),
-            updates = updates,
-            installer = installer,
-            searchQuery = searchQuery,
-        )
-    }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+                val notLoaded = _notLoaded.filter(predicate).map(extensionMapper(downloads))
+                if (notLoaded.isNotEmpty()) {
+                    put(ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded), notLoaded)
+                }
+
+                val loaded = _loaded.filter(predicate).map(extensionMapper(downloads))
+                if (loaded.isNotEmpty()) {
+                    put(ExtensionUiModel.Header.Resource(MR.strings.ext_installed), loaded)
+                }
+
+                val languagesWithExtensions =
+                    _available
+                        .filter(predicate)
+                        .groupBy { it.lang }
+                        .toSortedMap(LocaleHelper.comparator)
+                        .map { (lang, exts) ->
+                            ExtensionUiModel.Header.Text(lang, LocaleHelper.getSourceDisplayName(lang, context)) to
+                                exts.map(extensionMapper(downloads))
+                        }
+                if (languagesWithExtensions.isNotEmpty()) {
+                    putAll(languagesWithExtensions)
+                }
+            }
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
+
+    val state: StateFlow<State> =
+        combine(
+            items,
+            searchQuery,
+            isRefreshing,
+            preferences.extensionUpdatesCount.changes(),
+            basePreferences.extensionInstaller.changes(),
+        ) { items, searchQuery, isRefreshing, updates, installer ->
+            State(
+                isLoading = items == null,
+                isRefreshing = isRefreshing,
+                items = items.orEmpty(),
+                updates = updates,
+                installer = installer,
+                searchQuery = searchQuery,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
     init {
 
@@ -132,9 +135,11 @@ class ExtensionsViewModel(
     }
 
     fun searchQueryPredicate(query: String): (Extension) -> Boolean {
-        val subqueries = query.split(",")
-            .map { it.trim() }
-            .filterNot { it.isBlank() }
+        val subqueries =
+            query
+                .split(",")
+                .map { it.trim() }
+                .filterNot { it.isBlank() }
 
         if (subqueries.isEmpty()) return { true }
 
@@ -143,19 +148,25 @@ class ExtensionsViewModel(
                 if (extension.name.contains(subquery, ignoreCase = true)) return@any true
 
                 when (extension) {
-                    is Extension.Loaded -> extension.sources.any { source ->
-                        source.name.contains(subquery, ignoreCase = true) ||
-                            (source as? HttpSource)?.getHomeUrl()?.contains(subquery, ignoreCase = true) == true ||
-                            source.id == subquery.toLongOrNull()
+                    is Extension.Loaded -> {
+                        extension.sources.any { source ->
+                            source.name.contains(subquery, ignoreCase = true) ||
+                                (source as? HttpSource)?.getHomeUrl()?.contains(subquery, ignoreCase = true) == true ||
+                                source.id == subquery.toLongOrNull()
+                        }
                     }
 
-                    is Extension.Available -> extension.sources.any {
-                        it.name.contains(subquery, ignoreCase = true) ||
-                            it.baseUrl.contains(subquery, ignoreCase = true) ||
-                            it.id == subquery.toLongOrNull()
+                    is Extension.Available -> {
+                        extension.sources.any {
+                            it.name.contains(subquery, ignoreCase = true) ||
+                                it.baseUrl.contains(subquery, ignoreCase = true) ||
+                                it.id == subquery.toLongOrNull()
+                        }
                     }
 
-                    else -> false
+                    else -> {
+                        false
+                    }
                 }
             }
         }
@@ -167,7 +178,8 @@ class ExtensionsViewModel(
 
     fun updateAllExtensions() {
         viewModelScope.launch(Dispatchers.IO) {
-            state.value.items.values.flatten()
+            state.value.items.values
+                .flatten()
                 .map { it.extension }
                 .filterIsInstance<Extension.Installed>()
                 .filter { it.hasUpdate }
@@ -192,7 +204,10 @@ class ExtensionsViewModel(
         removeDownloadState(extension)
     }
 
-    private fun addDownloadState(extension: Extension, installStep: InstallStep) {
+    private fun addDownloadState(
+        extension: Extension,
+        installStep: InstallStep,
+    ) {
         currentDownloads.update { it + Pair(extension.pkgName, installStep) }
     }
 
@@ -247,11 +262,16 @@ object ExtensionUiModel {
     sealed interface Header {
         val key: String
 
-        data class Resource(val textRes: StringResource) : Header {
+        data class Resource(
+            val textRes: StringResource,
+        ) : Header {
             override val key: String get() = "extensionHeader-${textRes.resourceId}"
         }
 
-        data class Text(val lang: String, val text: String) : Header {
+        data class Text(
+            val lang: String,
+            val text: String,
+        ) : Header {
             override val key: String get() = "extensionHeader-$lang"
         }
     }
@@ -261,10 +281,11 @@ object ExtensionUiModel {
         val installStep: InstallStep,
     ) {
         val key: String
-            get() = when (extension) {
-                is Extension.NotLoaded -> "extension-not-loaded-${extension.pkgName}"
-                is Extension.Loaded -> "extension-loaded-${extension.pkgName}"
-                is Extension.Available -> "extension-available-${extension.store.indexUrl}-${extension.pkgName}"
-            }
+            get() =
+                when (extension) {
+                    is Extension.NotLoaded -> "extension-not-loaded-${extension.pkgName}"
+                    is Extension.Loaded -> "extension-loaded-${extension.pkgName}"
+                    is Extension.Available -> "extension-available-${extension.store.indexUrl}-${extension.pkgName}"
+                }
     }
 }

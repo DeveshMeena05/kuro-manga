@@ -19,7 +19,6 @@ class UpdatesSettingsViewModel(
     val updatesPreferences: UpdatesPreferences,
     val getCategories: GetCategories,
 ) : ViewModel() {
-
     val includedCategories = updatesPreferences.filterIncludedCategories
     val excludedCategories = updatesPreferences.filterExcludedCategories
 
@@ -30,8 +29,13 @@ class UpdatesSettingsViewModel(
                 excludedCategories.getAndSet { it + category.id }
             }
 
-            in excludedCategories.get() -> excludedCategories.getAndSet { it - category.id }
-            else -> includedCategories.getAndSet { it + category.id }
+            in excludedCategories.get() -> {
+                excludedCategories.getAndSet { it - category.id }
+            }
+
+            else -> {
+                includedCategories.getAndSet { it + category.id }
+            }
         }
     }
 

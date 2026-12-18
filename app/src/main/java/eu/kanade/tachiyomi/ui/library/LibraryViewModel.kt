@@ -615,6 +615,9 @@ class LibraryViewModel(
             .asState(viewModelScope)
     }
 
+    fun getMangaTitleFontSize(): PreferenceMutableState<Int> =
+        libraryPreferences.mangaTitleFontSize.asState(viewModelScope)
+
     fun getRandomLibraryItemForCurrentCategory(): LibraryItem? {
         val state = state.value
         return state.getItemsForCategoryId(state.activeCategory?.id).randomOrNull()

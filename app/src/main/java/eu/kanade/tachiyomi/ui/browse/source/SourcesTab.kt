@@ -29,18 +29,19 @@ fun sourcesTab(): TabContent {
 
     return TabContent(
         titleRes = MR.strings.label_sources,
-        actions = listOf(
-            AppBar.Action(
-                title = stringResource(MR.strings.action_global_search),
-                icon = MaterialSymbols.Rounded.TravelExplore,
-                onClick = { navigator.push(GlobalSearchRoute()) },
+        actions =
+            listOf(
+                AppBar.Action(
+                    title = stringResource(MR.strings.action_global_search),
+                    icon = MaterialSymbols.Rounded.TravelExplore,
+                    onClick = { navigator.push(GlobalSearchRoute()) },
+                ),
+                AppBar.Action(
+                    title = stringResource(MR.strings.action_filter),
+                    icon = MaterialSymbols.Rounded.FilterList,
+                    onClick = { navigator.push(SourcesFilterRoute) },
+                ),
             ),
-            AppBar.Action(
-                title = stringResource(MR.strings.action_filter),
-                icon = MaterialSymbols.Rounded.FilterList,
-                onClick = { navigator.push(SourcesFilterRoute) },
-            ),
-        ),
         content = { contentPadding, snackbarHostState ->
             SourcesScreen(
                 state = state,

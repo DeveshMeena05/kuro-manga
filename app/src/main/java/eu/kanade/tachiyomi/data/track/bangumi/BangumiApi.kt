@@ -35,51 +35,54 @@ class BangumiApi(
     interceptor: BangumiInterceptor,
     private val json: Json,
 ) {
-
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
 
-    suspend fun addLibManga(track: Track): Track {
-        return withContext(Dispatchers.IO) {
+    suspend fun addLibManga(track: Track): Track =
+        withContext(Dispatchers.IO) {
             val url = "$API_URL/v0/users/-/collections/${track.remote_id}"
-            val body = buildJsonObject {
-                put("type", track.toApiStatus())
-                put("rate", track.score.toInt().coerceIn(0, 10))
-                put("ep_status", track.last_chapter_read.toInt())
-                put("private", track.private)
-            }
-                .toString()
-                .toRequestBody()
+            val body =
+                buildJsonObject {
+                    put("type", track.toApiStatus())
+                    put("rate", track.score.toInt().coerceIn(0, 10))
+                    put("ep_status", track.last_chapter_read.toInt())
+                    put("private", track.private)
+                }.toString()
+                    .toRequestBody()
             // Returns with 202 Accepted on success with no body
-            authClient.newCall(POST(url, body = body, headers = headersOf("Content-Type", APP_JSON)))
-                .awaitSuccess().close()
+            authClient
+                .newCall(POST(url, body = body, headers = headersOf("Content-Type", APP_JSON)))
+                .awaitSuccess()
+                .close()
             track
         }
-    }
 
-    suspend fun updateLibManga(track: Track): Track {
-        return withContext(Dispatchers.IO) {
+    suspend fun updateLibManga(track: Track): Track =
+        withContext(Dispatchers.IO) {
             val url = "$API_URL/v0/users/-/collections/${track.remote_id}"
-            val body = buildJsonObject {
-                put("type", track.toApiStatus())
-                put("rate", track.score.toInt().coerceIn(0, 10))
-                put("ep_status", track.last_chapter_read.toInt())
-                put("private", track.private)
-            }
-                .toString()
-                .toRequestBody()
+            val body =
+                buildJsonObject {
+                    put("type", track.toApiStatus())
+                    put("rate", track.score.toInt().coerceIn(0, 10))
+                    put("ep_status", track.last_chapter_read.toInt())
+                    put("private", track.private)
+                }.toString()
+                    .toRequestBody()
 
-            val request = Request.Builder()
-                .url(url)
-                .patch(body)
-                .headers(headersOf("Content-Type", APP_JSON))
-                .build()
+            val request =
+                Request
+                    .Builder()
+                    .url(url)
+                    .patch(body)
+                    .headers(headersOf("Content-Type", APP_JSON))
+                    .build()
             // Returns with 204 No Content
-            authClient.newCall(request)
-                .awaitSuccess().close()
+            authClient
+                .newCall(request)
+                .awaitSuccess()
+                .close()
 
             track
         }
-    }
 
     suspend fun search(search: String): List<TrackSearch> {
         // This API is marked as experimental in the documentation
@@ -88,19 +91,20 @@ class BangumiApi(
         // "实验性 API， 本 schema 和实际的 API 行为都可能随时发生改动"
         return withContext(Dispatchers.IO) {
             val url = "$API_URL/v0/search/subjects?limit=20"
-            val body = buildJsonObject {
-                put("keyword", search)
-                put("sort", "match")
-                putJsonObject("filter") {
-                    putJsonArray("type") {
-                        add(1) // "Book" (书籍) type
+            val body =
+                buildJsonObject {
+                    put("keyword", search)
+                    put("sort", "match")
+                    putJsonObject("filter") {
+                        putJsonArray("type") {
+                            add(1) // "Book" (书籍) type
+                        }
                     }
-                }
-            }
-                .toString()
-                .toRequestBody()
+                }.toString()
+                    .toRequestBody()
             with(json) {
-                authClient.newCall(POST(url, body = body, headers = headersOf("Content-Type", APP_JSON)))
+                authClient
+                    .newCall(POST(url, body = body, headers = headersOf("Content-Type", APP_JSON)))
                     .awaitSuccess()
                     .parseAs<BGMSearchResult>()
                     .data
@@ -110,26 +114,30 @@ class BangumiApi(
         }
     }
 
-    suspend fun getMangaDetails(id: Int): TrackSearch? {
-        return withContext(Dispatchers.IO) {
+    suspend fun getMangaDetails(id: Int): TrackSearch? =
+        withContext(Dispatchers.IO) {
             val url = "$API_URL/v0/subjects/$id"
 
             with(json) {
-                authClient.newCall(GET(url, headers = headersOf("Content-Type", APP_JSON)))
+                authClient
+                    .newCall(GET(url, headers = headersOf("Content-Type", APP_JSON)))
                     .awaitSuccess()
                     .parseAs<BGMSubject>()
                     .takeIf { it.platform == null || it.platform == "漫画" }
                     ?.toTrackSearch(trackerId)
             }
         }
-    }
 
-    suspend fun statusLibManga(track: Track, username: String): Track? {
-        return withContext(Dispatchers.IO) {
+    suspend fun statusLibManga(
+        track: Track,
+        username: String,
+    ): Track? =
+        withContext(Dispatchers.IO) {
             val url = "$API_URL/v0/users/$username/collections/${track.remote_id}"
             with(json) {
                 try {
-                    authClient.newCall(GET(url, cache = CacheControl.FORCE_NETWORK))
+                    authClient
+                        .newCall(GET(url, cache = CacheControl.FORCE_NETWORK))
                         .awaitSuccess()
                         .parseAs<BGMCollectionResponse>()
                         .let {
@@ -148,34 +156,35 @@ class BangumiApi(
                 }
             }
         }
-    }
 
-    suspend fun accessToken(code: String): BGMOAuth {
-        return withContext(Dispatchers.IO) {
-            val body = FormBody.Builder()
-                .add("grant_type", "authorization_code")
-                .add("client_id", CLIENT_ID)
-                .add("client_secret", CLIENT_SECRET)
-                .add("code", code)
-                .add("redirect_uri", REDIRECT_URL)
-                .build()
+    suspend fun accessToken(code: String): BGMOAuth =
+        withContext(Dispatchers.IO) {
+            val body =
+                FormBody
+                    .Builder()
+                    .add("grant_type", "authorization_code")
+                    .add("client_id", CLIENT_ID)
+                    .add("client_secret", CLIENT_SECRET)
+                    .add("code", code)
+                    .add("redirect_uri", REDIRECT_URL)
+                    .build()
             with(json) {
-                client.newCall(POST(OAUTH_URL, body = body))
+                client
+                    .newCall(POST(OAUTH_URL, body = body))
                     .awaitSuccess()
                     .parseAs<BGMOAuth>()
             }
         }
-    }
 
-    suspend fun getCurrentUser(): BGMUser {
-        return withContext(Dispatchers.IO) {
+    suspend fun getCurrentUser(): BGMUser =
+        withContext(Dispatchers.IO) {
             with(json) {
-                authClient.newCall(GET("$API_URL/v0/me"))
+                authClient
+                    .newCall(GET("$API_URL/v0/me"))
                     .awaitSuccess()
                     .parseAs<BGMUser>()
             }
         }
-    }
 
     companion object {
         private const val CLIENT_ID = "bgm291665acbd06a4c28"
@@ -190,21 +199,26 @@ class BangumiApi(
         private const val APP_JSON = "application/json"
 
         fun authUrl(): Uri =
-            LOGIN_URL.toUri().buildUpon()
+            LOGIN_URL
+                .toUri()
+                .buildUpon()
                 .appendQueryParameter("client_id", CLIENT_ID)
                 .appendQueryParameter("response_type", "code")
                 .appendQueryParameter("redirect_uri", REDIRECT_URL)
                 .build()
 
-        fun refreshTokenRequest(token: String) = POST(
-            OAUTH_URL,
-            body = FormBody.Builder()
-                .add("grant_type", "refresh_token")
-                .add("client_id", CLIENT_ID)
-                .add("client_secret", CLIENT_SECRET)
-                .add("refresh_token", token)
-                .add("redirect_uri", REDIRECT_URL)
-                .build(),
-        )
+        fun refreshTokenRequest(token: String) =
+            POST(
+                OAUTH_URL,
+                body =
+                    FormBody
+                        .Builder()
+                        .add("grant_type", "refresh_token")
+                        .add("client_id", CLIENT_ID)
+                        .add("client_secret", CLIENT_SECRET)
+                        .add("refresh_token", token)
+                        .add("redirect_uri", REDIRECT_URL)
+                        .build(),
+            )
     }
 }

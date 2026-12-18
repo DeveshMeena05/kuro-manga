@@ -31,26 +31,28 @@ fun DownloadManager.transitionDownloadState(
     val goingToChapter = transition.to?.chapter.takeUnless { manga.isLocal() }
     return TransitionDownloadState(
         currChapterDownloaded = transition.from.pageLoader?.isLocal == true,
-        goingToChapterDownloaded = manga.isLocal() ||
+        goingToChapterDownloaded =
+            manga.isLocal() ||
+                goingToChapter?.let {
+                    isChapterDownloaded(
+                        chapterName = it.name,
+                        chapterScanlator = it.scanlator,
+                        chapterUrl = it.url,
+                        mangaTitle = manga.title,
+                        sourceId = manga.source,
+                    )
+                } ?: false,
+        isGoingToChapterOnDisk =
             goingToChapter?.let {
-                isChapterDownloaded(
-                    chapterName = it.name,
-                    chapterScanlator = it.scanlator,
-                    chapterUrl = it.url,
-                    mangaTitle = manga.title,
-                    sourceId = manga.source,
-                )
-            } ?: false,
-        isGoingToChapterOnDisk = goingToChapter?.let {
-            {
-                isChapterDownloadedOnDisk(
-                    chapterName = it.name,
-                    chapterScanlator = it.scanlator,
-                    chapterUrl = it.url,
-                    mangaTitle = manga.title,
-                    source = source,
-                )
-            }
-        },
+                {
+                    isChapterDownloadedOnDisk(
+                        chapterName = it.name,
+                        chapterScanlator = it.scanlator,
+                        chapterUrl = it.url,
+                        mangaTitle = manga.title,
+                        source = source,
+                    )
+                }
+            },
     )
 }

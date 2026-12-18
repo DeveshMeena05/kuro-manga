@@ -40,8 +40,9 @@ import kotlin.math.min
  * Implementation of a [Viewer] to display pages with a [ViewPager].
  */
 @Suppress("LeakingThis")
-abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
-
+abstract class PagerViewer(
+    val activity: ReaderActivity,
+) : Viewer {
     val graph by lazy { activity.appGraph }
     val downloadManager by lazy { graph.downloadManager }
 
@@ -74,13 +75,15 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         get() = settingsViewModel.general.value
 
     val imageZoomType: ZoomStartPosition
-        get() = paged.page.zoomStart.position(
-            auto = when (this) {
-                is L2RPagerViewer -> ZoomStartPosition.LEFT
-                is R2LPagerViewer -> ZoomStartPosition.RIGHT
-                else -> ZoomStartPosition.CENTER
-            },
-        )
+        get() =
+            paged.page.zoomStart.position(
+                auto =
+                    when (this) {
+                        is L2RPagerViewer -> ZoomStartPosition.LEFT
+                        is R2LPagerViewer -> ZoomStartPosition.RIGHT
+                        else -> ZoomStartPosition.CENTER
+                    },
+            )
 
     private val pagerItems = PagerItems(isReversed = this is R2LPagerViewer)
 
@@ -89,22 +92,24 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      */
     private val adapter = PagerViewerAdapter(this, pagerItems)
 
-    private val tracker = PagerPageTracker(activity, pagerItems, ::setChaptersInternal) { page, forward ->
-        getPageHolder(page)?.onPageSelected(forward)
-    }
+    private val tracker =
+        PagerPageTracker(activity, pagerItems, ::setChaptersInternal) { page, forward ->
+            getPageHolder(page)?.onPageSelected(forward)
+        }
 
-    private val pagerListener = object : ViewPager.SimpleOnPageChangeListener() {
-        override fun onPageSelected(position: Int) {
-            if (!activity.isScrollingThroughPages) {
-                activity.hideMenu()
+    private val pagerListener =
+        object : ViewPager.SimpleOnPageChangeListener() {
+            override fun onPageSelected(position: Int) {
+                if (!activity.isScrollingThroughPages) {
+                    activity.hideMenu()
+                }
+                tracker.onPageChange(position)
             }
-            tracker.onPageChange(position)
-        }
 
-        override fun onPageScrollStateChanged(state: Int) {
-            tracker.isIdle = state == ViewPager.SCROLL_STATE_IDLE
+            override fun onPageScrollStateChanged(state: Int) {
+                tracker.isIdle = state == ViewPager.SCROLL_STATE_IDLE
+            }
         }
-    }
 
     init {
         pager.isVisible = false // Don't layout the pager yet
@@ -120,10 +125,11 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             pager.getLocationOnScreen(viewPosition)
             val viewPositionRelativeToWindow = IntArray(2)
             pager.getLocationInWindow(viewPositionRelativeToWindow)
-            val pos = Offset(
-                (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / pager.width,
-                (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / pager.height,
-            )
+            val pos =
+                Offset(
+                    (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / pager.width,
+                    (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / pager.height,
+                )
             activity.onViewerTap(pos)
         }
         pager.longTapListener = f@{
@@ -186,7 +192,10 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         )
     }
 
-    override fun zoomBy(factor: Float, focus: Offset) {
+    override fun zoomBy(
+        factor: Float,
+        focus: Offset,
+    ) {
         val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder) ?: return
         holder.zoomBy(
             factor = factor,
@@ -218,8 +227,9 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         // Remove listener so the change in item doesn't trigger it
         pager.removeOnPageChangeListener(pagerListener)
 
-        val forceTransition = general.alwaysShowChapterTransition ||
-            adapter.items.getOrNull(pager.currentItem) is ChapterTransition
+        val forceTransition =
+            general.alwaysShowChapterTransition ||
+                adapter.items.getOrNull(pager.currentItem) is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
 
         // Layout the pager once a chapter is being set
@@ -300,7 +310,10 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         pager.setCurrentItem(currentItem, false)
     }
 
-    fun onPageSplit(currentPage: ReaderPage, newPage: InsertPage) {
+    fun onPageSplit(
+        currentPage: ReaderPage,
+        newPage: InsertPage,
+    ) {
         activity.runOnUiThread {
             // Need to insert on UI thread else images will go blank
             adapter.onPageSplit(currentPage, newPage)
@@ -317,6 +330,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
  * gesture when a child re-allows intercepting mid-drag, which stops a zoomed page from handing the
  * drag to the pager at its edge.
  */
-private class DisallowInterceptBarrier(context: Context) : FrameLayout(context) {
+private class DisallowInterceptBarrier(
+    context: Context,
+) : FrameLayout(context) {
     override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
 }

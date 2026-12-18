@@ -27,7 +27,6 @@ class CoverCache(
     @AppCoroutineScope private val scope: CoroutineScope,
     private val context: Context,
 ) {
-
     companion object {
         private const val COVERS_DIR = "covers"
         private const val CUSTOM_COVERS_DIR = "covers/custom"
@@ -65,11 +64,10 @@ class CoverCache(
      * @param mangaThumbnailUrl thumbnail url for the manga.
      * @return cover image.
      */
-    fun getCoverFile(mangaThumbnailUrl: String?): File? {
-        return mangaThumbnailUrl?.let {
+    fun getCoverFile(mangaThumbnailUrl: String?): File? =
+        mangaThumbnailUrl?.let {
             File(cacheDir, DiskUtil.hashKeyForDisk(it))
         }
-    }
 
     /**
      * Returns the custom cover from cache.
@@ -77,9 +75,7 @@ class CoverCache(
      * @param mangaId the manga id.
      * @return cover image.
      */
-    fun getCustomCoverFile(mangaId: Long?): File {
-        return File(customCoverCacheDir, DiskUtil.hashKeyForDisk(mangaId.toString()))
-    }
+    fun getCustomCoverFile(mangaId: Long?): File = File(customCoverCacheDir, DiskUtil.hashKeyForDisk(mangaId.toString()))
 
     fun hasCustomCover(mangaId: Long?): Boolean {
         val file = getCustomCoverFile(mangaId)
@@ -95,7 +91,10 @@ class CoverCache(
      * @throws IOException if there's any error.
      */
     @Throws(IOException::class)
-    fun setCustomCoverToCache(manga: Manga, inputStream: InputStream) {
+    fun setCustomCoverToCache(
+        manga: Manga,
+        inputStream: InputStream,
+    ) {
         val file = getCustomCoverFile(manga.id)
         file.outputStream().use {
             inputStream.copyTo(it)
@@ -114,7 +113,10 @@ class CoverCache(
      * @return number of files that were deleted.
      */
     @IgnorableReturnValue
-    fun deleteFromCache(manga: Manga, deleteCustomCover: Boolean = false): Int {
+    fun deleteFromCache(
+        manga: Manga,
+        deleteCustomCover: Boolean = false,
+    ): Int {
         var deleted = 0
 
         getCoverFile(manga.thumbnailUrl)?.let {
@@ -145,8 +147,7 @@ class CoverCache(
         return deleted
     }
 
-    private fun getCacheDir(dir: String): File {
-        return context.getExternalFilesDir(dir)
+    private fun getCacheDir(dir: String): File =
+        context.getExternalFilesDir(dir)
             ?: File(context.filesDir, dir).also { it.mkdirs() }
-    }
 }

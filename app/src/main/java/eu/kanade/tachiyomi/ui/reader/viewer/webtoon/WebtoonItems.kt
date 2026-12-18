@@ -11,7 +11,6 @@ import eu.kanade.tachiyomi.ui.reader.viewer.viewerItems
  * Items of a webtoon viewer, where [ViewerChapters] updates are posted.
  */
 class WebtoonItems {
-
     /**
      * List of currently set items.
      */
@@ -25,7 +24,10 @@ class WebtoonItems {
      * Updates the items with the given [chapters]. It handles setting a few pages of the
      * next/previous chapter to allow seamless transitions.
      */
-    fun setChapters(chapters: ViewerChapters, forceTransition: Boolean) {
+    fun setChapters(
+        chapters: ViewerChapters,
+        forceTransition: Boolean,
+    ) {
         currentChapter = chapters.currChapter
         items = viewerItems(chapters, forceTransition)
     }

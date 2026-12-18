@@ -9,10 +9,7 @@ import tachiyomi.domain.source.service.SourceManager
 class SourcesBackupCreator(
     private val sourceManager: SourceManager,
 ) {
-
-    suspend operator fun invoke(sourceIds: Set<Long>): List<BackupSource> {
-        return sourceIds.map { sourceManager.getOrStub(it).toBackupSource() }
-    }
+    suspend operator fun invoke(sourceIds: Set<Long>): List<BackupSource> = sourceIds.map { sourceManager.getOrStub(it).toBackupSource() }
 }
 
 private fun Source.toBackupSource() =

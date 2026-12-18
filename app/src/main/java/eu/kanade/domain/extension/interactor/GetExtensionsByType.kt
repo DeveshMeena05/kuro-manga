@@ -13,7 +13,6 @@ class GetExtensionsByType(
     private val preferences: SourcePreferences,
     private val extensionManager: ExtensionManager,
 ) {
-
     fun subscribe(): Flow<Extensions> {
         val enabledContentWarnings = preferences.enabledContentWarnings.get()
 
@@ -31,26 +30,26 @@ class GetExtensionsByType(
             val updates = (loadedUpdates + notLoadedUpdates).sortedWith(byName)
 
             val installedSignatures = (_loaded + _notLoaded).groupBy({ it.pkgName }, { it.signatures })
-            val available = _available
-                .filter { extension ->
-                    installedSignatures[extension.pkgName].orEmpty().none { extension.store.signingKey in it } &&
-                        extension.contentWarning in enabledContentWarnings
-                }
-                .flatMap { ext ->
-                    ext.sources.filter { it.lang in enabledLanguages }
-                        .map {
-                            ext.copy(
-                                name = it.name,
-                                lang = it.lang,
-                                pkgName = "${ext.pkgName}-${it.id}",
-                                sources = listOf(it),
-                            )
-                        }
-                }
-                .sortedWith(
-                    compareBy<Extension.Available, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
-                        .thenBy { it.store.signingKey },
-                )
+            val available =
+                _available
+                    .filter { extension ->
+                        installedSignatures[extension.pkgName].orEmpty().none { extension.store.signingKey in it } &&
+                            extension.contentWarning in enabledContentWarnings
+                    }.flatMap { ext ->
+                        ext.sources
+                            .filter { it.lang in enabledLanguages }
+                            .map {
+                                ext.copy(
+                                    name = it.name,
+                                    lang = it.lang,
+                                    pkgName = "${ext.pkgName}-${it.id}",
+                                    sources = listOf(it),
+                                )
+                            }
+                    }.sortedWith(
+                        compareBy<Extension.Available, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
+                            .thenBy { it.store.signingKey },
+                    )
 
             Extensions(
                 updates = updates,

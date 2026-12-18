@@ -71,18 +71,20 @@ private fun DualPageSettings.splitInHalf(
     page: ReaderPage,
     isLeftToRight: Boolean,
 ): BufferedSource {
-    var side = when {
-        isLeftToRight && page is InsertPage -> ImageUtil.Side.RIGHT
-        !isLeftToRight && page is InsertPage -> ImageUtil.Side.LEFT
-        isLeftToRight && page !is InsertPage -> ImageUtil.Side.LEFT
-        else -> ImageUtil.Side.RIGHT
-    }
+    var side =
+        when {
+            isLeftToRight && page is InsertPage -> ImageUtil.Side.RIGHT
+            !isLeftToRight && page is InsertPage -> ImageUtil.Side.LEFT
+            isLeftToRight && page !is InsertPage -> ImageUtil.Side.LEFT
+            else -> ImageUtil.Side.RIGHT
+        }
 
     if (dualPageInvert) {
-        side = when (side) {
-            ImageUtil.Side.RIGHT -> ImageUtil.Side.LEFT
-            ImageUtil.Side.LEFT -> ImageUtil.Side.RIGHT
-        }
+        side =
+            when (side) {
+                ImageUtil.Side.RIGHT -> ImageUtil.Side.LEFT
+                ImageUtil.Side.LEFT -> ImageUtil.Side.RIGHT
+            }
     }
 
     return ImageUtil.splitInHalf(imageSource, side)

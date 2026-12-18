@@ -32,13 +32,14 @@ class LibrarySettingsViewModel(
     private val setSortModeForCategory: SetSortModeForCategory,
     trackerManager: TrackerManager,
 ) : ViewModel() {
-
-    val trackersFlow = trackerManager.loggedInTrackersFlow()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds),
-            initialValue = trackerManager.loggedInTrackers(),
-        )
+    val trackersFlow =
+        trackerManager
+            .loggedInTrackersFlow()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds),
+                initialValue = trackerManager.loggedInTrackers(),
+            )
 
     fun toggleFilter(preference: (LibraryPreferences) -> Preference<TriState>) {
         preference(libraryPreferences).getAndSet {
@@ -54,7 +55,11 @@ class LibrarySettingsViewModel(
         setDisplayMode.await(mode)
     }
 
-    fun setSort(category: Category?, mode: LibrarySort.Type, direction: LibrarySort.Direction) {
+    fun setSort(
+        category: Category?,
+        mode: LibrarySort.Type,
+        direction: LibrarySort.Direction,
+    ) {
         viewModelScope.launch {
             setSortModeForCategory.await(category, mode, direction)
         }

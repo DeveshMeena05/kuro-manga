@@ -19,15 +19,15 @@ import tachiyomi.i18n.MR
 class ReaderPreferences(
     preferenceStore: PreferenceStore,
 ) {
-
     // region General
 
     val pageTransitions: Preference<Boolean> = preferenceStore.getBoolean("pref_enable_transitions_key", true)
 
-    val loadAheadOnlyOverWifi: Preference<Boolean> = preferenceStore.getBoolean(
-        "pref_reader_load_ahead_only_over_wifi",
-        true,
-    )
+    val loadAheadOnlyOverWifi: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "pref_reader_load_ahead_only_over_wifi",
+            true,
+        )
 
     val flashOnPageChange: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_flash", false)
 
@@ -41,20 +41,23 @@ class ReaderPreferences(
 
     val showPageNumber: Preference<Boolean> = preferenceStore.getBoolean("pref_show_page_number_key", true)
 
-    val verticalNavigator: Preference<Set<ReadingMode>> = preferenceStore.getEnumSet(
-        "pref_vertical_navigator",
-        emptySet(),
-    )
+    val verticalNavigator: Preference<Set<ReadingMode>> =
+        preferenceStore.getEnumSet(
+            "pref_vertical_navigator",
+            emptySet(),
+        )
 
-    val verticalNavigatorOnLeft: Preference<Boolean> = preferenceStore.getBoolean(
-        "pref_vertical_navigator_on_left",
-        false,
-    )
+    val verticalNavigatorOnLeft: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "pref_vertical_navigator_on_left",
+            false,
+        )
 
-    val verticalNavigatorHeight: Preference<Int> = preferenceStore.getInt(
-        "pref_vertical_navigator_height",
-        65,
-    )
+    val verticalNavigatorHeight: Preference<Int> =
+        preferenceStore.getInt(
+            "pref_vertical_navigator_height",
+            65,
+        )
 
     val showReadingMode: Preference<Boolean> = preferenceStore.getBoolean("pref_show_reading_mode", true)
 
@@ -64,20 +67,23 @@ class ReaderPreferences(
 
     val keepScreenOn: Preference<Boolean> = preferenceStore.getBoolean("pref_keep_screen_on_key", false)
 
-    val defaultReadingMode: Preference<Int> = preferenceStore.getInt(
-        "pref_default_reading_mode_key",
-        ReadingMode.RIGHT_TO_LEFT.flagValue,
-    )
+    val defaultReadingMode: Preference<Int> =
+        preferenceStore.getInt(
+            "pref_default_reading_mode_key",
+            ReadingMode.RIGHT_TO_LEFT.flagValue,
+        )
 
-    val defaultOrientationType: Preference<Int> = preferenceStore.getInt(
-        "pref_default_orientation_type_key",
-        ReaderOrientation.FREE.flagValue,
-    )
+    val defaultOrientationType: Preference<Int> =
+        preferenceStore.getInt(
+            "pref_default_orientation_type_key",
+            ReaderOrientation.FREE.flagValue,
+        )
 
-    val webtoonDoubleTapZoomEnabled: Preference<Boolean> = preferenceStore.getBoolean(
-        "pref_enable_double_tap_zoom_webtoon",
-        true,
-    )
+    val webtoonDoubleTapZoomEnabled: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "pref_enable_double_tap_zoom_webtoon",
+            true,
+        )
 
     val imageScaleType: Preference<Int> = preferenceStore.getInt("pref_image_scale_type_key", 1)
 
@@ -85,10 +91,11 @@ class ReaderPreferences(
 
     val readerTheme: Preference<Int> = preferenceStore.getInt("pref_reader_theme_key", 1)
 
-    val alwaysShowChapterTransition: Preference<Boolean> = preferenceStore.getBoolean(
-        "always_show_chapter_transition",
-        true,
-    )
+    val alwaysShowChapterTransition: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "always_show_chapter_transition",
+            true,
+        )
 
     val cropBorders: Preference<Boolean> = preferenceStore.getBoolean("crop_borders", false)
 
@@ -100,10 +107,11 @@ class ReaderPreferences(
 
     val webtoonSidePadding: Preference<Int> = preferenceStore.getInt("webtoon_side_padding", WEBTOON_PADDING_MIN)
 
-    val readerHideThreshold: Preference<ReaderHideThreshold> = preferenceStore.getEnum(
-        "reader_hide_threshold",
-        ReaderHideThreshold.LOW,
-    )
+    val readerHideThreshold: Preference<ReaderHideThreshold> =
+        preferenceStore.getEnum(
+            "reader_hide_threshold",
+            ReaderHideThreshold.LOW,
+        )
 
     val folderPerManga: Preference<Boolean> = preferenceStore.getBoolean("create_folder_per_manga", false)
 
@@ -129,25 +137,29 @@ class ReaderPreferences(
 
     val dualPageRotateToFit: Preference<Boolean> = preferenceStore.getBoolean("pref_dual_page_rotate", false)
 
-    val dualPageRotateToFitInvert: Preference<Boolean> = preferenceStore.getBoolean(
-        "pref_dual_page_rotate_invert",
-        false,
-    )
+    val dualPageRotateToFitInvert: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "pref_dual_page_rotate_invert",
+            false,
+        )
 
-    val dualPageRotateToFitWebtoon: Preference<Boolean> = preferenceStore.getBoolean(
-        "pref_dual_page_rotate_webtoon",
-        false,
-    )
+    val dualPageRotateToFitWebtoon: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "pref_dual_page_rotate_webtoon",
+            false,
+        )
 
-    val dualPageRotateToFitInvertWebtoon: Preference<Boolean> = preferenceStore.getBoolean(
-        "pref_dual_page_rotate_invert_webtoon",
-        false,
-    )
+    val dualPageRotateToFitInvertWebtoon: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "pref_dual_page_rotate_invert_webtoon",
+            false,
+        )
 
-    val dualPageView: Preference<DualPageView> = preferenceStore.getEnum(
-        "pref_dual_page_view",
-        DualPageView.NEVER,
-    )
+    val dualPageView: Preference<DualPageView> =
+        preferenceStore.getEnum(
+            "pref_dual_page_view",
+            DualPageView.NEVER,
+        )
 
     // endregion
 
@@ -175,34 +187,39 @@ class ReaderPreferences(
 
     val readWithVolumeKeys: Preference<Boolean> = preferenceStore.getBoolean("reader_volume_keys", false)
 
-    val readWithVolumeKeysInverted: Preference<Boolean> = preferenceStore.getBoolean(
-        "reader_volume_keys_inverted",
-        false,
-    )
+    val readWithVolumeKeysInverted: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "reader_volume_keys_inverted",
+            false,
+        )
 
     val navigationModePager: Preference<Int> = preferenceStore.getInt("reader_navigation_mode_pager", 0)
 
     val navigationModeWebtoon: Preference<Int> = preferenceStore.getInt("reader_navigation_mode_webtoon", 0)
 
-    val pagerNavInverted: Preference<TappingInvertMode> = preferenceStore.getEnum(
-        "reader_tapping_inverted",
-        TappingInvertMode.NONE,
-    )
+    val pagerNavInverted: Preference<TappingInvertMode> =
+        preferenceStore.getEnum(
+            "reader_tapping_inverted",
+            TappingInvertMode.NONE,
+        )
 
-    val webtoonNavInverted: Preference<TappingInvertMode> = preferenceStore.getEnum(
-        "reader_tapping_inverted_webtoon",
-        TappingInvertMode.NONE,
-    )
+    val webtoonNavInverted: Preference<TappingInvertMode> =
+        preferenceStore.getEnum(
+            "reader_tapping_inverted_webtoon",
+            TappingInvertMode.NONE,
+        )
 
-    val showNavigationOverlayNewUser: Preference<Boolean> = preferenceStore.getBoolean(
-        "reader_navigation_overlay_new_user",
-        true,
-    )
+    val showNavigationOverlayNewUser: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "reader_navigation_overlay_new_user",
+            true,
+        )
 
-    val showNavigationOverlayOnStart: Preference<Boolean> = preferenceStore.getBoolean(
-        "reader_navigation_overlay_on_start",
-        false,
-    )
+    val showNavigationOverlayOnStart: Preference<Boolean> =
+        preferenceStore.getBoolean(
+            "reader_navigation_overlay_on_start",
+            false,
+        )
 
     val autoScroll: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_auto_scroll", false)
 
@@ -236,36 +253,40 @@ class ReaderPreferences(
         preferenceStore.getBoolean("webgpu_disable_double_tap_gestures", false)
 
     /** In run order. */
-    val imageFilters: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
-        "webgpu_image_filters",
-        emptyList(),
-        WebGpuShaders::serialize,
-        WebGpuShaders::deserialize,
-    )
+    val imageFilters: Preference<List<WebGpuShader>> =
+        preferenceStore.getObjectFromString(
+            "webgpu_image_filters",
+            emptyList(),
+            WebGpuShaders::serialize,
+            WebGpuShaders::deserialize,
+        )
 
     /** In run order. */
-    val tileFilters: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
-        "webgpu_tile_filters",
-        emptyList(),
-        WebGpuShaders::serialize,
-        WebGpuShaders::deserialize,
-    )
+    val tileFilters: Preference<List<WebGpuShader>> =
+        preferenceStore.getObjectFromString(
+            "webgpu_tile_filters",
+            emptyList(),
+            WebGpuShaders::serialize,
+            WebGpuShaders::deserialize,
+        )
 
     /** At most one; none for the default. */
-    val upscaler: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
-        "webgpu_upscaler",
-        emptyList(),
-        WebGpuShaders::serialize,
-        WebGpuShaders::deserialize,
-    )
+    val upscaler: Preference<List<WebGpuShader>> =
+        preferenceStore.getObjectFromString(
+            "webgpu_upscaler",
+            emptyList(),
+            WebGpuShaders::serialize,
+            WebGpuShaders::deserialize,
+        )
 
     /** At most one; none for the default. */
-    val downscaler: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
-        "webgpu_downscaler",
-        emptyList(),
-        WebGpuShaders::serialize,
-        WebGpuShaders::deserialize,
-    )
+    val downscaler: Preference<List<WebGpuShader>> =
+        preferenceStore.getObjectFromString(
+            "webgpu_downscaler",
+            emptyList(),
+            WebGpuShaders::serialize,
+            WebGpuShaders::deserialize,
+        )
 
     // endregion
 
@@ -295,7 +316,9 @@ class ReaderPreferences(
     /**
      * The [readerTheme] preference, stored as its [value].
      */
-    enum class ReaderTheme(val value: Int) {
+    enum class ReaderTheme(
+        val value: Int,
+    ) {
         WHITE(0),
         BLACK(1),
         GRAY(2),
@@ -310,7 +333,9 @@ class ReaderPreferences(
     /**
      * The [imageScaleType] preference, stored as its [value], which is also the scale type the image view takes.
      */
-    enum class ScaleType(val value: Int) {
+    enum class ScaleType(
+        val value: Int,
+    ) {
         FIT_SCREEN(1),
         STRETCH(2),
         FIT_WIDTH(3),
@@ -327,7 +352,9 @@ class ReaderPreferences(
     /**
      * The [zoomStart] preference, stored as its [value].
      */
-    enum class ZoomStartType(val value: Int) {
+    enum class ZoomStartType(
+        val value: Int,
+    ) {
         AUTOMATIC(1),
         LEFT(2),
         RIGHT(3),
@@ -342,7 +369,9 @@ class ReaderPreferences(
     /**
      * The [navigationModePager] and [navigationModeWebtoon] preferences, stored as their [value].
      */
-    enum class NavigationMode(val value: Int) {
+    enum class NavigationMode(
+        val value: Int,
+    ) {
         DEFAULT(0),
         L_SHAPED(1),
         KINDLISH(2),
@@ -356,14 +385,18 @@ class ReaderPreferences(
         }
     }
 
-    enum class ReaderHideThreshold(val threshold: Int) {
+    enum class ReaderHideThreshold(
+        val threshold: Int,
+    ) {
         HIGHEST(5),
         HIGH(13),
         LOW(31),
         LOWEST(47),
     }
 
-    enum class TransitionAnimation(val titleRes: StringResource) {
+    enum class TransitionAnimation(
+        val titleRes: StringResource,
+    ) {
         BASIC(MR.strings.transition_animation_basic),
         FLIP(MR.strings.transition_animation_flip),
         FLIP_LEFT(MR.strings.transition_animation_flip_left),
@@ -388,13 +421,17 @@ class ReaderPreferences(
         NONE(MR.strings.transition_animation_none),
     }
 
-    enum class CutoutMode(val titleRes: StringResource) {
+    enum class CutoutMode(
+        val titleRes: StringResource,
+    ) {
         IGNORE(MR.strings.cutout_mode_ignore),
         AVOID(MR.strings.cutout_mode_avoid),
         SHIFT(MR.strings.cutout_mode_shift),
     }
 
-    enum class DualPageView(val titleRes: StringResource) {
+    enum class DualPageView(
+        val titleRes: StringResource,
+    ) {
         NEVER(MR.strings.dual_page_view_never),
         ALWAYS(MR.strings.dual_page_view_always),
         WIDE(MR.strings.dual_page_view_wide),
@@ -408,55 +445,60 @@ class ReaderPreferences(
 
         val AUTO_SCROLL_INTERVALS = 1..30
 
-        val TapZones = listOf(
-            MR.strings.label_default,
-            MR.strings.l_nav,
-            MR.strings.kindlish_nav,
-            MR.strings.edge_nav,
-            MR.strings.right_and_left_nav,
-            MR.strings.disabled_nav,
-        )
-
-        val ImageScaleType = listOf(
-            MR.strings.scale_type_fit_screen,
-            MR.strings.scale_type_stretch,
-            MR.strings.scale_type_fit_width,
-            MR.strings.scale_type_fit_height,
-            MR.strings.scale_type_original_size,
-            MR.strings.scale_type_smart_fit,
-        )
-
-        val ImageScaleTypeWebGpuViewer = listOf(
-            MR.strings.scale_type_fit_screen,
-            MR.strings.scale_type_fit_width,
-            MR.strings.scale_type_fit_height,
-            MR.strings.scale_type_original_size,
-        )
-
-        val ZoomStart = listOf(
-            MR.strings.zoom_start_automatic,
-            MR.strings.zoom_start_left,
-            MR.strings.zoom_start_right,
-            MR.strings.zoom_start_center,
-        )
-
-        val ColorFilterMode = buildList {
-            addAll(
-                listOf(
-                    MR.strings.label_default to BlendMode.SrcOver,
-                    MR.strings.filter_mode_multiply to BlendMode.Modulate,
-                    MR.strings.filter_mode_screen to BlendMode.Screen,
-                ),
+        val TapZones =
+            listOf(
+                MR.strings.label_default,
+                MR.strings.l_nav,
+                MR.strings.kindlish_nav,
+                MR.strings.edge_nav,
+                MR.strings.right_and_left_nav,
+                MR.strings.disabled_nav,
             )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+
+        val ImageScaleType =
+            listOf(
+                MR.strings.scale_type_fit_screen,
+                MR.strings.scale_type_stretch,
+                MR.strings.scale_type_fit_width,
+                MR.strings.scale_type_fit_height,
+                MR.strings.scale_type_original_size,
+                MR.strings.scale_type_smart_fit,
+            )
+
+        val ImageScaleTypeWebGpuViewer =
+            listOf(
+                MR.strings.scale_type_fit_screen,
+                MR.strings.scale_type_fit_width,
+                MR.strings.scale_type_fit_height,
+                MR.strings.scale_type_original_size,
+            )
+
+        val ZoomStart =
+            listOf(
+                MR.strings.zoom_start_automatic,
+                MR.strings.zoom_start_left,
+                MR.strings.zoom_start_right,
+                MR.strings.zoom_start_center,
+            )
+
+        val ColorFilterMode =
+            buildList {
                 addAll(
                     listOf(
-                        MR.strings.filter_mode_overlay to BlendMode.Overlay,
-                        MR.strings.filter_mode_lighten to BlendMode.Lighten,
-                        MR.strings.filter_mode_darken to BlendMode.Darken,
+                        MR.strings.label_default to BlendMode.SrcOver,
+                        MR.strings.filter_mode_multiply to BlendMode.Modulate,
+                        MR.strings.filter_mode_screen to BlendMode.Screen,
                     ),
                 )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    addAll(
+                        listOf(
+                            MR.strings.filter_mode_overlay to BlendMode.Overlay,
+                            MR.strings.filter_mode_lighten to BlendMode.Lighten,
+                            MR.strings.filter_mode_darken to BlendMode.Darken,
+                        ),
+                    )
+                }
             }
-        }
     }
 }

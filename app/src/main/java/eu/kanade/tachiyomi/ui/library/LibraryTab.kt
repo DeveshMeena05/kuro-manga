@@ -187,6 +187,7 @@ fun LibraryTab() {
                     getItemCountForCategory = { state.getItemCountForCategory(it) },
                     getDisplayMode = { viewModel.getDisplayMode() },
                     getColumnsForOrientation = { viewModel.getColumnsForOrientation(it) },
+                    getMangaTitleFontSize = viewModel::getMangaTitleFontSize,
                     getItemsForCategory = { state.getItemsForCategory(it) },
                 )
             }

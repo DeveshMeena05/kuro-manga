@@ -23,7 +23,6 @@ class Suwayomi(
     private val sourceManager: Lazy<SourceManager>,
 ) : BaseTracker(9L, "Suwayomi", dependencies),
     EnhancedTracker {
-
     val api by lazy { SuwayomiApi(id, sourceManager.value) }
 
     override fun getLogo() = R.drawable.brand_suwayomi
@@ -39,12 +38,13 @@ class Suwayomi(
 
     override fun getStatusList(): List<Long> = listOf(UNREAD, READING, COMPLETED)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        UNREAD -> MR.strings.unread
-        READING -> MR.strings.reading
-        COMPLETED -> MR.strings.completed
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            UNREAD -> MR.strings.unread
+            READING -> MR.strings.reading
+            COMPLETED -> MR.strings.completed
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -56,7 +56,10 @@ class Suwayomi(
 
     override fun displayScore(track: DomainTrack): String = ""
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(
+        track: Track,
+        didReadChapter: Boolean,
+    ): Track {
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -70,9 +73,10 @@ class Suwayomi(
         return api.updateProgress(track, getPrefTrackerDelete()) ?: throw Exception("Could not update manga")
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
-        return track
-    }
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track = track
 
     override suspend fun search(query: String): List<TrackSearch> {
         TODO("Not yet implemented")
@@ -85,7 +89,10 @@ class Suwayomi(
         return track
     }
 
-    override suspend fun login(username: String, password: String) {
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) {
         saveCredentials("user", "pass")
     }
 
@@ -95,25 +102,32 @@ class Suwayomi(
 
     override fun getAcceptedSources(): List<String> = listOf("eu.kanade.tachiyomi.extension.all.tachidesk.Tachidesk")
 
-    override suspend fun match(manga: DomainManga): TrackSearch? {
-        return try {
+    override suspend fun match(manga: DomainManga): TrackSearch? =
+        try {
             api.getTrackSearch(manga.url.getMangaId())
         } catch (_: Exception) {
             null
         }
-    }
 
-    override fun isTrackFrom(track: DomainTrack, manga: DomainManga, source: Source?): Boolean {
-        return track.remoteUrl == manga.url && source?.let { accept(it) } == true
-    }
+    override fun isTrackFrom(
+        track: DomainTrack,
+        manga: DomainManga,
+        source: Source?,
+    ): Boolean =
+        track.remoteUrl == manga.url && source?.let {
+            accept(it)
+        } == true
 
-    override fun migrateTrack(track: DomainTrack, manga: DomainManga, newSource: Source): DomainTrack? {
-        return if (accept(newSource)) {
+    override fun migrateTrack(
+        track: DomainTrack,
+        manga: DomainManga,
+        newSource: Source,
+    ): DomainTrack? =
+        if (accept(newSource)) {
             track.copy(remoteUrl = manga.url)
         } else {
             null
         }
-    }
 
     private fun String.getMangaId(): Long = this.substringAfterLast('/').toLong()
 

@@ -18,7 +18,6 @@ class WebtoonTransitionHolder(
     val layout: LinearLayout,
     viewer: WebtoonViewer,
 ) : WebtoonBaseHolder(layout, viewer) {
-
     private val transitionView = ReaderTransitionView(context)
 
     init {
@@ -39,11 +38,12 @@ class WebtoonTransitionHolder(
     fun bind(transition: ChapterTransition) {
         transitionView.bind(
             transition = transition,
-            downloadState = viewer.downloadManager.transitionDownloadState(
-                transition,
-                viewer.activity.viewModel.manga,
-                viewer.activity.viewModel.source,
-            ),
+            downloadState =
+                viewer.downloadManager.transitionDownloadState(
+                    transition,
+                    viewer.activity.viewModel.manga,
+                    viewer.activity.viewModel.source,
+                ),
             onRetry = viewer.activity::requestPreloadChapter,
             statusPadding = PaddingValues(vertical = 16.dp),
         )

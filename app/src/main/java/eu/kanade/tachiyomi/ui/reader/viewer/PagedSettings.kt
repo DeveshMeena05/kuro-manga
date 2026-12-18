@@ -10,7 +10,6 @@ data class PagedSettings(
     val navigateToPan: Boolean,
     val navigation: NavigationSettings,
 ) {
-
     /**
      * What the pages are made with, so a change remakes them.
      */

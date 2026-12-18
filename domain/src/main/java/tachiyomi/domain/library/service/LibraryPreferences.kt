@@ -37,6 +37,9 @@ class LibraryPreferences(
 
     val landscapeColumns: Preference<Int> = preferenceStore.getInt("pref_library_columns_landscape_key", 4)
 
+    /** Font size used for manga titles in library grid and list layouts. */
+    val mangaTitleFontSize: Preference<Int> = preferenceStore.getInt("pref_library_manga_title_font_size", 12)
+
     val lastUpdatedTimestamp: Preference<Long> = preferenceStore.getLong(
         Preference.appStateKey("library_update_last_timestamp"),
         0L,

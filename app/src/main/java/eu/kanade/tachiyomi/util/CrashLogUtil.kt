@@ -28,25 +28,25 @@ class CrashLogUtil(
     private val preferences: BasePreferences,
     private val networkPreferences: NetworkPreferences,
 ) {
-
     @IgnorableReturnValue
-    suspend fun dumpLogs(exception: Throwable? = null) = withContext(Dispatchers.IO) {
-        try {
-            val file = context.createFileInCacheDir("mihon_crash_logs.txt")
+    suspend fun dumpLogs(exception: Throwable? = null) =
+        withContext(Dispatchers.IO) {
+            try {
+                val file = context.createFileInCacheDir("mihon_crash_logs.txt")
 
-            file.appendText(getDebugInfo() + "\n\n")
-            getExtensionsInfo()?.let { file.appendText("$it\n\n") }
-            exception?.let { file.appendText("$it\n\n") }
+                file.appendText(getDebugInfo() + "\n\n")
+                getExtensionsInfo()?.let { file.appendText("$it\n\n") }
+                exception?.let { file.appendText("$it\n\n") }
 
-            val logPriority = if (networkPreferences.verboseLogging.get()) "V" else "E"
-            Runtime.getRuntime().exec("logcat *:$logPriority -d -v year -v zone -f ${file.absolutePath}").waitFor()
+                val logPriority = if (networkPreferences.verboseLogging.get()) "V" else "E"
+                Runtime.getRuntime().exec("logcat *:$logPriority -d -v year -v zone -f ${file.absolutePath}").waitFor()
 
-            val uri = file.getUriCompat(context)
-            withContext(Dispatchers.Main) { context.startActivityOrToast(uri.toShareIntent(context, "text/plain")) }
-        } catch (_: Throwable) {
-            withContext(Dispatchers.Main) { context.toast("Failed to get logs") }
+                val uri = file.getUriCompat(context)
+                withContext(Dispatchers.Main) { context.startActivityOrToast(uri.toShareIntent(context, "text/plain")) }
+            } catch (_: Throwable) {
+                withContext(Dispatchers.Main) { context.toast("Failed to get logs") }
+            }
         }
-    }
 
     fun getDebugInfo(): String {
         val now = Clock.System.now()
@@ -63,42 +63,46 @@ class CrashLogUtil(
             Device model: ${Build.MODEL}
             WebView: ${WebViewUtil.getVersion(context)}
             Current time: ${now.toLocalDateTime(tz)}${tz.offsetAt(now)}
-        """.trimIndent()
+            """.trimIndent()
     }
 
     private suspend fun getExtensionsInfo(): String? {
         val availableExtensions = extensionManager.availableExtensionsFlow.value.associateBy { it.pkgName }
 
-        val outdatedInfoList = extensionManager.getLoadedExtensions()
-            .sortedBy { it.name }
-            .mapNotNull {
-                val availableExtension = availableExtensions[it.pkgName]
-                val hasUpdate = (availableExtension?.versionCode ?: 0) > it.versionCode
+        val outdatedInfoList =
+            extensionManager
+                .getLoadedExtensions()
+                .sortedBy { it.name }
+                .mapNotNull {
+                    val availableExtension = availableExtensions[it.pkgName]
+                    val hasUpdate = (availableExtension?.versionCode ?: 0) > it.versionCode
 
-                if (!hasUpdate && !it.isObsolete) return@mapNotNull null
+                    if (!hasUpdate && !it.isObsolete) return@mapNotNull null
 
-                """
+                    """
                     - ${it.name}
                       Installed: ${it.versionName} / Available: ${availableExtension?.versionName ?: "?"}
                       Orphaned: ${it.isObsolete}
-                """.trimIndent()
-            }
+                    """.trimIndent()
+                }
 
-        val notLoadedInfoList = extensionManager.getNotLoadedExtensions()
-            .sortedBy { it.name }
-            .map { extension ->
-                buildString {
-                    appendLine("- ${extension.name}")
-                    appendLine("  Installed: ${extension.versionName} (lib ${extension.libVersion ?: "?"})")
-                    append("  Not loaded: ${extension.reason.description}")
+        val notLoadedInfoList =
+            extensionManager
+                .getNotLoadedExtensions()
+                .sortedBy { it.name }
+                .map { extension ->
+                    buildString {
+                        appendLine("- ${extension.name}")
+                        appendLine("  Installed: ${extension.versionName} (lib ${extension.libVersion ?: "?"})")
+                        append("  Not loaded: ${extension.reason.description}")
 
-                    val reason = extension.reason
-                    if (reason is Extension.NotLoaded.Reason.Failed) {
-                        appendLine()
-                        append(reason.stackTrace.trimEnd().prependIndent("  "))
+                        val reason = extension.reason
+                        if (reason is Extension.NotLoaded.Reason.Failed) {
+                            appendLine()
+                            append(reason.stackTrace.trimEnd().prependIndent("  "))
+                        }
                     }
                 }
-            }
 
         val extensionInfoList = outdatedInfoList + notLoadedInfoList
 
@@ -112,11 +116,12 @@ class CrashLogUtil(
 }
 
 private val Extension.NotLoaded.Reason.description: String
-    get() = when (this) {
-        is Extension.NotLoaded.Reason.Untrusted -> "Untrusted"
-        Extension.NotLoaded.Reason.Filtered -> "Filtered by content warning"
-        Extension.NotLoaded.Reason.Unsigned -> "Unsigned"
-        Extension.NotLoaded.Reason.UnsupportedLibVersion -> "Unsupported lib version"
-        Extension.NotLoaded.Reason.Malformed -> "Malformed"
-        is Extension.NotLoaded.Reason.Failed -> "Failed ($message)"
-    }
+    get() =
+        when (this) {
+            is Extension.NotLoaded.Reason.Untrusted -> "Untrusted"
+            Extension.NotLoaded.Reason.Filtered -> "Filtered by content warning"
+            Extension.NotLoaded.Reason.Unsigned -> "Unsigned"
+            Extension.NotLoaded.Reason.UnsupportedLibVersion -> "Unsupported lib version"
+            Extension.NotLoaded.Reason.Malformed -> "Malformed"
+            is Extension.NotLoaded.Reason.Failed -> "Failed ($message)"
+        }

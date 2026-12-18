@@ -31,7 +31,6 @@ class DownloadNotifier(
     private val context: Context,
     private val preferences: SecurityPreferences,
 ) {
-
     private val progressNotificationBuilder by lazy {
         context.notificationBuilder(Notifications.CHANNEL_DOWNLOADER_PROGRESS) {
             setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
@@ -101,11 +100,12 @@ class DownloadNotifier(
                 )
             }
 
-            val downloadingProgressText = context.stringResource(
-                MR.strings.chapter_downloading_progress,
-                download.downloadedImages,
-                download.pages!!.size,
-            )
+            val downloadingProgressText =
+                context.stringResource(
+                    MR.strings.chapter_downloading_progress,
+                    download.downloadedImages,
+                    download.pages!!.size,
+                )
 
             if (preferences.hideNotificationContent.get()) {
                 setContentTitle(downloadingProgressText)
@@ -113,10 +113,11 @@ class DownloadNotifier(
             } else {
                 val title = download.manga.title.chop(15)
                 val quotedTitle = Pattern.quote(title)
-                val chapter = download.chapter.name.replaceFirst(
-                    "$quotedTitle[\\s]*[-]*[\\s]*".toRegex(RegexOption.IGNORE_CASE),
-                    "",
-                )
+                val chapter =
+                    download.chapter.name.replaceFirst(
+                        "$quotedTitle[\\s]*[-]*[\\s]*".toRegex(RegexOption.IGNORE_CASE),
+                        "",
+                    )
                 setContentTitle("$title - $chapter".chop(30))
                 setContentText(downloadingProgressText)
             }
@@ -182,7 +183,12 @@ class DownloadNotifier(
      * @param mangaId the id of the entry being warned about
      * Only works on Android 8+.
      */
-    fun onWarning(reason: String, timeout: Long? = null, contentIntent: PendingIntent? = null, mangaId: Long? = null) {
+    fun onWarning(
+        reason: String,
+        timeout: Long? = null,
+        contentIntent: PendingIntent? = null,
+        mangaId: Long? = null,
+    ) {
         context.notify(
             Notifications.ID_DOWNLOAD_CHAPTER_ERROR,
             Notifications.CHANNEL_DOWNLOADER_ERROR,
@@ -215,7 +221,12 @@ class DownloadNotifier(
      * @param chapter string containing chapter title.
      * @param mangaId the id of the entry that the error occurred on
      */
-    fun onError(error: String? = null, chapter: String? = null, mangaTitle: String? = null, mangaId: Long? = null) {
+    fun onError(
+        error: String? = null,
+        chapter: String? = null,
+        mangaTitle: String? = null,
+        mangaId: Long? = null,
+    ) {
         // Create notification
         context.notify(
             Notifications.ID_DOWNLOAD_CHAPTER_ERROR,

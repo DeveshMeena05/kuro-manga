@@ -18,14 +18,21 @@ class TrustExtension(
     private val repository: ExtensionStoreRepository,
     private val preferences: SourcePreferences,
 ) {
-
-    fun isTrusted(pkgInfo: PackageInfo, fingerprints: List<String>, stores: List<ExtensionStore>): Boolean {
+    fun isTrusted(
+        pkgInfo: PackageInfo,
+        fingerprints: List<String>,
+        stores: List<ExtensionStore>,
+    ): Boolean {
         val trustedFingerprints = stores.mapTo(HashSet()) { it.signingKey }
         val key = "${pkgInfo.packageName}:${PackageInfoCompat.getLongVersionCode(pkgInfo)}:${fingerprints.last()}"
         return trustedFingerprints.any { fingerprints.contains(it) } || key in preferences.trustedExtensions.get()
     }
 
-    fun trust(pkgName: String, versionCode: Long, signatureHash: String) {
+    fun trust(
+        pkgName: String,
+        versionCode: Long,
+        signatureHash: String,
+    ) {
         preferences.trustedExtensions.getAndSet { exts ->
             // Remove previously trusted versions
             val removed = exts.filterNot { it.startsWith("$pkgName:") }.toMutableSet()
@@ -43,17 +50,17 @@ class TrustExtension(
      * because an extension was trusted or had its trust revoked. Both sources replay their current
      * value, which is dropped.
      */
-    fun changes(): Flow<Unit> {
-        return merge(
+    fun changes(): Flow<Unit> =
+        merge(
             // Stores are rewritten whenever their index is refreshed, so only their keys matter here
-            repository.getAllAsFlow()
+            repository
+                .getAllAsFlow()
                 .map { stores -> stores.mapTo(HashSet()) { it.signingKey } }
                 .distinctUntilChanged()
                 .drop(1),
-            preferences.trustedExtensions.changes()
+            preferences.trustedExtensions
+                .changes()
                 .distinctUntilChanged()
                 .drop(1),
-        )
-            .map {}
-    }
+        ).map {}
 }

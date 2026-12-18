@@ -25,7 +25,6 @@ class Kitsu(
     private val json: Json,
 ) : BaseTracker(3L, "Kitsu", dependencies),
     DeletableTracker {
-
     private data class RatingSystem(
         val name: String,
         val scoreList: List<String>,
@@ -43,28 +42,32 @@ class Kitsu(
         const val RATING_REGULAR = "regular"
         const val RATING_ADVANCED = "advanced"
 
-        private val ratingSystems = mapOf(
-            // Smileys
-            RATING_SIMPLE to RatingSystem(
-                name = RATING_SIMPLE,
-                scoreList = listOf("-", "😡", "😐", "😊", "😀"),
-                twentyScale = (2..20 step 6).toList(), // 2, 8, 14, 20
-            ),
-            // DecimalFormatter is not thread safe, so new formatters for each map instead of extracted val attribute
-            // to not incite reuse
-            // Stars (0.5-5 step 0.5)
-            RATING_REGULAR to RatingSystem(
-                name = RATING_REGULAR,
-                scoreList = (0..10).map { it / 2.0 }.map(DecimalFormat("0.#")::format).map { "$it ★" },
-                twentyScale = (2..20 step 2).toList(), // 2, 4, ..., 18, 20
-            ),
-            // 10 point decimal (step 0.5, starting at 1) + 0 for our "not rated" placeholder
-            RATING_ADVANCED to RatingSystem(
-                name = RATING_ADVANCED,
-                scoreList = listOf("0") + (2..20).map { it / 2.0 }.map(DecimalFormat("0.#")::format),
-                twentyScale = (2..20).toList(), // 2, 3, ..., 19, 20
-            ),
-        )
+        private val ratingSystems =
+            mapOf(
+                // Smileys
+                RATING_SIMPLE to
+                    RatingSystem(
+                        name = RATING_SIMPLE,
+                        scoreList = listOf("-", "😡", "😐", "😊", "😀"),
+                        twentyScale = (2..20 step 6).toList(), // 2, 8, 14, 20
+                    ),
+                // DecimalFormatter is not thread safe, so new formatters for each map instead of extracted val attribute
+                // to not incite reuse
+                // Stars (0.5-5 step 0.5)
+                RATING_REGULAR to
+                    RatingSystem(
+                        name = RATING_REGULAR,
+                        scoreList = (0..10).map { it / 2.0 }.map(DecimalFormat("0.#")::format).map { "$it ★" },
+                        twentyScale = (2..20 step 2).toList(), // 2, 4, ..., 18, 20
+                    ),
+                // 10 point decimal (step 0.5, starting at 1) + 0 for our "not rated" placeholder
+                RATING_ADVANCED to
+                    RatingSystem(
+                        name = RATING_ADVANCED,
+                        scoreList = listOf("0") + (2..20).map { it / 2.0 }.map(DecimalFormat("0.#")::format),
+                        twentyScale = (2..20).toList(), // 2, 3, ..., 19, 20
+                    ),
+            )
 
         private const val SEARCH_ID_PREFIX = "id:"
     }
@@ -81,18 +84,17 @@ class Kitsu(
 
     override fun getLogo() = R.drawable.brand_kitsu
 
-    override fun getStatusList(): List<Long> {
-        return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
-    }
+    override fun getStatusList(): List<Long> = listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        READING -> MR.strings.reading
-        PLAN_TO_READ -> MR.strings.plan_to_read
-        COMPLETED -> MR.strings.completed
-        ON_HOLD -> MR.strings.on_hold
-        DROPPED -> MR.strings.dropped
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            READING -> MR.strings.reading
+            PLAN_TO_READ -> MR.strings.plan_to_read
+            COMPLETED -> MR.strings.completed
+            ON_HOLD -> MR.strings.on_hold
+            DROPPED -> MR.strings.dropped
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -125,11 +127,12 @@ class Kitsu(
         return ratingSystem.scoreList[ratingSystem.twentyScale.indexOfLast { it <= track.score } + 1]
     }
 
-    private suspend fun add(track: Track): Track {
-        return api.addLibManga(track)
-    }
+    private suspend fun add(track: Track): Track = api.addLibManga(track)
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(
+        track: Track,
+        didReadChapter: Boolean,
+    ): Track {
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -151,7 +154,10 @@ class Kitsu(
         api.removeLibManga(track)
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track {
         val remoteTrack = api.findLibManga(track)
         return if (remoteTrack != null) {
             track.copyPersonalFrom(remoteTrack, copyRemotePrivate = false)
@@ -187,7 +193,10 @@ class Kitsu(
         return track
     }
 
-    override suspend fun login(username: String, password: String) {
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) {
         val token = api.login(username, password)
         interceptor.newAuth(token)
         val currentUser = api.getCurrentUser()
@@ -225,11 +234,10 @@ class Kitsu(
         trackPreferences.trackToken(this).set(json.encodeToString(oauth))
     }
 
-    fun restoreToken(): KitsuOAuth? {
-        return try {
+    fun restoreToken(): KitsuOAuth? =
+        try {
             json.decodeFromString<KitsuOAuth>(trackPreferences.trackToken(this).get())
         } catch (_: Exception) {
             null
         }
-    }
 }

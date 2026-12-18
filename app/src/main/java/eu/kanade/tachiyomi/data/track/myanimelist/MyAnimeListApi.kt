@@ -36,50 +36,57 @@ class MyAnimeListApi(
     interceptor: MyAnimeListInterceptor,
     private val json: Json,
 ) {
-
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
 
-    suspend fun getAccessToken(authCode: String): MALOAuth {
-        return withContext(Dispatchers.IO) {
-            val formBody: RequestBody = FormBody.Builder()
-                .add("client_id", CLIENT_ID)
-                .add("code", authCode)
-                .add("code_verifier", codeVerifier)
-                .add("grant_type", "authorization_code")
-                .build()
+    suspend fun getAccessToken(authCode: String): MALOAuth =
+        withContext(Dispatchers.IO) {
+            val formBody: RequestBody =
+                FormBody
+                    .Builder()
+                    .add("client_id", CLIENT_ID)
+                    .add("code", authCode)
+                    .add("code_verifier", codeVerifier)
+                    .add("grant_type", "authorization_code")
+                    .build()
             with(json) {
-                client.newCall(POST("$BASE_OAUTH_URL/token", body = formBody))
+                client
+                    .newCall(POST("$BASE_OAUTH_URL/token", body = formBody))
                     .awaitSuccess()
                     .parseAs()
             }
         }
-    }
 
-    suspend fun getCurrentUser(): String {
-        return withContext(Dispatchers.IO) {
-            val request = Request.Builder()
-                .url("$BASE_API_URL/users/@me")
-                .get()
-                .build()
+    suspend fun getCurrentUser(): String =
+        withContext(Dispatchers.IO) {
+            val request =
+                Request
+                    .Builder()
+                    .url("$BASE_API_URL/users/@me")
+                    .get()
+                    .build()
             with(json) {
-                authClient.newCall(request)
+                authClient
+                    .newCall(request)
                     .awaitSuccess()
                     .parseAs<MALUser>()
                     .name
             }
         }
-    }
 
-    suspend fun search(query: String): List<TrackSearch> {
-        return withContext(Dispatchers.IO) {
-            val url = "$BASE_API_URL/manga".toUri().buildUpon()
-                // MAL API throws a 400 when the query is over 64 characters...
-                .appendQueryParameter("q", query.take(64))
-                .appendQueryParameter("nsfw", "true")
-                .appendQueryParameter("fields", SEARCH_FIELDS)
-                .build()
+    suspend fun search(query: String): List<TrackSearch> =
+        withContext(Dispatchers.IO) {
+            val url =
+                "$BASE_API_URL/manga"
+                    .toUri()
+                    .buildUpon()
+                    // MAL API throws a 400 when the query is over 64 characters...
+                    .appendQueryParameter("q", query.take(64))
+                    .appendQueryParameter("nsfw", "true")
+                    .appendQueryParameter("fields", SEARCH_FIELDS)
+                    .build()
             with(json) {
-                authClient.newCall(GET(url.toString()))
+                authClient
+                    .newCall(GET(url.toString()))
                     .awaitSuccess()
                     .parseAs<MALSearchResult>()
                     .data
@@ -87,30 +94,34 @@ class MyAnimeListApi(
                     .map { parseSearchItem(it.node) }
             }
         }
-    }
 
-    suspend fun getMangaDetails(id: Int): TrackSearch {
-        return withContext(Dispatchers.IO) {
-            val url = "$BASE_API_URL/manga".toUri().buildUpon()
-                .appendPath(id.toString())
-                .appendQueryParameter("fields", SEARCH_FIELDS)
-                .build()
+    suspend fun getMangaDetails(id: Int): TrackSearch =
+        withContext(Dispatchers.IO) {
+            val url =
+                "$BASE_API_URL/manga"
+                    .toUri()
+                    .buildUpon()
+                    .appendPath(id.toString())
+                    .appendQueryParameter("fields", SEARCH_FIELDS)
+                    .build()
             with(json) {
-                authClient.newCall(GET(url.toString()))
+                authClient
+                    .newCall(GET(url.toString()))
                     .awaitSuccess()
                     .parseAs<MALManga>()
                     .let { parseSearchItem(it) }
             }
         }
-    }
 
-    suspend fun updateItem(track: Track): Track {
-        return withContext(Dispatchers.IO) {
-            val formBodyBuilder = FormBody.Builder()
-                .add("status", track.toMyAnimeListStatus() ?: "reading")
-                .add("is_rereading", (track.status == MyAnimeList.REREADING).toString())
-                .add("score", track.score.toString())
-                .add("num_chapters_read", track.last_chapter_read.toInt().toString())
+    suspend fun updateItem(track: Track): Track =
+        withContext(Dispatchers.IO) {
+            val formBodyBuilder =
+                FormBody
+                    .Builder()
+                    .add("status", track.toMyAnimeListStatus() ?: "reading")
+                    .add("is_rereading", (track.status == MyAnimeList.REREADING).toString())
+                    .add("score", track.score.toString())
+                    .add("num_chapters_read", track.last_chapter_read.toInt().toString())
             convertToIsoDate(track.started_reading_date)?.let {
                 formBodyBuilder.add("start_date", it)
             }
@@ -118,14 +129,17 @@ class MyAnimeListApi(
                 formBodyBuilder.add("finish_date", it)
             }
 
-            val request = Request.Builder()
-                .url(mangaUrl(track.remote_id).toString())
-                .put(formBodyBuilder.build())
-                .build()
+            val request =
+                Request
+                    .Builder()
+                    .url(mangaUrl(track.remote_id).toString())
+                    .put(formBodyBuilder.build())
+                    .build()
             with(json) {
-                val response = authClient
-                    .newCall(request)
-                    .await()
+                val response =
+                    authClient
+                        .newCall(request)
+                        .await()
 
                 if (!response.isSuccessful) {
                     if (response.body.string().contains("invalid_content")) {
@@ -144,24 +158,28 @@ class MyAnimeListApi(
                     .let { parseMangaItem(it, track) }
             }
         }
-    }
 
     suspend fun deleteItem(track: DomainTrack) {
         withContext(Dispatchers.IO) {
             authClient
                 .newCall(DELETE(mangaUrl(track.remoteId).toString()))
-                .awaitSuccess().close()
+                .awaitSuccess()
+                .close()
         }
     }
 
-    suspend fun findListItem(track: Track): Track? {
-        return withContext(Dispatchers.IO) {
-            val uri = "$BASE_API_URL/manga".toUri().buildUpon()
-                .appendPath(track.remote_id.toString())
-                .appendQueryParameter("fields", "num_chapters,my_list_status{start_date,finish_date}")
-                .build()
+    suspend fun findListItem(track: Track): Track? =
+        withContext(Dispatchers.IO) {
+            val uri =
+                "$BASE_API_URL/manga"
+                    .toUri()
+                    .buildUpon()
+                    .appendPath(track.remote_id.toString())
+                    .appendQueryParameter("fields", "num_chapters,my_list_status{start_date,finish_date}")
+                    .build()
             with(json) {
-                authClient.newCall(GET(uri.toString()))
+                authClient
+                    .newCall(GET(uri.toString()))
                     .awaitSuccess()
                     .parseAs<MALListItem>()
                     .let { item ->
@@ -170,15 +188,18 @@ class MyAnimeListApi(
                     }
             }
         }
-    }
 
-    suspend fun findListItems(query: String, offset: Int = 0): List<TrackSearch> {
-        return withContext(Dispatchers.IO) {
+    suspend fun findListItems(
+        query: String,
+        offset: Int = 0,
+    ): List<TrackSearch> =
+        withContext(Dispatchers.IO) {
             val myListSearchResult = getListPage(offset)
 
-            val matches = myListSearchResult.data
-                .filter { it.node.title.contains(query, ignoreCase = true) }
-                .map { parseSearchItem(it.node) }
+            val matches =
+                myListSearchResult.data
+                    .filter { it.node.title.contains(query, ignoreCase = true) }
+                    .map { parseSearchItem(it.node) }
 
             // Check next page if there's more
             if (!myListSearchResult.paging.next.isNullOrBlank()) {
@@ -187,31 +208,38 @@ class MyAnimeListApi(
                 matches
             }
         }
-    }
 
-    private suspend fun getListPage(offset: Int): MALSearchResult {
-        return withContext(Dispatchers.IO) {
-            val urlBuilder = "$BASE_API_URL/users/@me/mangalist".toUri().buildUpon()
-                .appendQueryParameter("fields", SEARCH_FIELDS)
-                .appendQueryParameter("limit", LIST_PAGINATION_AMOUNT.toString())
+    private suspend fun getListPage(offset: Int): MALSearchResult =
+        withContext(Dispatchers.IO) {
+            val urlBuilder =
+                "$BASE_API_URL/users/@me/mangalist"
+                    .toUri()
+                    .buildUpon()
+                    .appendQueryParameter("fields", SEARCH_FIELDS)
+                    .appendQueryParameter("limit", LIST_PAGINATION_AMOUNT.toString())
             if (offset > 0) {
                 urlBuilder.appendQueryParameter("offset", offset.toString())
             }
 
-            val request = Request.Builder()
-                .url(urlBuilder.build().toString())
-                .get()
-                .build()
+            val request =
+                Request
+                    .Builder()
+                    .url(urlBuilder.build().toString())
+                    .get()
+                    .build()
             with(json) {
-                authClient.newCall(request)
+                authClient
+                    .newCall(request)
                     .awaitSuccess()
                     .parseAs()
             }
         }
-    }
 
-    private fun parseMangaItem(listStatus: MALListItemStatus, track: Track): Track {
-        return track.apply {
+    private fun parseMangaItem(
+        listStatus: MALListItemStatus,
+        track: Track,
+    ): Track =
+        track.apply {
             val isRereading = listStatus.isRereading
             status = if (isRereading) MyAnimeList.REREADING else getStatus(listStatus.status)
             last_chapter_read = listStatus.numChaptersRead
@@ -219,10 +247,9 @@ class MyAnimeListApi(
             listStatus.startDate?.let { started_reading_date = parseDate(it) }
             listStatus.finishDate?.let { finished_reading_date = parseDate(it) }
         }
-    }
 
-    private fun parseSearchItem(searchItem: MALManga): TrackSearch {
-        return TrackSearch.create(trackerId).apply {
+    private fun parseSearchItem(searchItem: MALManga): TrackSearch =
+        TrackSearch.create(trackerId).apply {
             remote_id = searchItem.id
             title = searchItem.title
             summary = searchItem.synopsis
@@ -233,23 +260,25 @@ class MyAnimeListApi(
             publishing_status = searchItem.status.replace("_", " ")
             publishing_type = searchItem.mediaType.replace("_", " ")
             start_date = searchItem.startDate ?: ""
-            artists = searchItem.authors
-                .filter { authorNode -> authorNode.role == "Art" }
-                .mapNotNull { authorNode -> authorNode.node.getFullName() }
-            authors = searchItem.authors
-                // count all with "Story" or "Story & Art" as authors, like is done for library entries
-                .filter { authorNode -> authorNode.role.contains("Story") }
-                .mapNotNull { authorNode -> authorNode.node.getFullName() }
+            artists =
+                searchItem.authors
+                    .filter { authorNode -> authorNode.role == "Art" }
+                    .mapNotNull { authorNode -> authorNode.node.getFullName() }
+            authors =
+                searchItem.authors
+                    // count all with "Story" or "Story & Art" as authors, like is done for library entries
+                    .filter { authorNode -> authorNode.role.contains("Story") }
+                    .mapNotNull { authorNode -> authorNode.node.getFullName() }
         }
-    }
 
     private fun parseDate(isoDate: String): Long {
-        val pattern = when (isoDate.length) {
-            10 -> "yyyy-MM-dd"
-            7 -> "yyyy-MM"
-            4 -> "yyyy"
-            else -> throw IllegalArgumentException("Unsupported date format: \"$isoDate\"")
-        }
+        val pattern =
+            when (isoDate.length) {
+                10 -> "yyyy-MM-dd"
+                7 -> "yyyy-MM"
+                4 -> "yyyy"
+                else -> throw IllegalArgumentException("Unsupported date format: \"$isoDate\"")
+            }
         return SimpleDateFormat(pattern, Locale.US).parse(isoDate)?.time ?: 0L
     }
 
@@ -278,30 +307,40 @@ class MyAnimeListApi(
 
         private var codeVerifier: String = ""
 
-        fun authUrl(): Uri = "$BASE_OAUTH_URL/authorize".toUri().buildUpon()
-            .appendQueryParameter("client_id", CLIENT_ID)
-            .appendQueryParameter("code_challenge", getPkceChallengeCode())
-            .appendQueryParameter("response_type", "code")
-            .build()
+        fun authUrl(): Uri =
+            "$BASE_OAUTH_URL/authorize"
+                .toUri()
+                .buildUpon()
+                .appendQueryParameter("client_id", CLIENT_ID)
+                .appendQueryParameter("code_challenge", getPkceChallengeCode())
+                .appendQueryParameter("response_type", "code")
+                .build()
 
-        fun mangaUrl(id: Long): Uri = "$BASE_API_URL/manga".toUri().buildUpon()
-            .appendPath(id.toString())
-            .appendPath("my_list_status")
-            .build()
+        fun mangaUrl(id: Long): Uri =
+            "$BASE_API_URL/manga"
+                .toUri()
+                .buildUpon()
+                .appendPath(id.toString())
+                .appendPath("my_list_status")
+                .build()
 
         fun refreshTokenRequest(oauth: MALOAuth): Request {
-            val formBody: RequestBody = FormBody.Builder()
-                .add("client_id", CLIENT_ID)
-                .add("refresh_token", oauth.refreshToken)
-                .add("grant_type", "refresh_token")
-                .build()
+            val formBody: RequestBody =
+                FormBody
+                    .Builder()
+                    .add("client_id", CLIENT_ID)
+                    .add("refresh_token", oauth.refreshToken)
+                    .add("grant_type", "refresh_token")
+                    .build()
 
             // Add the Authorization header manually as this particular
             // request is called by the interceptor itself so it doesn't reach
             // the part where the token is added automatically.
-            val headers = Headers.Builder()
-                .add("Authorization", "Bearer ${oauth.accessToken}")
-                .build()
+            val headers =
+                Headers
+                    .Builder()
+                    .add("Authorization", "Bearer ${oauth.accessToken}")
+                    .build()
 
             return POST("$BASE_OAUTH_URL/token", body = formBody, headers = headers)
         }

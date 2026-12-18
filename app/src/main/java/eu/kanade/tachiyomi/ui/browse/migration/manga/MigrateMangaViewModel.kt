@@ -40,7 +40,6 @@ class MigrateMangaViewModel(
     private val sourceManager: SourceManager,
     private val getFavorites: GetFavorites,
 ) : ViewModel() {
-
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
@@ -55,24 +54,25 @@ class MigrateMangaViewModel(
 
     private val selection = MutableStateFlow(emptySet<Long>())
 
-    private val favorites = getFavorites.subscribe(sourceId)
-        .catch {
-            logcat(LogPriority.ERROR, it)
-            _events.send(MigrationMangaEvent.FailedFetchingFavorites)
-            emit(listOf())
-        }
-        .map { manga ->
-            manga.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-        }
+    private val favorites =
+        getFavorites
+            .subscribe(sourceId)
+            .catch {
+                logcat(LogPriority.ERROR, it)
+                _events.send(MigrationMangaEvent.FailedFetchingFavorites)
+                emit(listOf())
+            }.map { manga ->
+                manga.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            }
 
-    val state: StateFlow<State> = combine(
-        favorites,
-        selection,
-    ) { titleList, selection ->
-        State(source = source.await(), selection = selection, titleList = titleList)
-    }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+    val state: StateFlow<State> =
+        combine(
+            favorites,
+            selection,
+        ) { titleList, selection ->
+            State(source = source.await(), selection = selection, titleList = titleList)
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
     fun toggleSelection(item: Manga) {
         selection.update { selection ->
@@ -92,7 +92,6 @@ class MigrateMangaViewModel(
         val selection: Set<Long> = emptySet(),
         private val titleList: List<Manga>? = null,
     ) {
-
         val titles: List<Manga>
             get() = titleList ?: listOf()
 

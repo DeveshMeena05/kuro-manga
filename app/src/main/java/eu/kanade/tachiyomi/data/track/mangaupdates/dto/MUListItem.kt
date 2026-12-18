@@ -14,10 +14,9 @@ data class MUListItem(
     val priority: Int? = null,
 ) {
     @IgnorableReturnValue
-    fun copyTo(track: Track): Track {
-        return track.apply {
+    fun copyTo(track: Track): Track =
+        track.apply {
             this.status = listId ?: READING_LIST
             this.last_chapter_read = this@MUListItem.status?.chapter?.toDouble() ?: 0.0
         }
-    }
 }

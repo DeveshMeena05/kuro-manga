@@ -20,5 +20,9 @@ data class BGMOAuth(
     val refreshToken: String?,
 ) {
     // Access token refresh before expired
-    fun isExpired() = Clock.System.now().plus(1.hours).epochSeconds > (createdAt + expiresIn)
+    fun isExpired() =
+        Clock.System
+            .now()
+            .plus(1.hours)
+            .epochSeconds > (createdAt + expiresIn)
 }

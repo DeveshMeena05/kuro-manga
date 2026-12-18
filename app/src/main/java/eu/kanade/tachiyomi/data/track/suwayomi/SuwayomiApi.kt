@@ -29,27 +29,26 @@ class SuwayomiApi(
         connection?.let { return it }
         val source = sourceManager.get(sourceId) as HttpSource
         val baseUrl = source.baseUrl.trimEnd('/')
-        val graphQlClient = ApolloClient.Builder()
-            .serverUrl("$baseUrl/api/graphql")
-            .okHttpClient(source.client)
-            .dispatcher(Dispatchers.IO)
-            // required to log the error body in dataOrElse, which also properly closes it
-            .httpExposeErrorBody(true)
-            .build()
+        val graphQlClient =
+            ApolloClient
+                .Builder()
+                .serverUrl("$baseUrl/api/graphql")
+                .okHttpClient(source.client)
+                .dispatcher(Dispatchers.IO)
+                // required to log the error body in dataOrElse, which also properly closes it
+                .httpExposeErrorBody(true)
+                .build()
         return Connection(source, baseUrl, graphQlClient).also { connection = it }
     }
 
-    suspend fun sourcePreferences(): SharedPreferences {
-        return (connection().source as ConfigurableSource).sourcePreferences()
-    }
+    suspend fun sourcePreferences(): SharedPreferences = (connection().source as ConfigurableSource).sourcePreferences()
 
     suspend fun getTrackSearch(mangaId: Long): TrackSearch? {
         val connection = connection()
         return connection.graphQlClient
             .query(
                 SuwayomiGetMangaQuery(mangaId = mangaId.toInt()),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Suwayomi: Failed to find manga in library",
                 default = { null },
@@ -58,35 +57,39 @@ class SuwayomiApi(
             }
     }
 
-    suspend fun updateProgress(track: Track, deleteDownloadsOnServer: Boolean = false): Track? {
+    suspend fun updateProgress(
+        track: Track,
+        deleteDownloadsOnServer: Boolean = false,
+    ): Track? {
         val graphQlClient = connection().graphQlClient
         val mangaId = track.remote_id
 
-        val chaptersToMark = graphQlClient
-            .query(
-                SuwayomiGetMangaUnreadChaptersQuery(
-                    mangaId = mangaId.toInt(),
-                    chapterNumber = track.last_chapter_read,
-                ),
-            )
-            .execute()
-            .dataOrElse(
-                errorLog = "Suwayomi: Failed to get chapters data",
-                default = { null },
-            ) {
-                it.chapters.nodes.map { chapter -> chapter.id }
-            }
-            ?: throw Exception("Could not get chapters data")
+        val chaptersToMark =
+            graphQlClient
+                .query(
+                    SuwayomiGetMangaUnreadChaptersQuery(
+                        mangaId = mangaId.toInt(),
+                        chapterNumber = track.last_chapter_read,
+                    ),
+                ).execute()
+                .dataOrElse(
+                    errorLog = "Suwayomi: Failed to get chapters data",
+                    default = { null },
+                ) {
+                    it.chapters.nodes.map { chapter -> chapter.id }
+                }
+                ?: throw Exception("Could not get chapters data")
 
         if (chaptersToMark.isEmpty()) {
             return getTrackSearch(mangaId)
         }
 
-        val markMutation = if (deleteDownloadsOnServer) {
-            SuwayomiMarkAndDeleteChaptersMutation(chapters = chaptersToMark)
-        } else {
-            SuwayomiMarkChaptersReadMutation(chapters = chaptersToMark)
-        }
+        val markMutation =
+            if (deleteDownloadsOnServer) {
+                SuwayomiMarkAndDeleteChaptersMutation(chapters = chaptersToMark)
+            } else {
+                SuwayomiMarkChaptersReadMutation(chapters = chaptersToMark)
+            }
 
         graphQlClient
             .mutation(markMutation)
@@ -99,8 +102,7 @@ class SuwayomiApi(
         graphQlClient
             .mutation(
                 SuwayomiUpdateMangaProgressMutation(mangaId = mangaId.toInt()),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Suwayomi: Failed to update progress",
                 default = {},

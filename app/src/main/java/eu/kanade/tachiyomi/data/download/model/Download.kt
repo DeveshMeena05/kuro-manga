@@ -44,16 +44,16 @@ data class Download(
         }
 
     @Transient
-    val progressFlow = _pagesFlow
-        .flatMapLatest { pages ->
-            if (pages == null) {
-                flowOf(0)
-            } else {
-                combine(pages.map(Page::progressFlow)) { it.average().toInt() }
-            }
-        }
-        .distinctUntilChanged()
-        .debounce(50.milliseconds)
+    val progressFlow =
+        _pagesFlow
+            .flatMapLatest { pages ->
+                if (pages == null) {
+                    flowOf(0)
+                } else {
+                    combine(pages.map(Page::progressFlow)) { it.average().toInt() }
+                }
+            }.distinctUntilChanged()
+            .debounce(50.milliseconds)
 
     val progress: Int
         get() {
@@ -61,7 +61,9 @@ data class Download(
             return pages.map(Page::progress).average().toInt()
         }
 
-    enum class State(val value: Int) {
+    enum class State(
+        val value: Int,
+    ) {
         NOT_DOWNLOADED(0),
         QUEUE(1),
         DOWNLOADING(2),

@@ -25,20 +25,22 @@ class GlobalSearchViewModel(
     getManga: GetManga,
     preferences: SourcePreferences,
 ) : SearchViewModel(
-    initialState = State(searchQuery = initialQuery),
-    sourcePreferences = sourcePreferences,
-    sourceManager = sourceManager,
-    extensionManager = extensionManager,
-    networkToLocalManga = networkToLocalManga,
-    getManga = getManga,
-    preferences = preferences,
-) {
-
+        initialState = State(searchQuery = initialQuery),
+        sourcePreferences = sourcePreferences,
+        sourceManager = sourceManager,
+        extensionManager = extensionManager,
+        networkToLocalManga = networkToLocalManga,
+        getManga = getManga,
+        preferences = preferences,
+    ) {
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(initialQuery: String, initialExtensionFilter: String?): GlobalSearchViewModel
+        fun create(
+            initialQuery: String,
+            initialExtensionFilter: String?,
+        ): GlobalSearchViewModel
     }
 
     init {
@@ -52,8 +54,8 @@ class GlobalSearchViewModel(
         }
     }
 
-    override suspend fun getEnabledSources(): List<Source> {
-        return super.getEnabledSources()
+    override suspend fun getEnabledSources(): List<Source> =
+        super
+            .getEnabledSources()
             .filter { state.value.sourceFilter != SourceFilter.PinnedOnly || "${it.id}" in pinnedSources }
-    }
 }

@@ -4,7 +4,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 
 internal abstract class BaseColorScheme {
-
     abstract val darkScheme: ColorScheme
     abstract val lightScheme: ColorScheme
 
@@ -23,12 +22,13 @@ internal abstract class BaseColorScheme {
 
         if (!isAmoled) return darkScheme
 
-        val amoledScheme = darkScheme.copy(
-            background = Color.Black,
-            onBackground = Color.White,
-            surface = Color.Black,
-            onSurface = Color.White,
-        )
+        val amoledScheme =
+            darkScheme.copy(
+                background = Color.Black,
+                onBackground = Color.White,
+                surface = Color.Black,
+                onSurface = Color.White,
+            )
 
         if (!overrideDarkSurfaceContainers) return amoledScheme
 

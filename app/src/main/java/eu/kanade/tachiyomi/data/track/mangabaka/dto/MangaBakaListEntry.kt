@@ -22,14 +22,15 @@ data class MangaBakaListEntry(
     val progressChapter: Double?,
     val rating: Long?,
 ) {
-    fun getStatus(): Long = when (state) {
-        "considering" -> MangaBaka.CONSIDERING
-        "completed" -> MangaBaka.COMPLETED
-        "dropped" -> MangaBaka.DROPPED
-        "paused" -> MangaBaka.PAUSED
-        "plan_to_read" -> MangaBaka.PLAN_TO_READ
-        "reading" -> MangaBaka.READING
-        "rereading" -> MangaBaka.REREADING
-        else -> throw NotImplementedError("Unknown status: $state")
-    }
+    fun getStatus(): Long =
+        when (state) {
+            "considering" -> MangaBaka.CONSIDERING
+            "completed" -> MangaBaka.COMPLETED
+            "dropped" -> MangaBaka.DROPPED
+            "paused" -> MangaBaka.PAUSED
+            "plan_to_read" -> MangaBaka.PLAN_TO_READ
+            "reading" -> MangaBaka.READING
+            "rereading" -> MangaBaka.REREADING
+            else -> throw NotImplementedError("Unknown status: $state")
+        }
 }

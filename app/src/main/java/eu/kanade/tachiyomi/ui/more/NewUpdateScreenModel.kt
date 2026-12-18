@@ -42,7 +42,6 @@ class NewUpdateScreenModel(
     private val network: NetworkHelper,
     private val preferences: BasePreferences,
 ) : ViewModel() {
-
     val state: StateFlow<NewUpdateScreenModel.State>
         field = MutableStateFlow<NewUpdateScreenModel.State>(State(changelogInfo = changelogInfo))
 
@@ -50,7 +49,10 @@ class NewUpdateScreenModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(changelogInfo: String, downloadLink: String): NewUpdateScreenModel
+        fun create(
+            changelogInfo: String,
+            downloadLink: String,
+        ): NewUpdateScreenModel
     }
 
     private val apkFile: File
@@ -61,39 +63,45 @@ class NewUpdateScreenModel(
     fun startDownload() {
         if (downloadJob?.isActive == true) return
 
-        downloadJob = viewModelScope.launch {
-            state.update { it.copy(downloadProgress = 0, stage = Stage.Downloading) }
-            try {
-                withContext(Dispatchers.IO) { downloadApk() }
-                state.update { it.copy(downloadProgress = 100, stage = Stage.Downloaded) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e)
-                apkFile.delete()
-                state.update { it.copy(stage = Stage.Failed) }
+        downloadJob =
+            viewModelScope.launch {
+                state.update { it.copy(downloadProgress = 0, stage = Stage.Downloading) }
+                try {
+                    withContext(Dispatchers.IO) { downloadApk() }
+                    state.update { it.copy(downloadProgress = 100, stage = Stage.Downloaded) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e)
+                    apkFile.delete()
+                    state.update { it.copy(stage = Stage.Failed) }
+                }
             }
-        }
     }
 
     private suspend fun downloadApk() {
-        val progressListener = object : ProgressListener {
-            // Progress of the download
-            var savedProgress = 0
+        val progressListener =
+            object : ProgressListener {
+                // Progress of the download
+                var savedProgress = 0
 
-            // Keep track of the last update sent to avoid updating the state too often.
-            var lastTick = 0L
+                // Keep track of the last update sent to avoid updating the state too often.
+                var lastTick = 0L
 
-            override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
-                val progress = (100 * (bytesRead.toFloat() / contentLength)).toInt()
-                val currentTime = System.currentTimeMillis()
-                if (progress > savedProgress && currentTime - 200 > lastTick) {
-                    savedProgress = progress
-                    lastTick = currentTime
-                    state.update { it.copy(downloadProgress = progress) }
+                override fun update(
+                    bytesRead: Long,
+                    contentLength: Long,
+                    done: Boolean,
+                ) {
+                    val progress = (100 * (bytesRead.toFloat() / contentLength)).toInt()
+                    val currentTime = System.currentTimeMillis()
+                    if (progress > savedProgress && currentTime - 200 > lastTick) {
+                        savedProgress = progress
+                        lastTick = currentTime
+                        state.update { it.copy(downloadProgress = progress) }
+                    }
                 }
             }
-        }
 
         val response = network.client.newCachelessCallWithProgress(GET(downloadLink), progressListener).awaitSuccess()
         response.body.source().saveTo(apkFile)
@@ -105,10 +113,11 @@ class NewUpdateScreenModel(
     }
 
     fun installUpdate() {
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(apkFile.getUriCompat(context), ExtensionInstaller.APK_MIME)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
-        }
+        val intent =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkFile.getUriCompat(context), ExtensionInstaller.APK_MIME)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            }
         context.startActivityOrToast(intent)
     }
 

@@ -21,9 +21,10 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.GetTracks
 import java.util.concurrent.TimeUnit
 
-class DelayedTrackingUpdateWorker(private val context: Context, workerParams: WorkerParameters) :
-    CoroutineWorker(context, workerParams) {
-
+class DelayedTrackingUpdateWorker(
+    private val context: Context,
+    workerParams: WorkerParameters,
+) : CoroutineWorker(context, workerParams) {
     private val graph: AppGraph = context.metroGraph()
 
     @Inject lateinit var getTracks: GetTracks
@@ -40,15 +41,15 @@ class DelayedTrackingUpdateWorker(private val context: Context, workerParams: Wo
         }
 
         withContext(Dispatchers.IO) {
-            delayedTrackingStore.getItems()
+            delayedTrackingStore
+                .getItems()
                 .mapNotNull {
                     val track = getTracks.awaitOne(it.trackId)
                     if (track == null) {
                         delayedTrackingStore.remove(it.trackId)
                     }
                     track?.copy(lastChapterRead = it.lastChapterRead.toDouble())
-                }
-                .forEach { track ->
+                }.forEach { track ->
                     logcat(LogPriority.DEBUG) {
                         "Updating delayed track item: ${track.mangaId}, last chapter read: ${track.lastChapterRead}"
                     }
@@ -63,15 +64,17 @@ class DelayedTrackingUpdateWorker(private val context: Context, workerParams: Wo
         private const val TAG = "DelayedTrackingUpdate"
 
         fun setupTask(context: Context) {
-            val constraints = Constraints(
-                requiredNetworkType = NetworkType.CONNECTED,
-            )
+            val constraints =
+                Constraints(
+                    requiredNetworkType = NetworkType.CONNECTED,
+                )
 
-            val request = OneTimeWorkRequestBuilder<DelayedTrackingUpdateWorker>()
-                .setConstraints(constraints)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
-                .addTag(TAG)
-                .build()
+            val request =
+                OneTimeWorkRequestBuilder<DelayedTrackingUpdateWorker>()
+                    .setConstraints(constraints)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
+                    .addTag(TAG)
+                    .build()
 
             context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
         }

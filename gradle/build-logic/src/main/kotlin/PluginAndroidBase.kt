@@ -15,33 +15,42 @@ import org.gradle.kotlin.dsl.dependencies
 
 @Suppress("UNUSED")
 class PluginAndroidBase : Plugin<Project> {
-    override fun apply(target: Project): Unit = with(target) {
-        configureKotlin()
-        configureTest()
+    override fun apply(target: Project): Unit =
+        with(target) {
+            configureKotlin()
+            configureTest()
 
-        android {
-            defaultConfig {
-                minSdk = mihonx.versions.android.sdk.min.get().toInt()
-                if (this is ApplicationDefaultConfig) {
-                    targetSdk = mihonx.versions.android.sdk.target.get().toInt()
+            android {
+                defaultConfig {
+                    minSdk =
+                        mihonx.versions.android.sdk.min
+                            .get()
+                            .toInt()
+                    if (this is ApplicationDefaultConfig) {
+                        targetSdk =
+                            mihonx.versions.android.sdk.target
+                                .get()
+                                .toInt()
+                    }
+
+                    ndkVersion =
+                        mihonx.versions.android.ndk
+                            .get()
                 }
 
-                ndkVersion = mihonx.versions.android.ndk.get()
+                compileSdk {
+                    version = release(mihonx.versions.android.sdk.compile)
+                }
+
+                compileOptions {
+                    isCoreLibraryDesugaringEnabled = true
+                }
             }
 
-            compileSdk {
-                version = release(mihonx.versions.android.sdk.compile)
-            }
-
-            compileOptions {
-                isCoreLibraryDesugaringEnabled = true
+            dependencies {
+                coreLibraryDesugaring(libs.android.desugar)
             }
         }
-
-        dependencies {
-            coreLibraryDesugaring(libs.android.desugar)
-        }
-    }
 }
 
 private fun CommonExtension.defaultConfig(block: DefaultConfig.() -> Unit) {

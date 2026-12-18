@@ -45,7 +45,6 @@ class ExtensionInstaller(
     basePreferences: BasePreferences,
     networkHelper: NetworkHelper,
 ) {
-
     private val activeJobs = ConcurrentHashMap<String, Job>()
     private val activeSteps = ConcurrentHashMap<Long, MutableStateFlow<InstallStep>>()
     private val extensionInstaller = basePreferences.extensionInstaller
@@ -69,46 +68,50 @@ class ExtensionInstaller(
         val step = MutableStateFlow<InstallStep>(InstallStep.Pending)
         activeSteps[downloadId] = step
 
-        val job = scope.launch {
-            val tmpFile = File(context.cacheDir, "extension_${extension.pkgName}.apk")
-            try {
-                step.value = InstallStep.Downloading
-                val request = Request.Builder().url(extension.apkUrl).build()
-                httpClient.newCall(request).await().use { response ->
-                    if (!response.isSuccessful) {
-                        throw Exception("Failed to download extension")
-                    }
-                    // Interruptible so cancelInstall stops the body read too
-                    runInterruptible {
-                        response.body.byteStream().use { input ->
-                            tmpFile.outputStream().use { output ->
-                                input.copyTo(output)
+        val job =
+            scope.launch {
+                val tmpFile = File(context.cacheDir, "extension_${extension.pkgName}.apk")
+                try {
+                    step.value = InstallStep.Downloading
+                    val request = Request.Builder().url(extension.apkUrl).build()
+                    httpClient.newCall(request).await().use { response ->
+                        if (!response.isSuccessful) {
+                            throw Exception("Failed to download extension")
+                        }
+                        // Interruptible so cancelInstall stops the body read too
+                        runInterruptible {
+                            response.body.byteStream().use { input ->
+                                tmpFile.outputStream().use { output ->
+                                    input.copyTo(output)
+                                }
                             }
                         }
                     }
-                }
 
-                // The store's index names the apk, but nothing ties what's served there to the store's key
-                val packageInfo = ExtensionLoader.getArchivePackageInfo(context, tmpFile)
-                    ?.takeIf { extension.store.signingKey in ExtensionLoader.getSignatures(it).orEmpty() }
-                if (packageInfo == null) {
-                    tmpFile.delete()
-                    throw Exception("Extension isn't signed with the key of ${extension.store.name}")
-                }
+                    // The store's index names the apk, but nothing ties what's served there to the store's key
+                    val packageInfo =
+                        ExtensionLoader
+                            .getArchivePackageInfo(context, tmpFile)
+                            ?.takeIf { extension.store.signingKey in ExtensionLoader.getSignatures(it).orEmpty() }
+                    if (packageInfo == null) {
+                        tmpFile.delete()
+                        throw Exception("Extension isn't signed with the key of ${extension.store.name}")
+                    }
 
-                ensureActive()
-                step.value = InstallStep.Installing
-                installApk(downloadId, tmpFile, packageInfo, isUpdateForPrivatelyInstalled)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                logcat(LogPriority.INFO, e)
-                step.value = InstallStep.Error
+                    ensureActive()
+                    step.value = InstallStep.Installing
+                    installApk(downloadId, tmpFile, packageInfo, isUpdateForPrivatelyInstalled)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    logcat(LogPriority.INFO, e)
+                    step.value = InstallStep.Error
+                }
             }
-        }
 
         activeJobs[extension.pkgName] = job
 
-        return step.asStateFlow()
+        return step
+            .asStateFlow()
             .onCompletion {
                 activeJobs.remove(extension.pkgName)
                 activeSteps.remove(downloadId)
@@ -136,10 +139,11 @@ class ExtensionInstaller(
 
         when (val installer = extensionInstaller.get()) {
             BasePreferences.ExtensionInstaller.LEGACY -> {
-                val intent = Intent(context, ExtensionInstallActivity::class.java)
-                    .setDataAndType(tempFile.getUriCompat(context), APK_MIME)
-                    .putExtra(EXTRA_DOWNLOAD_ID, downloadId)
-                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                val intent =
+                    Intent(context, ExtensionInstallActivity::class.java)
+                        .setDataAndType(tempFile.getUriCompat(context), APK_MIME)
+                        .putExtra(EXTRA_DOWNLOAD_ID, downloadId)
+                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
                 context.startActivity(intent)
             }
@@ -149,18 +153,23 @@ class ExtensionInstaller(
             }
 
             else -> {
-                val intent = ExtensionInstallService.getIntent(
-                    context,
-                    downloadId,
-                    tempFile.getUriCompat(context),
-                    installer,
-                )
+                val intent =
+                    ExtensionInstallService.getIntent(
+                        context,
+                        downloadId,
+                        tempFile.getUriCompat(context),
+                        installer,
+                    )
                 ContextCompat.startForegroundService(context, intent)
             }
         }
     }
 
-    private fun installApkPrivately(downloadId: Long, tempFile: File, packageInfo: PackageInfo) {
+    private fun installApkPrivately(
+        downloadId: Long,
+        tempFile: File,
+        packageInfo: PackageInfo,
+    ) {
         try {
             ExtensionLoader.installPrivateExtensionFile(context, tempFile, packageInfo)
             updateInstallStep(downloadId, InstallStep.Installed)
@@ -188,8 +197,9 @@ class ExtensionInstaller(
     fun uninstallApk(pkgName: String) {
         if (context.isPackageInstalled(pkgName)) {
             @Suppress("DEPRECATION")
-            val intent = Intent(Intent.ACTION_UNINSTALL_PACKAGE, "package:$pkgName".toUri())
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val intent =
+                Intent(Intent.ACTION_UNINSTALL_PACKAGE, "package:$pkgName".toUri())
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivityOrToast(intent)
         } else {
             ExtensionLoader.uninstallPrivateExtension(context, pkgName)
@@ -203,7 +213,10 @@ class ExtensionInstaller(
      * @param downloadId The id of the download.
      * @param step New install step.
      */
-    fun updateInstallStep(downloadId: Long, step: InstallStep) {
+    fun updateInstallStep(
+        downloadId: Long,
+        step: InstallStep,
+    ) {
         activeSteps[downloadId]?.let { it.value = step }
     }
 

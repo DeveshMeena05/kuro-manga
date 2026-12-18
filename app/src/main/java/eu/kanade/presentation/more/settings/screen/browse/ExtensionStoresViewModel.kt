@@ -36,17 +36,16 @@ class ExtensionStoresViewModel(
     private val updateExtensionStores: UpdateExtensionStores,
     private val extensionManager: ExtensionManager,
 ) : ViewModel() {
-
     private val dialog = MutableStateFlow<ExtensionStoreDialog?>(null)
 
-    val state: StateFlow<ExtensionStoreScreenState> = combine(
-        getExtensionStores.subscribe(),
-        dialog,
-    ) { stores, dialog ->
-        ExtensionStoreScreenState.Success(stores = stores, dialog = dialog)
-    }
-        .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ExtensionStoreScreenState.Loading)
+    val state: StateFlow<ExtensionStoreScreenState> =
+        combine(
+            getExtensionStores.subscribe(),
+            dialog,
+        ) { stores, dialog ->
+            ExtensionStoreScreenState.Success(stores = stores, dialog = dialog)
+        }.flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ExtensionStoreScreenState.Loading)
 
     /**
      * Creates and adds a new repo to the database.
@@ -66,19 +65,26 @@ class ExtensionStoresViewModel(
                 .onSuccess {
                     extensionManager.findAvailableExtensions()
                     dismissDialog()
-                }
-                .onFailure { throwable ->
+                }.onFailure { throwable ->
                     dialog.update {
                         when (it) {
-                            is ExtensionStoreDialog.Create -> it.copy(
-                                processing = false,
-                                errorMessage = throwable.message ?: "unknown error",
-                            )
-                            is ExtensionStoreDialog.Confirm -> it.copy(
-                                processing = false,
-                                errorMessage = throwable.message ?: "unknown error",
-                            )
-                            else -> it
+                            is ExtensionStoreDialog.Create -> {
+                                it.copy(
+                                    processing = false,
+                                    errorMessage = throwable.message ?: "unknown error",
+                                )
+                            }
+
+                            is ExtensionStoreDialog.Confirm -> {
+                                it.copy(
+                                    processing = false,
+                                    errorMessage = throwable.message ?: "unknown error",
+                                )
+                            }
+
+                            else -> {
+                                it
+                            }
                         }
                     }
                 }
@@ -121,8 +127,15 @@ class ExtensionStoresViewModel(
 }
 
 sealed class ExtensionStoreDialog {
-    data class Create(val processing: Boolean = false, val errorMessage: String? = null) : ExtensionStoreDialog()
-    data class Delete(val store: ExtensionStore) : ExtensionStoreDialog()
+    data class Create(
+        val processing: Boolean = false,
+        val errorMessage: String? = null,
+    ) : ExtensionStoreDialog()
+
+    data class Delete(
+        val store: ExtensionStore,
+    ) : ExtensionStoreDialog()
+
     data class Confirm(
         val url: String,
         val alreadyExists: Boolean = false,
@@ -132,7 +145,6 @@ sealed class ExtensionStoreDialog {
 }
 
 sealed class ExtensionStoreScreenState {
-
     @Immutable
     data object Loading : ExtensionStoreScreenState()
 
@@ -141,7 +153,6 @@ sealed class ExtensionStoreScreenState {
         val stores: List<ExtensionStore>,
         val dialog: ExtensionStoreDialog? = null,
     ) : ExtensionStoreScreenState() {
-
         val isEmpty: Boolean
             get() = stores.isEmpty()
     }

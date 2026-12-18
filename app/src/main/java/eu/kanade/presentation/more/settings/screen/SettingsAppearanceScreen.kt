@@ -35,7 +35,6 @@ import kotlin.time.Clock
 
 @Serializable
 data object SettingsAppearanceScreen : SearchableSettings {
-
     @ReadOnlyComposable
     @Composable
     override fun getTitleRes() = MR.strings.pref_category_appearance
@@ -53,9 +52,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
     }
 
     @Composable
-    private fun getThemeGroup(
-        uiPreferences: UiPreferences,
-    ): Preference.PreferenceGroup {
+    private fun getThemeGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
         val context = LocalContext.current
 
         val themeModePref = uiPreferences.themeMode
@@ -69,155 +66,168 @@ data object SettingsAppearanceScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_theme),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.CustomPreference(
-                    title = stringResource(MR.strings.pref_app_theme),
-                ) {
-                    Column {
-                        AppThemeModePreferenceWidget(
-                            value = themeMode,
-                            onItemClick = {
-                                themeModePref.set(it)
-                                setAppCompatDelegateThemeMode(it)
-                            },
-                        )
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.CustomPreference(
+                        title = stringResource(MR.strings.pref_app_theme),
+                    ) {
+                        Column {
+                            AppThemeModePreferenceWidget(
+                                value = themeMode,
+                                onItemClick = {
+                                    themeModePref.set(it)
+                                    setAppCompatDelegateThemeMode(it)
+                                },
+                            )
 
-                        AppThemePreferenceWidget(
-                            value = appTheme,
-                            amoled = amoled,
-                            onItemClick = { appThemePref.set(it) },
-                        )
-                    }
-                },
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = amoledPref,
-                    title = stringResource(MR.strings.pref_dark_theme_pure_black),
-                    visible = themeMode != ThemeMode.LIGHT,
-                    onValueChanged = {
-                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
-                        true
+                            AppThemePreferenceWidget(
+                                value = appTheme,
+                                amoled = amoled,
+                                onItemClick = { appThemePref.set(it) },
+                            )
+                        }
                     },
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = amoledPref,
+                        title = stringResource(MR.strings.pref_dark_theme_pure_black),
+                        visible = themeMode != ThemeMode.LIGHT,
+                        onValueChanged = {
+                            (context as? Activity)?.let { ActivityCompat.recreate(it) }
+                            true
+                        },
+                    ),
                 ),
-            ),
         )
     }
 
     @Composable
-    private fun getCustomizeGroup(
-        uiPreferences: UiPreferences,
-    ): Preference.PreferenceGroup {
+    private fun getCustomizeGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
         val accentPref = uiPreferences.themeAccentColor
         val accent by accentPref.collectAsState()
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_customize),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.CustomPreference(
-                    title = stringResource(MR.strings.pref_accent_color),
-                ) {
-                    AccentColorPreferenceWidget(
-                        value = accent,
-                        onValueChange = { accentPref.set(it) },
-                    )
-                },
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.themeCornerStyle,
-                    entries = CornerStyle.entries.associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_corner_style),
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.CustomPreference(
+                        title = stringResource(MR.strings.pref_accent_color),
+                    ) {
+                        AccentColorPreferenceWidget(
+                            value = accent,
+                            onValueChange = { accentPref.set(it) },
+                        )
+                    },
+                    Preference.PreferenceItem.ListPreference(
+                        preference = uiPreferences.themeCornerStyle,
+                        entries = CornerStyle.entries.associateWith { stringResource(it.titleRes) },
+                        title = stringResource(MR.strings.pref_corner_style),
+                    ),
+                    Preference.PreferenceItem.SliderPreference(
+                        preference = uiPreferences.themeGlassStrength,
+                        title = stringResource(MR.strings.pref_glass_strength),
+                        valueText = { "$it%" },
+                        valueRange = 50..150 step 10,
+                    ),
                 ),
-                Preference.PreferenceItem.SliderPreference(
-                    preference = uiPreferences.themeGlassStrength,
-                    title = stringResource(MR.strings.pref_glass_strength),
-                    valueText = { "$it%" },
-                    valueRange = 50..150 step 10,
-                ),
-            ),
         )
     }
 
     @Composable
-    private fun getDisplayGroup(
-        uiPreferences: UiPreferences,
-    ): Preference.PreferenceGroup {
+    private fun getDisplayGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
         val context = LocalContext.current
         val navigator = LocalNavigator.current
         val locale = LocalLocale.current
         val is24HourSystem = rememberIs24HourSystem()
 
-        val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime() }
+        val now =
+            remember {
+                Clock.System
+                    .now()
+                    .toLocalDateTime(TimeZone.currentSystemDefault())
+                    .toJavaLocalDateTime()
+            }
 
         val dateFormat by uiPreferences.dateFormat.collectAsState()
-        val formattedDateNow = remember(dateFormat) {
-            UiPreferences.dateFormat(dateFormat, locale.platformLocale).format(now)
-        }
+        val formattedDateNow =
+            remember(dateFormat) {
+                UiPreferences.dateFormat(dateFormat, locale.platformLocale).format(now)
+            }
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_display),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.performanceMode,
-                    title = stringResource(MR.strings.pref_performance_mode),
-                    subtitle = stringResource(MR.strings.pref_performance_mode_summary),
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_app_language),
-                    onClick = { navigator.push(AppLanguageRoute) },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.tabletUiMode,
-                    entries = TabletUiMode.entries
-                        .associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_tablet_ui_mode),
-                    onValueChanged = {
-                        context.toast(MR.strings.requires_app_restart)
-                        true
-                    },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.dateFormat,
-                    entries = DateFormats
-                        .associateWith {
-                            val formattedDate = UiPreferences.dateFormat(it, locale.platformLocale).format(now)
-                            "${it.ifEmpty { stringResource(MR.strings.label_default) }} ($formattedDate)"
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = uiPreferences.performanceMode,
+                        title = stringResource(MR.strings.pref_performance_mode),
+                        subtitle = stringResource(MR.strings.pref_performance_mode_summary),
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_app_language),
+                        onClick = { navigator.push(AppLanguageRoute) },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = uiPreferences.tabletUiMode,
+                        entries =
+                            TabletUiMode.entries
+                                .associateWith { stringResource(it.titleRes) },
+                        title = stringResource(MR.strings.pref_tablet_ui_mode),
+                        onValueChanged = {
+                            context.toast(MR.strings.requires_app_restart)
+                            true
                         },
-                    title = stringResource(MR.strings.pref_date_format),
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.timeFormat,
-                    entries = TimeFormat.entries
-                        .associateWith {
-                            val formattedTime = UiPreferences.timeFormat(
-                                it,
-                                locale.platformLocale,
-                                is24HourSystem,
-                            ).format(now)
-                            "${stringResource(it.titleRes)} ($formattedTime)"
-                        },
-                    title = stringResource(MR.strings.pref_time_format),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.relativeTime,
-                    title = stringResource(MR.strings.pref_relative_format),
-                    subtitle = stringResource(
-                        MR.strings.pref_relative_format_summary,
-                        stringResource(MR.strings.relative_time_today),
-                        formattedDateNow,
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = uiPreferences.dateFormat,
+                        entries =
+                            DateFormats
+                                .associateWith {
+                                    val formattedDate = UiPreferences.dateFormat(it, locale.platformLocale).format(now)
+                                    "${it.ifEmpty { stringResource(MR.strings.label_default) }} ($formattedDate)"
+                                },
+                        title = stringResource(MR.strings.pref_date_format),
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = uiPreferences.timeFormat,
+                        entries =
+                            TimeFormat.entries
+                                .associateWith {
+                                    val formattedTime =
+                                        UiPreferences
+                                            .timeFormat(
+                                                it,
+                                                locale.platformLocale,
+                                                is24HourSystem,
+                                            ).format(now)
+                                    "${stringResource(it.titleRes)} ($formattedTime)"
+                                },
+                        title = stringResource(MR.strings.pref_time_format),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = uiPreferences.relativeTime,
+                        title = stringResource(MR.strings.pref_relative_format),
+                        subtitle =
+                            stringResource(
+                                MR.strings.pref_relative_format_summary,
+                                stringResource(MR.strings.relative_time_today),
+                                formattedDateNow,
+                            ),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = uiPreferences.imagesInDescription,
+                        title = stringResource(MR.strings.pref_display_images_description),
                     ),
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.imagesInDescription,
-                    title = stringResource(MR.strings.pref_display_images_description),
-                ),
-            ),
         )
     }
 }
 
-private val DateFormats = listOf(
-    "", // Default
-    "MM/dd/yy",
-    "dd/MM/yy",
-    "yyyy-MM-dd",
-    "dd MMM yyyy",
-    "MMM dd, yyyy",
-)
+private val DateFormats =
+    listOf(
+        "", // Default
+        "MM/dd/yy",
+        "dd/MM/yy",
+        "yyyy-MM-dd",
+        "dd MMM yyyy",
+        "MMM dd, yyyy",
+    )

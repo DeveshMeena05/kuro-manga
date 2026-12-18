@@ -12,7 +12,6 @@ import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.domain.library.service.LibraryPreferences
 
 class DownloadProviderTest {
-
     private fun provider(disallowNonAscii: Boolean): DownloadProvider {
         val preferences = LibraryPreferences(InMemoryPreferenceStore())
         preferences.disallowNonAsciiFilenames.set(disallowNonAscii)
@@ -20,17 +19,26 @@ class DownloadProviderTest {
         return DownloadProvider(mockk(relaxed = true), mockk(relaxed = true), preferences)
     }
 
-    private fun dirNameBefore0210(name: String, scanlator: String?, url: String, disallowNonAscii: Boolean): String {
+    private fun dirNameBefore0210(
+        name: String,
+        scanlator: String?,
+        url: String,
+        disallowNonAscii: Boolean,
+    ): String {
         val dirName = if (scanlator.isNullOrBlank()) name else "${scanlator}_$name"
         return DiskUtil.buildValidFilename(dirName, DiskUtil.MAX_FILE_NAME_BYTES - 11, disallowNonAscii) +
             "_" + md5(url).take(6)
     }
 
-    private fun dirName0210(name: String, scanlator: String?, url: String, disallowNonAscii: Boolean): String {
-        return DiskUtil.buildValidFilename(scanlator!!) + "_" +
+    private fun dirName0210(
+        name: String,
+        scanlator: String?,
+        url: String,
+        disallowNonAscii: Boolean,
+    ): String =
+        DiskUtil.buildValidFilename(scanlator!!) + "_" +
             DiskUtil.buildValidFilename(name, DiskUtil.MAX_FILE_NAME_BYTES - 11, disallowNonAscii) +
             "_" + md5(url).take(6)
-    }
 
     @ParameterizedTest
     @MethodSource("chapters")
@@ -48,7 +56,11 @@ class DownloadProviderTest {
 
     @ParameterizedTest
     @MethodSource("chapters")
-    fun `finds chapters downloaded by 0_21_0 and 0_21_1`(name: String, scanlator: String?, disallowNonAscii: Boolean) {
+    fun `finds chapters downloaded by 0_21_0 and 0_21_1`(
+        name: String,
+        scanlator: String?,
+        disallowNonAscii: Boolean,
+    ) {
         if (scanlator.isNullOrBlank()) return
 
         provider(disallowNonAscii).getValidChapterDirNames(name, scanlator, URL) shouldContain
@@ -73,15 +85,16 @@ class DownloadProviderTest {
         fun blankScanlators() = listOf("", "  ")
 
         @JvmStatic
-        fun chapters() = listOf(
-            Arguments.of("Chapter 1", "Group", false),
-            Arguments.of(" Chapter 1", "Group", false),
-            Arguments.of(".Chapter 1", "Group", false),
-            Arguments.of("Chapter 1", "Group ", false),
-            Arguments.of("Chapter 1", "A/B ", false),
-            Arguments.of("Chapter ".repeat(40), "Group", false),
-            Arguments.of("Chapter 1", "翻訳グループ", true),
-            Arguments.of(" Chapter 1", null, false),
-        )
+        fun chapters() =
+            listOf(
+                Arguments.of("Chapter 1", "Group", false),
+                Arguments.of(" Chapter 1", "Group", false),
+                Arguments.of(".Chapter 1", "Group", false),
+                Arguments.of("Chapter 1", "Group ", false),
+                Arguments.of("Chapter 1", "A/B ", false),
+                Arguments.of("Chapter ".repeat(40), "Group", false),
+                Arguments.of("Chapter 1", "翻訳グループ", true),
+                Arguments.of(" Chapter 1", null, false),
+            )
     }
 }

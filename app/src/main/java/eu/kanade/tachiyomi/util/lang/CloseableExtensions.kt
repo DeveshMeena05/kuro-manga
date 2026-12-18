@@ -18,12 +18,17 @@ inline fun <T : Closeable?> Array<T>.use(block: () -> Unit) {
         throw e
     } finally {
         when (blockException) {
-            null -> forEach { it?.close() }
-            else -> forEach {
-                try {
-                    it?.close()
-                } catch (closeException: Throwable) {
-                    blockException.addSuppressed(closeException)
+            null -> {
+                forEach { it?.close() }
+            }
+
+            else -> {
+                forEach {
+                    try {
+                        it?.close()
+                    } catch (closeException: Throwable) {
+                        blockException.addSuppressed(closeException)
+                    }
                 }
             }
         }

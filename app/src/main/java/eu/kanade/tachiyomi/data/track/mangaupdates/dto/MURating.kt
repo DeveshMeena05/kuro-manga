@@ -7,9 +7,8 @@ import kotlinx.serialization.Serializable
 data class MURating(
     val rating: Double? = null,
 ) {
-    fun copyTo(track: Track): Track {
-        return track.apply {
+    fun copyTo(track: Track): Track =
+        track.apply {
             this.score = rating ?: 0.0
         }
-    }
 }

@@ -18,7 +18,6 @@ class SetReadStatus(
     private val mangaRepository: MangaRepository,
     private val chapterRepository: ChapterRepository,
 ) {
-
     private val mapper = { chapter: Chapter, read: Boolean ->
         ChapterUpdate(chapter.id) {
             this.read = read
@@ -26,13 +25,17 @@ class SetReadStatus(
         }
     }
 
-    suspend fun await(read: Boolean, vararg chapters: Chapter): Result {
-        val chaptersToUpdate = chapters.filter {
-            when (read) {
-                true -> !it.read
-                false -> it.read || it.lastPageRead > 0
+    suspend fun await(
+        read: Boolean,
+        vararg chapters: Chapter,
+    ): Result {
+        val chaptersToUpdate =
+            chapters.filter {
+                when (read) {
+                    true -> !it.read
+                    false -> it.read || it.lastPageRead > 0
+                }
             }
-        }
         if (chaptersToUpdate.isEmpty()) {
             return Result.NoChapters
         }
@@ -63,20 +66,30 @@ class SetReadStatus(
         return Result.Success
     }
 
-    suspend fun await(mangaId: Long, read: Boolean): Result =
+    suspend fun await(
+        mangaId: Long,
+        read: Boolean,
+    ): Result =
         await(
             read = read,
-            chapters = chapterRepository
-                .getChapterByMangaId(mangaId)
-                .toTypedArray(),
+            chapters =
+                chapterRepository
+                    .getChapterByMangaId(mangaId)
+                    .toTypedArray(),
         )
 
-    suspend fun await(manga: Manga, read: Boolean) =
-        await(manga.id, read)
+    suspend fun await(
+        manga: Manga,
+        read: Boolean,
+    ) = await(manga.id, read)
 
     sealed interface Result {
         data object Success : Result
+
         data object NoChapters : Result
-        data class InternalError(val error: Throwable) : Result
+
+        data class InternalError(
+            val error: Throwable,
+        ) : Result
     }
 }

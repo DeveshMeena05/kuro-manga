@@ -12,7 +12,6 @@ import org.gradle.api.tasks.TaskAction
 import java.io.ByteArrayOutputStream
 
 abstract class GenerateVectorDrawablesTask : DefaultTask() {
-
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val svgFiles: ConfigurableFileCollection
@@ -22,10 +21,11 @@ abstract class GenerateVectorDrawablesTask : DefaultTask() {
 
     @TaskAction
     fun action() {
-        val drawableDir = outputDir.get().dir("drawable").asFile.apply {
-            deleteRecursively()
-            mkdirs()
-        }
+        val drawableDir =
+            outputDir.get().dir("drawable").asFile.apply {
+                deleteRecursively()
+                mkdirs()
+            }
         svgFiles.forEach { svg ->
             val output = ByteArrayOutputStream()
             val error = Svg2Vector.parseSvgToXml(svg.toPath(), output)

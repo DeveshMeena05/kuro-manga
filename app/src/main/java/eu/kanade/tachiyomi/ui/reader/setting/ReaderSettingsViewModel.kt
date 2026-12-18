@@ -41,21 +41,22 @@ class ReaderSettingsViewModel(
     val preferences: ReaderPreferences,
     private val basePreferences: BasePreferences,
 ) : ViewModel() {
-
-    val mangaFlow = readerViewModel.state
-        .map { it.manga }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Lazily, null)
+    val mangaFlow =
+        readerViewModel.state
+            .map { it.manga }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /**
      * The reading mode the viewer is made for, with the default resolved.
      */
-    val readingMode = combine(mangaFlow, preferences.defaultReadingMode.changes()) { manga, default ->
-        ReadingMode.fromPreference(manga?.readingMode?.toInt())
-            .takeIf { it != ReadingMode.DEFAULT }
-            ?: ReadingMode.fromPreference(default)
-    }
-        .stateIn(
+    val readingMode =
+        combine(mangaFlow, preferences.defaultReadingMode.changes()) { manga, default ->
+            ReadingMode
+                .fromPreference(manga?.readingMode?.toInt())
+                .takeIf { it != ReadingMode.DEFAULT }
+                ?: ReadingMode.fromPreference(default)
+        }.stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
             ReadingMode.fromPreference(readerViewModel.getMangaReadingMode()),
@@ -66,207 +67,223 @@ class ReaderSettingsViewModel(
      */
     val isWebGpu = basePreferences.highQualityRenderer
 
-    val general = settings(
-        preferences.readerTheme,
-        preferences.keepScreenOn,
-        preferences.grayscale,
-        preferences.invertedColors,
-        preferences.fullscreen,
-        preferences.drawUnderCutout,
-        preferences.readWithLongTap,
-        preferences.pageTransitions,
-        preferences.doubleTapAnimSpeed,
-        preferences.readWithVolumeKeys,
-        preferences.readWithVolumeKeysInverted,
-        preferences.alwaysShowChapterTransition,
-        preferences.showNavigationOverlayOnStart,
-    ) {
-        GeneralSettings(
-            theme = ReaderPreferences.ReaderTheme.fromValue(readerTheme.get()),
-            keepScreenOn = keepScreenOn.get(),
-            grayscale = grayscale.get(),
-            invertedColors = invertedColors.get(),
-            fullscreen = fullscreen.get(),
-            drawUnderCutout = drawUnderCutout.get(),
-            longTapEnabled = readWithLongTap.get(),
-            usePageTransitions = pageTransitions.get(),
-            doubleTapAnimDuration = doubleTapAnimSpeed.get(),
-            volumeKeysEnabled = readWithVolumeKeys.get(),
-            volumeKeysInverted = readWithVolumeKeysInverted.get(),
-            alwaysShowChapterTransition = alwaysShowChapterTransition.get(),
-            navigationOverlayOnStart = showNavigationOverlayOnStart.get(),
-        )
-    }
+    val general =
+        settings(
+            preferences.readerTheme,
+            preferences.keepScreenOn,
+            preferences.grayscale,
+            preferences.invertedColors,
+            preferences.fullscreen,
+            preferences.drawUnderCutout,
+            preferences.readWithLongTap,
+            preferences.pageTransitions,
+            preferences.doubleTapAnimSpeed,
+            preferences.readWithVolumeKeys,
+            preferences.readWithVolumeKeysInverted,
+            preferences.alwaysShowChapterTransition,
+            preferences.showNavigationOverlayOnStart,
+        ) {
+            GeneralSettings(
+                theme = ReaderPreferences.ReaderTheme.fromValue(readerTheme.get()),
+                keepScreenOn = keepScreenOn.get(),
+                grayscale = grayscale.get(),
+                invertedColors = invertedColors.get(),
+                fullscreen = fullscreen.get(),
+                drawUnderCutout = drawUnderCutout.get(),
+                longTapEnabled = readWithLongTap.get(),
+                usePageTransitions = pageTransitions.get(),
+                doubleTapAnimDuration = doubleTapAnimSpeed.get(),
+                volumeKeysEnabled = readWithVolumeKeys.get(),
+                volumeKeysInverted = readWithVolumeKeysInverted.get(),
+                alwaysShowChapterTransition = alwaysShowChapterTransition.get(),
+                navigationOverlayOnStart = showNavigationOverlayOnStart.get(),
+            )
+        }
 
     /**
      * The custom brightness, 0 when it's off.
      */
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    val brightness: StateFlow<Int> = preferences.customBrightness.changes()
-        .flatMapLatest { enabled ->
-            if (enabled) preferences.customBrightnessValue.changes().sample(0.1.seconds) else flowOf(0)
-        }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            if (preferences.customBrightness.get()) preferences.customBrightnessValue.get() else 0,
-        )
+    val brightness: StateFlow<Int> =
+        preferences.customBrightness
+            .changes()
+            .flatMapLatest { enabled ->
+                if (enabled) preferences.customBrightnessValue.changes().sample(0.1.seconds) else flowOf(0)
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                if (preferences.customBrightness.get()) preferences.customBrightnessValue.get() else 0,
+            )
 
     /**
      * Settings every paged viewer uses.
      */
-    val paged = settings(
-        preferences.imageScaleType,
-        preferences.zoomStart,
-        preferences.cropBorders,
-        preferences.landscapeZoom,
-        preferences.navigateToPan,
-        preferences.navigationModePager,
-        preferences.pagerNavInverted,
-    ) {
-        PagedSettings(
-            page = PagedSettings.Page(
-                imageScaleType = ReaderPreferences.ScaleType.fromValue(imageScaleType.get()),
-                zoomStart = ReaderPreferences.ZoomStartType.fromValue(zoomStart.get()),
-                cropBorders = cropBorders.get(),
-                landscapeZoom = landscapeZoom.get(),
-            ),
-            navigateToPan = navigateToPan.get(),
-            navigation = NavigationSettings(
-                ReaderPreferences.NavigationMode.fromValue(navigationModePager.get()),
-                pagerNavInverted.get(),
-            ),
-        )
-    }
+    val paged =
+        settings(
+            preferences.imageScaleType,
+            preferences.zoomStart,
+            preferences.cropBorders,
+            preferences.landscapeZoom,
+            preferences.navigateToPan,
+            preferences.navigationModePager,
+            preferences.pagerNavInverted,
+        ) {
+            PagedSettings(
+                page =
+                    PagedSettings.Page(
+                        imageScaleType = ReaderPreferences.ScaleType.fromValue(imageScaleType.get()),
+                        zoomStart = ReaderPreferences.ZoomStartType.fromValue(zoomStart.get()),
+                        cropBorders = cropBorders.get(),
+                        landscapeZoom = landscapeZoom.get(),
+                    ),
+                navigateToPan = navigateToPan.get(),
+                navigation =
+                    NavigationSettings(
+                        ReaderPreferences.NavigationMode.fromValue(navigationModePager.get()),
+                        pagerNavInverted.get(),
+                    ),
+            )
+        }
 
     /**
      * Settings every long strip viewer uses.
      */
-    val longStrip = settings(
-        preferences.cropBordersWebtoon,
-        preferences.webtoonDisableZoomOut,
-    ) {
-        LongStripSettings(
-            cropBorders = cropBordersWebtoon.get(),
-            zoomOutDisabled = webtoonDisableZoomOut.get(),
-        )
-    }
+    val longStrip =
+        settings(
+            preferences.cropBordersWebtoon,
+            preferences.webtoonDisableZoomOut,
+        ) {
+            LongStripSettings(
+                cropBorders = cropBordersWebtoon.get(),
+                zoomOutDisabled = webtoonDisableZoomOut.get(),
+            )
+        }
 
     /**
      * Settings only the pager viewers use.
      */
-    val simplePaged = settings(
-        preferences.dualPageSplitPaged,
-        preferences.dualPageInvertPaged,
-        preferences.dualPageRotateToFit,
-        preferences.dualPageRotateToFitInvert,
-    ) {
-        SimplePagedSettings(
-            dualPageSplit = dualPageSplitPaged.get(),
-            dualPageInvert = dualPageInvertPaged.get(),
-            dualPageRotateToFit = dualPageRotateToFit.get(),
-            dualPageRotateToFitInvert = dualPageRotateToFitInvert.get(),
-        )
-    }
+    val simplePaged =
+        settings(
+            preferences.dualPageSplitPaged,
+            preferences.dualPageInvertPaged,
+            preferences.dualPageRotateToFit,
+            preferences.dualPageRotateToFitInvert,
+        ) {
+            SimplePagedSettings(
+                dualPageSplit = dualPageSplitPaged.get(),
+                dualPageInvert = dualPageInvertPaged.get(),
+                dualPageRotateToFit = dualPageRotateToFit.get(),
+                dualPageRotateToFitInvert = dualPageRotateToFitInvert.get(),
+            )
+        }
 
     /**
      * Settings only the webtoon viewers use.
      */
-    val simpleLongStrip = settings(
-        preferences.webtoonSidePadding,
-        preferences.dualPageSplitWebtoon,
-        preferences.dualPageInvertWebtoon,
-        preferences.dualPageRotateToFitWebtoon,
-        preferences.dualPageRotateToFitInvertWebtoon,
-        preferences.webtoonDoubleTapZoomEnabled,
-        preferences.navigationModeWebtoon,
-        preferences.webtoonNavInverted,
-    ) {
-        SimpleLongStripSettings(
-            page = SimpleLongStripSettings.Page(
-                sidePadding = webtoonSidePadding.get(),
-                dualPageSplit = dualPageSplitWebtoon.get(),
-                dualPageInvert = dualPageInvertWebtoon.get(),
-                dualPageRotateToFit = dualPageRotateToFitWebtoon.get(),
-                dualPageRotateToFitInvert = dualPageRotateToFitInvertWebtoon.get(),
-            ),
-            doubleTapZoom = webtoonDoubleTapZoomEnabled.get(),
-            navigation = NavigationSettings(
-                ReaderPreferences.NavigationMode.fromValue(navigationModeWebtoon.get()),
-                webtoonNavInverted.get(),
-            ),
-        )
-    }
+    val simpleLongStrip =
+        settings(
+            preferences.webtoonSidePadding,
+            preferences.dualPageSplitWebtoon,
+            preferences.dualPageInvertWebtoon,
+            preferences.dualPageRotateToFitWebtoon,
+            preferences.dualPageRotateToFitInvertWebtoon,
+            preferences.webtoonDoubleTapZoomEnabled,
+            preferences.navigationModeWebtoon,
+            preferences.webtoonNavInverted,
+        ) {
+            SimpleLongStripSettings(
+                page =
+                    SimpleLongStripSettings.Page(
+                        sidePadding = webtoonSidePadding.get(),
+                        dualPageSplit = dualPageSplitWebtoon.get(),
+                        dualPageInvert = dualPageInvertWebtoon.get(),
+                        dualPageRotateToFit = dualPageRotateToFitWebtoon.get(),
+                        dualPageRotateToFitInvert = dualPageRotateToFitInvertWebtoon.get(),
+                    ),
+                doubleTapZoom = webtoonDoubleTapZoomEnabled.get(),
+                navigation =
+                    NavigationSettings(
+                        ReaderPreferences.NavigationMode.fromValue(navigationModeWebtoon.get()),
+                        webtoonNavInverted.get(),
+                    ),
+            )
+        }
 
     /**
      * Settings only the paged WebGPU viewers use.
      */
-    val webgpuPaged = settings(
-        preferences.dualPageView,
-        preferences.transitionAnimation,
-        preferences.transitionAnimationDual,
-        preferences.cutoutMode,
-        preferences.cutoutModeDual,
-        preferences.disableDoubleTapGestures,
-        preferences.imageFilters,
-        preferences.tileFilters,
-        preferences.upscaler,
-        preferences.downscaler,
-        preferences.fastRenderingOnly,
-        preferences.holdUntilFinal,
-        preferences.cropInsteadOfZoom,
-    ) {
-        WebGpuPagedSettings(
-            page = WebGpuPagedSettings.Page(
-                dualPageView = dualPageView.get(),
-                transitionAnimation = transitionAnimation.get(),
-                transitionAnimationDual = transitionAnimationDual.get(),
-                cutoutMode = cutoutMode.get(),
-                cutoutModeDual = cutoutModeDual.get(),
-                cropInsteadOfZoom = cropInsteadOfZoom.get(),
-            ),
-            common = WebGpuSettings(
-                doubleTapGesturesDisabled = disableDoubleTapGestures.get(),
-                fastRenderingOnly = fastRenderingOnly.get(),
-                holdUntilFinal = holdUntilFinal.get(),
-                imageFilters = imageFilters.get(),
-                tileFilters = tileFilters.get(),
-                upscaler = upscaler.get().firstOrNull(),
-                downscaler = downscaler.get().firstOrNull(),
-            ),
-        )
-    }
+    val webgpuPaged =
+        settings(
+            preferences.dualPageView,
+            preferences.transitionAnimation,
+            preferences.transitionAnimationDual,
+            preferences.cutoutMode,
+            preferences.cutoutModeDual,
+            preferences.disableDoubleTapGestures,
+            preferences.imageFilters,
+            preferences.tileFilters,
+            preferences.upscaler,
+            preferences.downscaler,
+            preferences.fastRenderingOnly,
+            preferences.holdUntilFinal,
+            preferences.cropInsteadOfZoom,
+        ) {
+            WebGpuPagedSettings(
+                page =
+                    WebGpuPagedSettings.Page(
+                        dualPageView = dualPageView.get(),
+                        transitionAnimation = transitionAnimation.get(),
+                        transitionAnimationDual = transitionAnimationDual.get(),
+                        cutoutMode = cutoutMode.get(),
+                        cutoutModeDual = cutoutModeDual.get(),
+                        cropInsteadOfZoom = cropInsteadOfZoom.get(),
+                    ),
+                common =
+                    WebGpuSettings(
+                        doubleTapGesturesDisabled = disableDoubleTapGestures.get(),
+                        fastRenderingOnly = fastRenderingOnly.get(),
+                        holdUntilFinal = holdUntilFinal.get(),
+                        imageFilters = imageFilters.get(),
+                        tileFilters = tileFilters.get(),
+                        upscaler = upscaler.get().firstOrNull(),
+                        downscaler = downscaler.get().firstOrNull(),
+                    ),
+            )
+        }
 
     /**
      * Settings only the long strip WebGPU viewer uses.
      */
-    val webgpuLongStrip = settings(
-        preferences.continuousMinWidth,
-        preferences.continuousGap,
-        preferences.disableDoubleTapGestures,
-        preferences.imageFilters,
-        preferences.tileFilters,
-        preferences.upscaler,
-        preferences.downscaler,
-        preferences.fastRenderingOnly,
-        preferences.holdUntilFinal,
-    ) {
-        WebGpuLongStripSettings(
-            page = WebGpuLongStripSettings.Page(
-                continuousMinWidth = continuousMinWidth.get(),
-                continuousGap = continuousGap.get(),
-            ),
-            common = WebGpuSettings(
-                doubleTapGesturesDisabled = disableDoubleTapGestures.get(),
-                fastRenderingOnly = fastRenderingOnly.get(),
-                holdUntilFinal = holdUntilFinal.get(),
-                imageFilters = imageFilters.get(),
-                tileFilters = tileFilters.get(),
-                upscaler = upscaler.get().firstOrNull(),
-                downscaler = downscaler.get().firstOrNull(),
-            ),
-        )
-    }
+    val webgpuLongStrip =
+        settings(
+            preferences.continuousMinWidth,
+            preferences.continuousGap,
+            preferences.disableDoubleTapGestures,
+            preferences.imageFilters,
+            preferences.tileFilters,
+            preferences.upscaler,
+            preferences.downscaler,
+            preferences.fastRenderingOnly,
+            preferences.holdUntilFinal,
+        ) {
+            WebGpuLongStripSettings(
+                page =
+                    WebGpuLongStripSettings.Page(
+                        continuousMinWidth = continuousMinWidth.get(),
+                        continuousGap = continuousGap.get(),
+                    ),
+                common =
+                    WebGpuSettings(
+                        doubleTapGesturesDisabled = disableDoubleTapGestures.get(),
+                        fastRenderingOnly = fastRenderingOnly.get(),
+                        holdUntilFinal = holdUntilFinal.get(),
+                        imageFilters = imageFilters.get(),
+                        tileFilters = tileFilters.get(),
+                        upscaler = upscaler.get().firstOrNull(),
+                        downscaler = downscaler.get().firstOrNull(),
+                    ),
+            )
+        }
 
     private val viewerMode = MutableStateFlow<ViewerMode?>(null)
 
@@ -274,27 +291,29 @@ class ReaderSettingsViewModel(
      * Tap zones of the open viewer. Null until a viewer is made.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val navigation: StateFlow<ViewerNavigation?> = viewerMode
-        .flatMapLatest { viewerMode ->
-            if (viewerMode == null) return@flatMapLatest flowOf(null)
+    val navigation: StateFlow<ViewerNavigation?> =
+        viewerMode
+            .flatMapLatest { viewerMode ->
+                if (viewerMode == null) return@flatMapLatest flowOf(null)
 
-            val usesWebtoonZones = viewerMode.readingMode.type == ReadingMode.ViewerType.Webtoon &&
-                !viewerMode.isWebGpu
-            val settings = if (usesWebtoonZones) {
-                simpleLongStrip.map { it.navigation }
-            } else {
-                paged.map { it.navigation }
-            }
-            val isReversed = viewerMode.readingMode == ReadingMode.RIGHT_TO_LEFT
-            val defaultNavigation: (ReaderPreferences.TappingInvertMode, Boolean) -> ViewerNavigation =
-                if (viewerMode.readingMode.direction == ReadingMode.Direction.Vertical) {
-                    ::LNavigation
-                } else {
-                    ::RightAndLeftNavigation
-                }
-            settings.distinctUntilChanged().map { it.navigator(isReversed, defaultNavigation) }
-        }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+                val usesWebtoonZones =
+                    viewerMode.readingMode.type == ReadingMode.ViewerType.Webtoon &&
+                        !viewerMode.isWebGpu
+                val settings =
+                    if (usesWebtoonZones) {
+                        simpleLongStrip.map { it.navigation }
+                    } else {
+                        paged.map { it.navigation }
+                    }
+                val isReversed = viewerMode.readingMode == ReadingMode.RIGHT_TO_LEFT
+                val defaultNavigation: (ReaderPreferences.TappingInvertMode, Boolean) -> ViewerNavigation =
+                    if (viewerMode.readingMode.direction == ReadingMode.Direction.Vertical) {
+                        ::LNavigation
+                    } else {
+                        ::RightAndLeftNavigation
+                    }
+                settings.distinctUntilChanged().map { it.navigator(isReversed, defaultNavigation) }
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
      * Called when a viewer is made for [readingMode].
@@ -322,12 +341,15 @@ class ReaderSettingsViewModel(
      * A value [read] from [sources], kept current as any of them changes. Started eagerly, so a viewer reading it
      * before collecting gets what the preferences hold now.
      */
-    private fun <T> settings(vararg sources: Preference<*>, read: ReaderPreferences.() -> T): StateFlow<T> {
-        return sources.map { it.changes() }
+    private fun <T> settings(
+        vararg sources: Preference<*>,
+        read: ReaderPreferences.() -> T,
+    ): StateFlow<T> =
+        sources
+            .map { it.changes() }
             .merge()
             .map { preferences.read() }
             .stateIn(viewModelScope, SharingStarted.Eagerly, preferences.read())
-    }
 
     private data class ViewerMode(
         val readingMode: ReadingMode,

@@ -34,25 +34,23 @@ class ExtensionFilterViewModel(
     private val getExtensionLanguages: GetExtensionLanguages,
     private val toggleLanguage: ToggleLanguage,
 ) : ViewModel() {
-
     private val _events: Channel<ExtensionFilterEvent> = Channel()
     val events: Flow<ExtensionFilterEvent> = _events.receiveAsFlow()
 
-    val state: StateFlow<ExtensionFilterState> = combine(
-        getExtensionLanguages.subscribe(),
-        preferences.enabledLanguages.changes(),
-    ) { extensionLanguages, enabledLanguages ->
-        ExtensionFilterState.Success(
-            languages = extensionLanguages,
-            enabledLanguages = enabledLanguages,
-        )
-    }
-        .catch { throwable ->
+    val state: StateFlow<ExtensionFilterState> =
+        combine(
+            getExtensionLanguages.subscribe(),
+            preferences.enabledLanguages.changes(),
+        ) { extensionLanguages, enabledLanguages ->
+            ExtensionFilterState.Success(
+                languages = extensionLanguages,
+                enabledLanguages = enabledLanguages,
+            )
+        }.catch { throwable ->
             logcat(LogPriority.ERROR, throwable)
             _events.send(ExtensionFilterEvent.FailedFetchingLanguages)
-        }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ExtensionFilterState.Loading)
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ExtensionFilterState.Loading)
 
     fun toggle(language: String) {
         toggleLanguage.await(language)
@@ -64,7 +62,6 @@ sealed interface ExtensionFilterEvent {
 }
 
 sealed interface ExtensionFilterState {
-
     @Immutable
     data object Loading : ExtensionFilterState
 
@@ -73,7 +70,6 @@ sealed interface ExtensionFilterState {
         val languages: List<String>,
         val enabledLanguages: Set<String> = setOf(),
     ) : ExtensionFilterState {
-
         val isEmpty: Boolean
             get() = languages.isEmpty()
     }

@@ -16,5 +16,9 @@ data class SMOAuth(
     @SerialName("refresh_token")
     val refreshToken: String?,
 ) {
-    fun isExpired() = Clock.System.now().plus(1.hours).epochSeconds > (createdAt + expiresIn)
+    fun isExpired() =
+        Clock.System
+            .now()
+            .plus(1.hours)
+            .epochSeconds > (createdAt + expiresIn)
 }

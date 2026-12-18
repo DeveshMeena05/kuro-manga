@@ -24,7 +24,6 @@ class MangaBaka(
     private val json: Json,
 ) : BaseTracker(11L, "MangaBaka", dependencies),
     DeletableTracker {
-
     private val interceptor by lazy { MangaBakaInterceptor(this, json) }
     private val api by lazy { MangaBakaApi(id, client, interceptor, json) }
 
@@ -35,20 +34,19 @@ class MangaBaka(
 
     override fun getLogo(): Int = R.drawable.brand_mangabaka
 
-    override fun getStatusList(): List<Long> {
-        return listOf(READING, COMPLETED, PAUSED, DROPPED, PLAN_TO_READ, REREADING, CONSIDERING)
-    }
+    override fun getStatusList(): List<Long> = listOf(READING, COMPLETED, PAUSED, DROPPED, PLAN_TO_READ, REREADING, CONSIDERING)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        CONSIDERING -> MR.strings.considering
-        COMPLETED -> MR.strings.completed
-        DROPPED -> MR.strings.dropped
-        PAUSED -> MR.strings.paused
-        PLAN_TO_READ -> MR.strings.plan_to_read
-        READING -> MR.strings.reading
-        REREADING -> MR.strings.repeating
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            CONSIDERING -> MR.strings.considering
+            COMPLETED -> MR.strings.completed
+            DROPPED -> MR.strings.dropped
+            PAUSED -> MR.strings.paused
+            PLAN_TO_READ -> MR.strings.plan_to_read
+            READING -> MR.strings.reading
+            REREADING -> MR.strings.repeating
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -127,21 +125,25 @@ class MangaBaka(
         return track
     }
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) = login(password)
 
     suspend fun login(code: String) {
         try {
             val oauth = api.getAccessToken(code)
             interceptor.setAuth(oauth)
             val currentUser = api.getCurrentUser()
-            val scoreType = when (currentUser.ratingSteps) {
-                1 -> STEP_1
-                5 -> STEP_5
-                10 -> STEP_10
-                20 -> STEP_20
-                25 -> STEP_25
-                else -> throw Exception("Unknown score step size ${currentUser.ratingSteps}")
-            }
+            val scoreType =
+                when (currentUser.ratingSteps) {
+                    1 -> STEP_1
+                    5 -> STEP_5
+                    10 -> STEP_10
+                    20 -> STEP_20
+                    25 -> STEP_25
+                    else -> throw Exception("Unknown score step size ${currentUser.ratingSteps}")
+                }
             scorePreference.set(scoreType)
             saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
             saveCredentials("user", oauth.accessToken)
@@ -152,14 +154,15 @@ class MangaBaka(
 
     override suspend fun updateUserConfig() {
         val currentUser = api.getCurrentUser()
-        val scoreType = when (currentUser.ratingSteps) {
-            1 -> STEP_1
-            5 -> STEP_5
-            10 -> STEP_10
-            20 -> STEP_20
-            25 -> STEP_25
-            else -> throw Exception("Unknown score step size ${currentUser.ratingSteps}")
-        }
+        val scoreType =
+            when (currentUser.ratingSteps) {
+                1 -> STEP_1
+                5 -> STEP_5
+                10 -> STEP_10
+                20 -> STEP_20
+                25 -> STEP_25
+                else -> throw Exception("Unknown score step size ${currentUser.ratingSteps}")
+            }
         scorePreference.set(scoreType)
         saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
     }
@@ -168,13 +171,12 @@ class MangaBaka(
         trackPreferences.trackToken(this).set(json.encodeToString(oauth))
     }
 
-    fun restoreToken(): MangaBakaOAuth? {
-        return try {
+    fun restoreToken(): MangaBakaOAuth? =
+        try {
             json.decodeFromString(trackPreferences.trackToken(this).get())
         } catch (_: Exception) {
             null
         }
-    }
 
     fun verifyOAuthState(state: String): Boolean = api.verifyOAuthState(state)
 
@@ -188,14 +190,15 @@ class MangaBaka(
         api.deleteLibManga(track)
     }
 
-    private fun getScoreRange(): IntProgression = when (scorePreference.get()) {
-        STEP_1 -> STEP_1_SCORES
-        STEP_5 -> STEP_5_SCORES
-        STEP_10 -> STEP_10_SCORES
-        STEP_20 -> STEP_20_SCORES
-        STEP_25 -> STEP_25_SCORES
-        else -> throw Exception("Unknown score type")
-    }
+    private fun getScoreRange(): IntProgression =
+        when (scorePreference.get()) {
+            STEP_1 -> STEP_1_SCORES
+            STEP_5 -> STEP_5_SCORES
+            STEP_10 -> STEP_10_SCORES
+            STEP_20 -> STEP_20_SCORES
+            STEP_25 -> STEP_25_SCORES
+            else -> throw Exception("Unknown score type")
+        }
 
     companion object {
         const val READING = 1L

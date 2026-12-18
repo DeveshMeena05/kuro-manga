@@ -61,16 +61,27 @@ import tachiyomi.domain.track.interactor.UpsertTrack
 )
 interface AppGraph : ViewModelGraph {
     fun inject(app: App)
+
     fun inject(mainActivity: MainActivity)
+
     fun inject(readerActivity: ReaderActivity)
+
     fun inject(baseOAuthLoginActivity: BaseOAuthLoginActivity)
+
     fun inject(libraryUpdateWorker: LibraryUpdateWorker)
+
     fun inject(backupRestoreWorker: BackupRestoreWorker)
+
     fun inject(backupCreateWorker: BackupCreateWorker)
+
     fun inject(delayedTrackingUpdateWorker: DelayedTrackingUpdateWorker)
+
     fun inject(downloadWorker: DownloadWorker)
+
     fun inject(notificationReceiver: NotificationReceiver)
+
     fun inject(notificationReceiver: SecureActivityDelegateImpl)
+
     fun inject(extensionInstallActivity: ExtensionInstallActivity)
 
     val context: Context
@@ -123,6 +134,9 @@ interface AppGraph : ViewModelGraph {
 
     @DependencyGraph.Factory
     fun interface Factory {
-        fun create(@Provides context: Context, @Provides @IsDebugBuild isDebugBuild: Boolean): AppGraph
+        fun create(
+            @Provides context: Context,
+            @Provides @IsDebugBuild isDebugBuild: Boolean,
+        ): AppGraph
     }
 }

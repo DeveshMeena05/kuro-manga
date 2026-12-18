@@ -14,5 +14,9 @@ data class MangaBakaOAuth(
     @SerialName("expires_at")
     val expiresAt: Long,
 ) {
-    fun isExpired(): Boolean = Clock.System.now().plus(1.minutes).epochSeconds > expiresAt
+    fun isExpired(): Boolean =
+        Clock.System
+            .now()
+            .plus(1.minutes)
+            .epochSeconds > expiresAt
 }

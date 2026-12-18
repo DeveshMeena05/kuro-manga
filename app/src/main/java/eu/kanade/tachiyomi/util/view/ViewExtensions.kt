@@ -48,9 +48,7 @@ inline fun ComponentActivity.setComposeContent(
     }
 }
 
-fun ComposeView.setComposeContent(
-    content: @Composable () -> Unit,
-) {
+fun ComposeView.setComposeContent(content: @Composable () -> Unit) {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
         TachiyomiTheme {
@@ -65,7 +63,9 @@ fun ComposeView.setComposeContent(
     }
 }
 
-class ToastingUriHandler(private val context: Context) : UriHandler {
+class ToastingUriHandler(
+    private val context: Context,
+) : UriHandler {
     override fun openUri(uri: String) = context.openInBrowser(uri)
 }
 
@@ -87,14 +87,18 @@ fun View?.isVisibleOnScreen(): Boolean {
  * Sets [EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING] in imeOptions while [BasePreferences.incognitoMode] is
  * true. Some IMEs may not respect this flag.
  */
-fun EditText.setIncognito(basePreferences: BasePreferences, viewScope: CoroutineScope) {
-    basePreferences.incognitoMode.changes()
+fun EditText.setIncognito(
+    basePreferences: BasePreferences,
+    viewScope: CoroutineScope,
+) {
+    basePreferences.incognitoMode
+        .changes()
         .onEach {
-            imeOptions = if (it) {
-                imeOptions or EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING
-            } else {
-                imeOptions and EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING.inv()
-            }
-        }
-        .launchIn(viewScope)
+            imeOptions =
+                if (it) {
+                    imeOptions or EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING
+                } else {
+                    imeOptions and EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING.inv()
+                }
+        }.launchIn(viewScope)
 }

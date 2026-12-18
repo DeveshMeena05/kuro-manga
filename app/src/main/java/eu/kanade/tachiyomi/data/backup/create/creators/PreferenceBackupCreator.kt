@@ -21,43 +21,64 @@ class PreferenceBackupCreator(
     private val sourceManager: SourceManager,
     private val preferenceStore: PreferenceStore,
 ) {
-
-    fun createApp(includePrivatePreferences: Boolean): List<BackupPreference> {
-        return preferenceStore.getAll().toBackupPreferences()
+    fun createApp(includePrivatePreferences: Boolean): List<BackupPreference> =
+        preferenceStore
+            .getAll()
+            .toBackupPreferences()
             .withPrivatePreferences(includePrivatePreferences)
-    }
 
-    suspend fun createSource(includePrivatePreferences: Boolean): List<BackupSourcePreferences> {
-        return sourceManager.getAll()
+    suspend fun createSource(includePrivatePreferences: Boolean): List<BackupSourcePreferences> =
+        sourceManager
+            .getAll()
             .filterIsInstance<ConfigurableSource>()
             .map {
                 BackupSourcePreferences(
                     it.preferenceKey(),
-                    it.sourcePreferences().all.toBackupPreferences()
+                    it
+                        .sourcePreferences()
+                        .all
+                        .toBackupPreferences()
                         .withPrivatePreferences(includePrivatePreferences),
                 )
-            }
-            .filter { it.prefs.isNotEmpty() }
-    }
+            }.filter { it.prefs.isNotEmpty() }
 
     @Suppress("UNCHECKED_CAST")
-    private fun Map<String, *>.toBackupPreferences(): List<BackupPreference> {
-        return this
+    private fun Map<String, *>.toBackupPreferences(): List<BackupPreference> =
+        this
             .filterKeys { !Preference.isAppState(it) }
             .mapNotNull { (key, value) ->
                 when (value) {
-                    is Int -> BackupPreference(key, IntPreferenceValue(value))
-                    is Long -> BackupPreference(key, LongPreferenceValue(value))
-                    is Float -> BackupPreference(key, FloatPreferenceValue(value))
-                    is String -> BackupPreference(key, StringPreferenceValue(value))
-                    is Boolean -> BackupPreference(key, BooleanPreferenceValue(value))
-                    is Set<*> -> (value as? Set<String>)?.let {
-                        BackupPreference(key, StringSetPreferenceValue(it))
+                    is Int -> {
+                        BackupPreference(key, IntPreferenceValue(value))
                     }
-                    else -> null
+
+                    is Long -> {
+                        BackupPreference(key, LongPreferenceValue(value))
+                    }
+
+                    is Float -> {
+                        BackupPreference(key, FloatPreferenceValue(value))
+                    }
+
+                    is String -> {
+                        BackupPreference(key, StringPreferenceValue(value))
+                    }
+
+                    is Boolean -> {
+                        BackupPreference(key, BooleanPreferenceValue(value))
+                    }
+
+                    is Set<*> -> {
+                        (value as? Set<String>)?.let {
+                            BackupPreference(key, StringSetPreferenceValue(it))
+                        }
+                    }
+
+                    else -> {
+                        null
+                    }
                 }
             }
-    }
 
     private fun List<BackupPreference>.withPrivatePreferences(include: Boolean) =
         if (include) {

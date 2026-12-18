@@ -90,7 +90,6 @@ open class WebGpuViewer(
     val isVertical: Boolean,
     val viewerState: ImageViewerState = ImageViewerState(isVertical = isVertical, isReversed = isReversed),
 ) : Viewer {
-
     open val isContinuous: Boolean = false
 
     /** Resolved once: render() asks per frame, and createReaderThemeContext builds a Resources. */
@@ -98,7 +97,8 @@ open class WebGpuViewer(
     private var cachedBackgroundColor: Int? = null
 
     internal fun readerBackgroundColor(): Int =
-        cachedBackgroundColor ?: activity.baseContext.readerBackgroundColor(general.theme)
+        cachedBackgroundColor ?: activity.baseContext
+            .readerBackgroundColor(general.theme)
             .also { cachedBackgroundColor = it }
 
     @Volatile
@@ -113,15 +113,17 @@ open class WebGpuViewer(
     protected val scope = MainScope()
 
     // Dedicated thread for decode worker to avoid blocking Dispatchers.Default pool
-    private val decodeExecutor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "WebGpuViewer-Decode").apply { isDaemon = true }
-    }
+    private val decodeExecutor =
+        Executors.newSingleThreadExecutor { r ->
+            Thread(r, "WebGpuViewer-Decode").apply { isDaemon = true }
+        }
     private val decodeDispatcher = decodeExecutor.asCoroutineDispatcher()
 
     // Streaming decodes block on the network.
-    private val streamExecutor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "WebGpuViewer-Stream").apply { isDaemon = true }
-    }
+    private val streamExecutor =
+        Executors.newSingleThreadExecutor { r ->
+            Thread(r, "WebGpuViewer-Stream").apply { isDaemon = true }
+        }
     private val streamDispatcher = streamExecutor.asCoroutineDispatcher()
 
     // Animations decode as they play, a few at a time, apart from page decodes.
@@ -170,21 +172,30 @@ open class WebGpuViewer(
     private val pairAspectTolerance = 0.1f
 
     private sealed class PageKey {
-        data class Reader(val chapterId: Long?, val index: Int) : PageKey()
-        data class Transition(val prevId: Long?, val nextId: Long?) : PageKey()
+        data class Reader(
+            val chapterId: Long?,
+            val index: Int,
+        ) : PageKey()
+
+        data class Transition(
+            val prevId: Long?,
+            val nextId: Long?,
+        ) : PageKey()
     }
 
-    private fun pageKey(page: ViewerPage): PageKey = when (page) {
-        is ViewerReaderPage -> PageKey.Reader(page.page.chapter.chapter.id, page.page.index)
-        is ViewerTransitionPage -> PageKey.Transition(page.prevChapter?.chapter?.id, page.nextChapter?.chapter?.id)
-        else -> PageKey.Transition(null, null)
-    }
+    private fun pageKey(page: ViewerPage): PageKey =
+        when (page) {
+            is ViewerReaderPage -> PageKey.Reader(page.page.chapter.chapter.id, page.page.index)
+            is ViewerTransitionPage -> PageKey.Transition(page.prevChapter?.chapter?.id, page.nextChapter?.chapter?.id)
+            else -> PageKey.Transition(null, null)
+        }
 
     private fun findInCache(key: PageKey): ViewerPage? = pageCache[key]
 
-    protected fun viewerPageFor(imagePage: ImagePage): ViewerPage? = synchronized(lock) {
-        pageCache.values.firstOrNull { it.imagePage === imagePage }
-    }
+    protected fun viewerPageFor(imagePage: ImagePage): ViewerPage? =
+        synchronized(lock) {
+            pageCache.values.firstOrNull { it.imagePage === imagePage }
+        }
 
     /** Check if a page is in the cache by identity. O(1) via key lookup. */
     private fun pageInCache(page: ViewerPage): Boolean = pageCache[pageKey(page)] === page
@@ -194,7 +205,10 @@ open class WebGpuViewer(
      * If prioritize=true and page is already queued, moves it to front.
      * Must be called while holding lock.
      */
-    private fun queueForDecode(page: ViewerReaderPage, prioritize: Boolean = false) {
+    private fun queueForDecode(
+        page: ViewerReaderPage,
+        prioritize: Boolean = false,
+    ) {
         // Already has a decoded image
         if (page.isDecoded) return
 
@@ -224,19 +238,20 @@ open class WebGpuViewer(
             try {
                 while (!destroyed) {
                     // Popped, vetted and marked under one acquisition - no window for an eviction.
-                    val page = synchronized(lock) {
-                        while (decodeQueue.isEmpty()) {
-                            if (destroyed) return@launch
-                            lock.wait()
-                        }
-                        val candidate = decodeQueue.removeLast()
-                        if (pageInCache(candidate) && !candidate.isDecoded) {
-                            candidate.apply { state = PageState.DECODING }
-                        } else {
-                            if (pageInCache(candidate)) candidate.state = PageState.IDLE
-                            null
-                        }
-                    } ?: continue
+                    val page =
+                        synchronized(lock) {
+                            while (decodeQueue.isEmpty()) {
+                                if (destroyed) return@launch
+                                lock.wait()
+                            }
+                            val candidate = decodeQueue.removeLast()
+                            if (pageInCache(candidate) && !candidate.isDecoded) {
+                                candidate.apply { state = PageState.DECODING }
+                            } else {
+                                if (pageInCache(candidate)) candidate.state = PageState.IDLE
+                                null
+                            }
+                        } ?: continue
 
                     try {
                         decodeReaderPage(page)
@@ -303,9 +318,10 @@ open class WebGpuViewer(
         get() = settingsViewModel.general.value
 
     val imageZoomType: ZoomStartPosition
-        get() = paged.page.zoomStart.position(
-            auto = if (isReversed) ZoomStartPosition.RIGHT else ZoomStartPosition.LEFT,
-        )
+        get() =
+            paged.page.zoomStart.position(
+                auto = if (isReversed) ZoomStartPosition.RIGHT else ZoomStartPosition.LEFT,
+            )
 
     // Read from the render and decode threads, via the prevChapter/nextChapter getters.
     @Volatile
@@ -378,69 +394,79 @@ open class WebGpuViewer(
      * @param reference The page to use as reference (defaults to currentPage)
      * @param keep A page about to be handed out: evicted, it would be drawn destroyed.
      */
-    private fun evictFarthestPage(reference: ViewerPage? = null, keep: ViewerPage? = null): Boolean {
+    private fun evictFarthestPage(
+        reference: ViewerPage? = null,
+        keep: ViewerPage? = null,
+    ): Boolean {
         val current = reference ?: currentPage ?: return false
-        val candidates = pageCache.values
-            .filter { it !== current && it !== keep && it !== currentPage && !isPinned(it) }
-            .toMutableSet()
+        val candidates =
+            pageCache.values
+                .filter { it !== current && it !== keep && it !== currentPage && !isPinned(it) }
+                .toMutableSet()
         if (candidates.isEmpty()) return false
 
         // Read once - the getter measures the viewport.
         val reach = cacheSize
 
-        fun findNext(page: ViewerPage): ViewerPage? = when (page) {
-            is ViewerReaderPage -> {
-                val chapterId = page.page.chapter.chapter.id
-                val nextIndex = page.page.index + 1
-                candidates.find {
-                    it is ViewerReaderPage && it.page.chapter.chapter.id == chapterId && it.page.index == nextIndex
-                } ?: candidates.find { it is ViewerTransitionPage && it.prevChapter?.chapter?.id == chapterId }
-                    ?: page.nextChapter?.chapter?.id?.let { nextChapterId ->
-                        candidates.find {
-                            it is ViewerReaderPage && it.page.chapter.chapter.id == nextChapterId && it.page.index == 0
-                        }
-                    }
-            }
-
-            is ViewerTransitionPage -> {
-                val nextChapterId = page.nextChapter?.chapter?.id
-                candidates.find {
-                    it is ViewerReaderPage && it.page.chapter.chapter.id == nextChapterId && it.page.index == 0
-                }
-            }
-
-            else -> null
-        }
-
-        fun findPrev(page: ViewerPage): ViewerPage? = when (page) {
-            is ViewerReaderPage -> {
-                val chapterId = page.page.chapter.chapter.id
-                val prevIndex = page.page.index - 1
-                candidates.find {
-                    it is ViewerReaderPage && it.page.chapter.chapter.id == chapterId && it.page.index == prevIndex
-                } ?: candidates.find { it is ViewerTransitionPage && it.nextChapter?.chapter?.id == chapterId }
-                    ?: page.prevChapter?.let { prevChapter ->
-                        prevChapter.pages?.lastIndex?.let { lastIndex ->
+        fun findNext(page: ViewerPage): ViewerPage? =
+            when (page) {
+                is ViewerReaderPage -> {
+                    val chapterId = page.page.chapter.chapter.id
+                    val nextIndex = page.page.index + 1
+                    candidates.find {
+                        it is ViewerReaderPage && it.page.chapter.chapter.id == chapterId && it.page.index == nextIndex
+                    } ?: candidates.find { it is ViewerTransitionPage && it.prevChapter?.chapter?.id == chapterId }
+                        ?: page.nextChapter?.chapter?.id?.let { nextChapterId ->
                             candidates.find {
-                                it is ViewerReaderPage && it.page.chapter.chapter.id == prevChapter.chapter.id &&
-                                    it.page.index == lastIndex
+                                it is ViewerReaderPage && it.page.chapter.chapter.id == nextChapterId && it.page.index == 0
                             }
                         }
-                    }
-            }
+                }
 
-            is ViewerTransitionPage -> {
-                val prevChapterId = page.prevChapter?.chapter?.id
-                page.prevChapter?.pages?.lastIndex?.let { lastIndex ->
+                is ViewerTransitionPage -> {
+                    val nextChapterId = page.nextChapter?.chapter?.id
                     candidates.find {
-                        it is ViewerReaderPage && it.page.chapter.chapter.id == prevChapterId &&
-                            it.page.index == lastIndex
+                        it is ViewerReaderPage && it.page.chapter.chapter.id == nextChapterId && it.page.index == 0
                     }
+                }
+
+                else -> {
+                    null
                 }
             }
 
-            else -> null
-        }
+        fun findPrev(page: ViewerPage): ViewerPage? =
+            when (page) {
+                is ViewerReaderPage -> {
+                    val chapterId = page.page.chapter.chapter.id
+                    val prevIndex = page.page.index - 1
+                    candidates.find {
+                        it is ViewerReaderPage && it.page.chapter.chapter.id == chapterId && it.page.index == prevIndex
+                    } ?: candidates.find { it is ViewerTransitionPage && it.nextChapter?.chapter?.id == chapterId }
+                        ?: page.prevChapter?.let { prevChapter ->
+                            prevChapter.pages?.lastIndex?.let { lastIndex ->
+                                candidates.find {
+                                    it is ViewerReaderPage && it.page.chapter.chapter.id == prevChapter.chapter.id &&
+                                        it.page.index == lastIndex
+                                }
+                            }
+                        }
+                }
+
+                is ViewerTransitionPage -> {
+                    val prevChapterId = page.prevChapter?.chapter?.id
+                    page.prevChapter?.pages?.lastIndex?.let { lastIndex ->
+                        candidates.find {
+                            it is ViewerReaderPage && it.page.chapter.chapter.id == prevChapterId &&
+                                it.page.index == lastIndex
+                        }
+                    }
+                }
+
+                else -> {
+                    null
+                }
+            }
 
         var farthest: ViewerPage? = null
         var forward: ViewerPage? = current
@@ -470,7 +496,10 @@ open class WebGpuViewer(
      * Gets or creates a page. Thread-safe.
      * @param referencePage The page to use as reference for eviction (defaults to currentPage)
      */
-    fun getPage(page: ReaderPage, referencePage: ViewerPage? = null): ViewerPage {
+    fun getPage(
+        page: ReaderPage,
+        referencePage: ViewerPage? = null,
+    ): ViewerPage {
         val key = PageKey.Reader(page.chapter.chapter.id, page.index)
         return synchronized(lock) {
             findInCache(key) ?: ViewerReaderPage(page).also { newPage ->
@@ -558,7 +587,9 @@ open class WebGpuViewer(
             get() = nextChapter?.pages?.firstOrNull()?.let { getPage(it, currentPage) }
     }
 
-    inner class ViewerReaderPage(val page: ReaderPage) : ViewerPage() {
+    inner class ViewerReaderPage(
+        val page: ReaderPage,
+    ) : ViewerPage() {
         /** Cached spread ImagePage when this page is the anchor of a dual-page spread */
         var spreadPage: ImagePage.ImageSpread? = null
 
@@ -568,10 +599,11 @@ open class WebGpuViewer(
 
         /** The decoded image's shape, or null while this page is still a placeholder. */
         internal val aspectRatio: Float?
-            get() = (imagePage as? ImagePage.ImageSingle)?.takeIf { it !is ImagePage.Compose }?.let {
-                val height = it.trimHeight
-                if (it.isDecoded && height > 0) it.trimWidth.toFloat() / height else null
-            }
+            get() =
+                (imagePage as? ImagePage.ImageSingle)?.takeIf { it !is ImagePage.Compose }?.let {
+                    val height = it.trimHeight
+                    if (it.isDecoded && height > 0) it.trimWidth.toFloat() / height else null
+                }
 
         /**
          * Which half of a spread this page is on - derived until the file tags it. Without that a
@@ -604,57 +636,62 @@ open class WebGpuViewer(
         internal var preview: ImagePage? = null
 
         override val isDecoded
-            get() = imagePage.let {
-                it !== preview && it !is ImagePage.Compose && (it as? ImagePage.ImageSingle)?.isDecoded == true
-            }
+            get() =
+                imagePage.let {
+                    it !== preview && it !is ImagePage.Compose && (it as? ImagePage.ImageSingle)?.isDecoded == true
+                }
 
         override val prevChapter: ReaderChapter?
-            get() = when (page.chapter) {
-                viewerChapters?.currChapter -> viewerChapters?.prevChapter
-                viewerChapters?.nextChapter -> viewerChapters?.currChapter
-                else -> null
-            }
+            get() =
+                when (page.chapter) {
+                    viewerChapters?.currChapter -> viewerChapters?.prevChapter
+                    viewerChapters?.nextChapter -> viewerChapters?.currChapter
+                    else -> null
+                }
 
         override val nextChapter: ReaderChapter?
-            get() = when (page.chapter) {
-                viewerChapters?.currChapter -> viewerChapters?.nextChapter
-                viewerChapters?.prevChapter -> viewerChapters?.currChapter
-                else -> null
-            }
+            get() =
+                when (page.chapter) {
+                    viewerChapters?.currChapter -> viewerChapters?.nextChapter
+                    viewerChapters?.prevChapter -> viewerChapters?.currChapter
+                    else -> null
+                }
 
         override val prev: ViewerPage?
-            get() = page.chapter.pages?.let { pages ->
-                pages.getOrNull(page.index - 1)?.let { getPage(it, currentPage) } ?: run {
-                    val prevChapter = prevChapter ?: return@run getPage(null, page.chapter, currentPage)
+            get() =
+                page.chapter.pages?.let { pages ->
+                    pages.getOrNull(page.index - 1)?.let { getPage(it, currentPage) } ?: run {
+                        val prevChapter = prevChapter ?: return@run getPage(null, page.chapter, currentPage)
 
-                    if (prevChapter.state !is ReaderChapter.State.Loaded) {
-                        preloadChapterThenRetry(prevChapter)
-                    }
+                        if (prevChapter.state !is ReaderChapter.State.Loaded) {
+                            preloadChapterThenRetry(prevChapter)
+                        }
 
-                    if (general.alwaysShowChapterTransition) {
-                        getPage(prevChapter, page.chapter, currentPage)
-                    } else {
-                        prevChapter.pages?.lastOrNull()?.let { getPage(it, currentPage) }
+                        if (general.alwaysShowChapterTransition) {
+                            getPage(prevChapter, page.chapter, currentPage)
+                        } else {
+                            prevChapter.pages?.lastOrNull()?.let { getPage(it, currentPage) }
+                        }
                     }
                 }
-            }
 
         override val next: ViewerPage?
-            get() = page.chapter.pages?.let { pages ->
-                pages.getOrNull(page.index + 1)?.let { getPage(it, currentPage) } ?: run {
-                    val nextChapter = nextChapter ?: return@run getPage(page.chapter, null, currentPage)
+            get() =
+                page.chapter.pages?.let { pages ->
+                    pages.getOrNull(page.index + 1)?.let { getPage(it, currentPage) } ?: run {
+                        val nextChapter = nextChapter ?: return@run getPage(page.chapter, null, currentPage)
 
-                    if (nextChapter.state !is ReaderChapter.State.Loaded) {
-                        preloadChapterThenRetry(nextChapter)
-                    }
+                        if (nextChapter.state !is ReaderChapter.State.Loaded) {
+                            preloadChapterThenRetry(nextChapter)
+                        }
 
-                    if (general.alwaysShowChapterTransition) {
-                        getPage(page.chapter, nextChapter, currentPage)
-                    } else {
-                        nextChapter.pages?.firstOrNull()?.let { getPage(it, currentPage) }
+                        if (general.alwaysShowChapterTransition) {
+                            getPage(page.chapter, nextChapter, currentPage)
+                        } else {
+                            nextChapter.pages?.firstOrNull()?.let { getPage(it, currentPage) }
+                        }
                     }
                 }
-            }
     }
 
     /**
@@ -664,8 +701,14 @@ open class WebGpuViewer(
     fun isDualPageMode(): Boolean {
         if (isContinuous) return false
         return when (webgpuPaged.page.dualPageView) {
-            ReaderPreferences.DualPageView.NEVER -> false
-            ReaderPreferences.DualPageView.ALWAYS -> true
+            ReaderPreferences.DualPageView.NEVER -> {
+                false
+            }
+
+            ReaderPreferences.DualPageView.ALWAYS -> {
+                true
+            }
+
             ReaderPreferences.DualPageView.WIDE -> {
                 val width = viewerState.width
                 val height = viewerState.height
@@ -695,7 +738,10 @@ open class WebGpuViewer(
      * itself, so the page after a detected spread opens the next one instead of inheriting a parity
      * that page broke. Defaults to 1 - page 0 is the cover, and pairs with nothing.
      */
-    private fun spreadStartIndex(chapterId: Long?, index: Int): Int {
+    private fun spreadStartIndex(
+        chapterId: Long?,
+        index: Int,
+    ): Int {
         val lone = synchronized(lock) { loneIndices[chapterId]?.lower(index) } ?: return 1
         return lone + 1
     }
@@ -711,7 +757,10 @@ open class WebGpuViewer(
      * as read; a pair resting on page order needs the same shape - halves of one sheet scan alike.
      * Undecoded pairs anyway, or a loading page draws its ring mid-screen.
      */
-    private fun canPairShapes(anchor: ViewerReaderPage, partner: ViewerReaderPage): Boolean {
+    private fun canPairShapes(
+        anchor: ViewerReaderPage,
+        partner: ViewerReaderPage,
+    ): Boolean {
         if (anchor.taggedSpreadPosition != null && partner.taggedSpreadPosition != null) return true
         val a = anchor.aspectRatio ?: return true
         val b = partner.aspectRatio ?: return true
@@ -849,11 +898,12 @@ open class WebGpuViewer(
                 }
             }
         }
-        val common = if (isContinuous) {
-            settingsViewModel.webgpuLongStrip.map { it.common }
-        } else {
-            settingsViewModel.webgpuPaged.map { it.common }
-        }
+        val common =
+            if (isContinuous) {
+                settingsViewModel.webgpuLongStrip.map { it.common }
+            } else {
+                settingsViewModel.webgpuPaged.map { it.common }
+            }
         common.distinctUntilChanged().collectChanges(scope) { old, new ->
             if (old?.doubleTapGesturesDisabled != new.doubleTapGesturesDisabled) {
                 viewerState.doubleTapGesturesEnabled = !new.doubleTapGesturesDisabled
@@ -885,25 +935,29 @@ open class WebGpuViewer(
 
         val isDual = isDualPageMode()
         viewerState.apply {
-            transition = when (if (isDual) pageSettings.transitionAnimationDual else pageSettings.transitionAnimation) {
-                TransitionAnimation.BASIC -> if (isVertical) TransitionBasic.Vertical else TransitionBasic
-                TransitionAnimation.FLIP -> TransitionFlip
-                TransitionAnimation.FLIP_LEFT -> TransitionFlipLeft
-                TransitionAnimation.FLIP_RIGHT -> TransitionFlipRight
-                TransitionAnimation.STACK_LEFT -> TransitionStackLeft
-                TransitionAnimation.STACK_RIGHT -> TransitionStackRight
-                TransitionAnimation.STACK_UP -> TransitionStackUp
-                TransitionAnimation.STACK_DOWN -> TransitionStackDown
-                TransitionAnimation.SPHERE -> TransitionSphere
-                TransitionAnimation.CUBE_INSIDE -> TransitionCube
-                TransitionAnimation.CUBE_OUTSIDE -> TransitionCubeOuter
-                TransitionAnimation.FADE -> TransitionFade
-                TransitionAnimation.FADE_WHITE -> TransitionFadeWhite
-                TransitionAnimation.NONE -> TransitionNone
-            }
+            transition =
+                when (if (isDual) pageSettings.transitionAnimationDual else pageSettings.transitionAnimation) {
+                    TransitionAnimation.BASIC -> if (isVertical) TransitionBasic.Vertical else TransitionBasic
+                    TransitionAnimation.FLIP -> TransitionFlip
+                    TransitionAnimation.FLIP_LEFT -> TransitionFlipLeft
+                    TransitionAnimation.FLIP_RIGHT -> TransitionFlipRight
+                    TransitionAnimation.STACK_LEFT -> TransitionStackLeft
+                    TransitionAnimation.STACK_RIGHT -> TransitionStackRight
+                    TransitionAnimation.STACK_UP -> TransitionStackUp
+                    TransitionAnimation.STACK_DOWN -> TransitionStackDown
+                    TransitionAnimation.SPHERE -> TransitionSphere
+                    TransitionAnimation.CUBE_INSIDE -> TransitionCube
+                    TransitionAnimation.CUBE_OUTSIDE -> TransitionCubeOuter
+                    TransitionAnimation.FADE -> TransitionFade
+                    TransitionAnimation.FADE_WHITE -> TransitionFadeWhite
+                    TransitionAnimation.NONE -> TransitionNone
+                }
 
             when (if (isDual) pageSettings.cutoutModeDual else pageSettings.cutoutMode) {
-                ReaderPreferences.CutoutMode.IGNORE -> avoidCutout = false
+                ReaderPreferences.CutoutMode.IGNORE -> {
+                    avoidCutout = false
+                }
+
                 ReaderPreferences.CutoutMode.AVOID -> {
                     avoidCutout = true
                     alwaysAvoidCutout = false
@@ -960,7 +1014,10 @@ open class WebGpuViewer(
     private val downscaler = SamplerSlot(Sampler::box) { viewerState.downscaler = it }
 
     // Main thread only.
-    private inner class SamplerSlot(private val default: () -> Sampler, private val assign: (Sampler) -> Unit) {
+    private inner class SamplerSlot(
+        private val default: () -> Sampler,
+        private val assign: (Sampler) -> Unit,
+    ) {
         private var job: Job? = null
 
         /** [shader]'s file and the sampler read from it, at its defaults. */
@@ -972,33 +1029,39 @@ open class WebGpuViewer(
             val base = loaded?.takeIf { shader != null && it.first == shader.file }?.second
             if (shader != null && base != null) {
                 // Each value rebuilds pipelines and drops the tiles; a slider sends one per step.
-                job = scope.launch {
-                    delay(RETUNE_DELAY_MS.milliseconds)
-                    assign(WebGpuShaders.applyValues(base, shader))
-                }
+                job =
+                    scope.launch {
+                        delay(RETUNE_DELAY_MS.milliseconds)
+                        assign(WebGpuShaders.applyValues(base, shader))
+                    }
                 return
             }
-            job = scope.launch {
-                // default() reads a resource.
-                val (read, sampler) = withContext(Dispatchers.IO) {
-                    val read = shader?.let {
-                        try {
-                            WebGpuShaders.loadSampler(activity, it)
-                        } catch (e: Exception) {
-                            logcat(LogPriority.ERROR, e) { "sampler ${it.name}" }
-                            null
+            job =
+                scope.launch {
+                    // default() reads a resource.
+                    val (read, sampler) =
+                        withContext(Dispatchers.IO) {
+                            val read =
+                                shader?.let {
+                                    try {
+                                        WebGpuShaders.loadSampler(activity, it)
+                                    } catch (e: Exception) {
+                                        logcat(LogPriority.ERROR, e) { "sampler ${it.name}" }
+                                        null
+                                    }
+                                }
+                            read to if (shader != null && read != null) WebGpuShaders.applyValues(read, shader) else default()
                         }
-                    }
-                    read to if (shader != null && read != null) WebGpuShaders.applyValues(read, shader) else default()
+                    loaded = if (shader != null && read != null) shader.file to read else null
+                    assign(sampler)
                 }
-                loaded = if (shader != null && read != null) shader.file to read else null
-                assign(sampler)
-            }
         }
     }
 
     // Main thread only.
-    private inner class FilterSlot(private val assign: (List<ImageFilterWgsl>) -> Unit) {
+    private inner class FilterSlot(
+        private val assign: (List<ImageFilterWgsl>) -> Unit,
+    ) {
         private var job: Job? = null
         private var retune: Job? = null
         private var loaded: List<Pair<WebGpuShader, ImageFilterWgsl>> = emptyList()
@@ -1007,35 +1070,39 @@ open class WebGpuViewer(
             retune?.cancel()
             if (job?.isActive != true && loaded.map { it.first.file } == shaders.map { it.file }) {
                 // Each value rebuilds pipelines on the render thread; a slider sends one per step.
-                retune = scope.launch {
-                    delay(RETUNE_DELAY_MS.milliseconds)
-                    loaded = loaded.zip(shaders) { (_, filter), shader ->
-                        WebGpuShaders.applyValues(filter, shader)
-                        shader to filter
+                retune =
+                    scope.launch {
+                        delay(RETUNE_DELAY_MS.milliseconds)
+                        loaded =
+                            loaded.zip(shaders) { (_, filter), shader ->
+                                WebGpuShaders.applyValues(filter, shader)
+                                shader to filter
+                            }
                     }
-                }
                 return
             }
             // Else an older, slower load could land last.
             job?.cancel()
-            job = scope.launch {
-                val fresh = load(shaders)
-                loaded = fresh
-                assign(fresh.map { it.second })
-            }
+            job =
+                scope.launch {
+                    val fresh = load(shaders)
+                    loaded = fresh
+                    assign(fresh.map { it.second })
+                }
         }
 
         /** Fresh instances: one belongs to one viewer and one chain. Skips any that fail to load. */
-        private suspend fun load(shaders: List<WebGpuShader>) = withContext(Dispatchers.IO) {
-            shaders.mapNotNull { shader ->
-                try {
-                    shader to WebGpuShaders.load(activity, shader)
-                } catch (e: Exception) {
-                    logcat(LogPriority.ERROR, e) { "filter ${shader.name}" }
-                    null
+        private suspend fun load(shaders: List<WebGpuShader>) =
+            withContext(Dispatchers.IO) {
+                shaders.mapNotNull { shader ->
+                    try {
+                        shader to WebGpuShaders.load(activity, shader)
+                    } catch (e: Exception) {
+                        logcat(LogPriority.ERROR, e) { "filter ${shader.name}" }
+                        null
+                    }
                 }
             }
-        }
     }
 
     override fun destroy() {
@@ -1075,7 +1142,10 @@ open class WebGpuViewer(
     // A step of the library's own pinch, which is private: the page moves by the focus' offset from the screen's
     // centre, in screens, times the change in 1 / scale. Unlike a pinch it never zooms out past the fit, as with no
     // finger to lift nothing would snap it back.
-    override fun zoomBy(factor: Float, focus: Offset) {
+    override fun zoomBy(
+        factor: Float,
+        focus: Offset,
+    ) {
         val page = viewerState.getPage(0) ?: return
         if (viewerState.width <= 0 || viewerState.height <= 0) return
         val scale = (page.scale * factor).coerceIn(page.homeScale, page.maxScale)
@@ -1111,9 +1181,10 @@ open class WebGpuViewer(
             // Undispatched for the HTTP loader, which queues before suspending, so requests queue in
             // order. Other loaders may work first, which mustn't happen here under the lock.
             val start = if (loader is HttpPageLoader) CoroutineStart.UNDISPATCHED else CoroutineStart.DEFAULT
-            loadJobs[pageKey(page)] = scope.launch(Dispatchers.IO, start = start) {
-                loader.loadPage(page.page)
-            }
+            loadJobs[pageKey(page)] =
+                scope.launch(Dispatchers.IO, start = start) {
+                    loader.loadPage(page.page)
+                }
         }
     }
 
@@ -1126,7 +1197,8 @@ open class WebGpuViewer(
             cleanupImage(old)
             if (page.state != PageState.LOADING) page.state = PageState.IDLE
         }
-        page.page.chapter.pageLoader?.retryPage(page.page)
+        page.page.chapter.pageLoader
+            ?.retryPage(page.page)
         synchronized(lock) {
             if (pageInCache(page)) queueForDecode(page, prioritize = true)
         }
@@ -1135,10 +1207,11 @@ open class WebGpuViewer(
 
     /** Downloads [page] if needed, then re-queues it for decode once ready. */
     private fun startPageLoad(page: ViewerReaderPage) {
-        val loader = page.page.chapter.pageLoader ?: run {
-            synchronized(lock) { if (pageInCache(page)) page.state = PageState.IDLE }
-            return
-        }
+        val loader =
+            page.page.chapter.pageLoader ?: run {
+                synchronized(lock) { if (pageInCache(page)) page.state = PageState.IDLE }
+                return
+            }
 
         if (page.page.status == Page.State.Ready) {
             synchronized(lock) {
@@ -1161,73 +1234,81 @@ open class WebGpuViewer(
             requestDownload(page)
         }
 
-        val watch = scope.launch(start = CoroutineStart.LAZY) {
-            try {
-                val downloadProgressJob = launch {
-                    page.page.progressFlow.collect { value ->
-                        // Set under the lookup's lock, or an eviction's cleanup() lands between.
-                        synchronized(lock) {
-                            if (!pageInCache(page)) return@collect
-                            (page.imagePage as? ProgressPage)?.progress = value / 100f
+        val watch =
+            scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    val downloadProgressJob =
+                        launch {
+                            page.page.progressFlow.collect { value ->
+                                // Set under the lookup's lock, or an eviction's cleanup() lands between.
+                                synchronized(lock) {
+                                    if (!pageInCache(page)) return@collect
+                                    (page.imagePage as? ProgressPage)?.progress = value / 100f
+                                }
+                            }
+                        }
+
+                    page.page.statusFlow
+                        .takeWhile { state ->
+                            // Evicted: stop watching, rather than holding the page until the download ends.
+                            if (!synchronized(lock) { pageInCache(page) }) return@takeWhile false
+
+                            when (state) {
+                                Page.State.Queue, Page.State.LoadPage -> {
+                                    true
+                                }
+
+                                Page.State.DownloadImage -> {
+                                    page.page.downloadStream?.let { startStreamDecode(page, it) }
+                                    true
+                                }
+
+                                is Page.State.Error -> {
+                                    logcat(LogPriority.ERROR) { "Page load error: ${state.error}" }
+                                    false
+                                }
+
+                                Page.State.Ready -> {
+                                    false
+                                }
+                            }
+                        }.collect {}
+
+                    downloadProgressJob.cancel()
+
+                    synchronized(lock) {
+                        val status = page.page.status
+                        if (pageInCache(page) && status is Page.State.Error && !page.streaming) {
+                            val old = page.imagePage
+                            if (old is ProgressPage) {
+                                page.imagePage = ErrorPage(this@WebGpuViewer, page, status.error)
+                                cleanupImage(old)
+                                viewerState.invalidate()
+                            }
+                        }
+                        if (pageInCache(page) && page.state == PageState.LOADING) {
+                            page.state = PageState.IDLE
+                            if (page.page.status == Page.State.Ready && !page.isDecoded && !page.streaming) {
+                                queueForDecode(
+                                    page,
+                                    prioritize = currentPage?.let { pageKey(it) == pageKey(page) } ?: false,
+                                )
+                            }
                         }
                     }
-                }
-
-                page.page.statusFlow.takeWhile { state ->
-                    // Evicted: stop watching, rather than holding the page until the download ends.
-                    if (!synchronized(lock) { pageInCache(page) }) return@takeWhile false
-
-                    when (state) {
-                        Page.State.Queue, Page.State.LoadPage -> true
-                        Page.State.DownloadImage -> {
-                            page.page.downloadStream?.let { startStreamDecode(page, it) }
-                            true
-                        }
-
-                        is Page.State.Error -> {
-                            logcat(LogPriority.ERROR) { "Page load error: ${state.error}" }
-                            false
-                        }
-
-                        Page.State.Ready -> false
+                } catch (e: CancellationException) {
+                    // Reset or destroy; whoever cancelled has already put the state right.
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "startPageLoad error" }
+                    synchronized(lock) { if (pageInCache(page)) page.state = PageState.IDLE }
+                } finally {
+                    val self = coroutineContext[Job]
+                    synchronized(lock) {
+                        if (watchJobs[pageKey(page)] === self) watchJobs.remove(pageKey(page))
                     }
-                }.collect {}
-
-                downloadProgressJob.cancel()
-
-                synchronized(lock) {
-                    val status = page.page.status
-                    if (pageInCache(page) && status is Page.State.Error && !page.streaming) {
-                        val old = page.imagePage
-                        if (old is ProgressPage) {
-                            page.imagePage = ErrorPage(this@WebGpuViewer, page, status.error)
-                            cleanupImage(old)
-                            viewerState.invalidate()
-                        }
-                    }
-                    if (pageInCache(page) && page.state == PageState.LOADING) {
-                        page.state = PageState.IDLE
-                        if (page.page.status == Page.State.Ready && !page.isDecoded && !page.streaming) {
-                            queueForDecode(
-                                page,
-                                prioritize = currentPage?.let { pageKey(it) == pageKey(page) } ?: false,
-                            )
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                // Reset or destroy; whoever cancelled has already put the state right.
-                throw e
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "startPageLoad error" }
-                synchronized(lock) { if (pageInCache(page)) page.state = PageState.IDLE }
-            } finally {
-                val self = coroutineContext[Job]
-                synchronized(lock) {
-                    if (watchJobs[pageKey(page)] === self) watchJobs.remove(pageKey(page))
                 }
             }
-        }
         synchronized(lock) {
             watchJobs.remove(pageKey(page))?.cancel()
             watchJobs[pageKey(page)] = watch
@@ -1241,10 +1322,11 @@ open class WebGpuViewer(
             return
         }
 
-        val stream = page.page.stream?.invoke() ?: run {
-            synchronized(lock) { if (pageInCache(page)) page.state = PageState.IDLE }
-            return
-        }
+        val stream =
+            page.page.stream?.invoke() ?: run {
+                synchronized(lock) { if (pageInCache(page)) page.state = PageState.IDLE }
+                return
+            }
 
         stream.use { input ->
             synchronized(lock) {
@@ -1277,26 +1359,31 @@ open class WebGpuViewer(
     }
 
     /** Decodes [page] while it downloads; on failure the whole-file decode takes over. */
-    private fun startStreamDecode(page: ViewerReaderPage, live: DownloadStream) {
+    private fun startStreamDecode(
+        page: ViewerReaderPage,
+        live: DownloadStream,
+    ) {
         synchronized(lock) {
             if (!pageInCache(page) || page.isDecoded || page.streamedFrom?.get() === live) return
             page.streamedFrom = WeakReference(live)
         }
         scope.launch(streamDispatcher) {
-            val claimed = synchronized(lock) {
-                val ok = pageInCache(page) && !page.isDecoded && page.page.status == Page.State.DownloadImage
-                if (ok) page.streaming = true
-                ok
-            }
+            val claimed =
+                synchronized(lock) {
+                    val ok = pageInCache(page) && !page.isDecoded && page.page.status == Page.State.DownloadImage
+                    if (ok) page.streaming = true
+                    ok
+                }
             if (!claimed) return@launch
             // Paced by the download, so this is mostly how long that took.
             val started = SystemClock.uptimeMillis()
             try {
                 live.reader().use { reader ->
                     // available() 0 stops the read after the header.
-                    val headerOnly = object : FilterInputStream(reader) {
-                        override fun available() = 0
-                    }
+                    val headerOnly =
+                        object : FilterInputStream(reader) {
+                            override fun available() = 0
+                        }
                     logcat(LogPriority.INFO) { "Decoding while downloading ${pageName(page)}" }
                     val chunk = ByteArray(STREAM_CHUNK)
                     ImageDecoder.open(headerOnly, complete = false).let { dec ->
@@ -1381,27 +1468,29 @@ open class WebGpuViewer(
     ) {
         // The decoder hands the map over unapplied - see ImageDecoder.Gainmap - because how
         // much of it to use depends on the display, so the viewer applies it.
-        fun ImageDecoder.Gainmap.toInput() = let {
-            GainmapInput(
-                pixels = it.pixels,
-                width = it.width,
-                height = it.height,
-                channels = it.channels,
-                gamma = it.gamma,
-                minContentBoost = it.minContentBoost,
-                maxContentBoost = it.maxContentBoost,
-                offsetSdr = it.offsetSdr,
-                offsetHdr = it.offsetHdr,
-            )
-        }
+        fun ImageDecoder.Gainmap.toInput() =
+            let {
+                GainmapInput(
+                    pixels = it.pixels,
+                    width = it.width,
+                    height = it.height,
+                    channels = it.channels,
+                    gamma = it.gamma,
+                    minContentBoost = it.minContentBoost,
+                    maxContentBoost = it.maxContentBoost,
+                    offsetSdr = it.offsetSdr,
+                    offsetHdr = it.offsetHdr,
+                )
+            }
 
         if (isDualPageMode()) {
-            page.taggedSpreadPosition = when (dec.getTag("PageName")) {
-                "Left" -> SpreadPosition.LEFT
-                "Right" -> SpreadPosition.RIGHT
-                null -> null
-                else -> SpreadPosition.SINGLE
-            }
+            page.taggedSpreadPosition =
+                when (dec.getTag("PageName")) {
+                    "Left" -> SpreadPosition.LEFT
+                    "Right" -> SpreadPosition.RIGHT
+                    null -> null
+                    else -> SpreadPosition.SINGLE
+                }
         }
 
         val backgroundColor = if (general.automaticBackground) null else readerBackgroundColor()
@@ -1413,12 +1502,13 @@ open class WebGpuViewer(
         suspend fun nextWhole(onPartial: (suspend (ImageDecoder.Frame) -> Unit)? = null): ImageDecoder.Frame? {
             while (true) {
                 if (!synchronized(lock) { pageInCache(page) }) return null
-                val f = try {
-                    dec.decodeNext()
-                } catch (e: ImageDecoder.NeedMoreDataException) {
-                    if (!feed()) throw e
-                    continue
-                }
+                val f =
+                    try {
+                        dec.decodeNext()
+                    } catch (e: ImageDecoder.NeedMoreDataException) {
+                        if (!feed()) throw e
+                        continue
+                    }
                 if (!f.partial) return f
                 // A partial views the decoder's canvas, valid only until the next step.
                 f.use { if (onPartial != null && previewing) onPartial(it) }
@@ -1433,31 +1523,34 @@ open class WebGpuViewer(
             if (!previewing || !f.changed) return
             val shown = preview
             if (shown == null) {
-                val single = ImagePage.ImageSingle(
-                    Image(
-                        f.image,
-                        f.width,
-                        f.height,
-                        createMipMaps = false,
-                        backgroundColor = backgroundColor ?: readerBackgroundColor(),
-                    ),
-                ).apply {
-                    // The tile cache would go stale.
-                    highQuality = false
-                    isPlaceholder = true
-                }
-                val installed = synchronized(lock) {
-                    val old = page.imagePage
-                    (pageInCache(page) && old is ProgressPage && !old.destroyed).also { ok ->
-                        if (!ok) return@also
-                        page.preview = single
-                        page.imagePage = single
-                        cleanupImage(old)
-                        if (old.isOnScreen) single.fadeIn()
-                        if (!isDualPageMode() && !applyWideZoomIfNeeded(single)) applyFitModeAnchor(single)
-                        viewerState.invalidate()
+                val single =
+                    ImagePage
+                        .ImageSingle(
+                            Image(
+                                f.image,
+                                f.width,
+                                f.height,
+                                createMipMaps = false,
+                                backgroundColor = backgroundColor ?: readerBackgroundColor(),
+                            ),
+                        ).apply {
+                            // The tile cache would go stale.
+                            highQuality = false
+                            isPlaceholder = true
+                        }
+                val installed =
+                    synchronized(lock) {
+                        val old = page.imagePage
+                        (pageInCache(page) && old is ProgressPage && !old.destroyed).also { ok ->
+                            if (!ok) return@also
+                            page.preview = single
+                            page.imagePage = single
+                            cleanupImage(old)
+                            if (old.isOnScreen) single.fadeIn()
+                            if (!isDualPageMode() && !applyWideZoomIfNeeded(single)) applyFitModeAnchor(single)
+                            viewerState.invalidate()
+                        }
                     }
-                }
                 if (installed) preview = single else single.cleanup()
                 previewing = installed
             } else {
@@ -1489,12 +1582,13 @@ open class WebGpuViewer(
                     if (!synchronized(lock) { pageInCache(page) }) return
                 }
                 if (dec.hasNext) {
-                    secondFrame = try {
-                        nextWhole() ?: return
-                    } catch (e: ImageDecoder.DecodeException) {
-                        logcat(LogPriority.DEBUG) { "Treating as a still: ${e.message}" }
-                        null
-                    }
+                    secondFrame =
+                        try {
+                            nextWhole() ?: return
+                        } catch (e: ImageDecoder.DecodeException) {
+                            logcat(LogPriority.DEBUG) { "Treating as a still: ${e.message}" }
+                            null
+                        }
                 }
             }
             val animated = if (streaming) secondFrame != null else dec.hasNext
@@ -1502,22 +1596,24 @@ open class WebGpuViewer(
             val mipMaps = !animated && viewerState.imageFilters.isEmpty()
 
             // A gain map belongs to a still; its headroom is the map's, not the decoder's.
-            val gainmap = if (!animated && dec.hdrKind == ImageDecoder.HdrKind.GAINMAP) {
-                dec.getGainmap()
-            } else {
-                null
-            }
+            val gainmap =
+                if (!animated && dec.hdrKind == ImageDecoder.HdrKind.GAINMAP) {
+                    dec.getGainmap()
+                } else {
+                    null
+                }
             val hdrHeadroom = gainmap?.headroomStops ?: dec.hdrHeadroom
 
             // Only trim when not animated and not in dual page mode
-            val trimColors = if (!animated && cropBorders && !isDualPageMode()) {
-                listOf(
-                    floatArrayOf(1f, 1f, 1f),
-                    floatArrayOf(0f, 0f, 0f),
-                )
-            } else {
-                null
-            }
+            val trimColors =
+                if (!animated && cropBorders && !isDualPageMode()) {
+                    listOf(
+                        floatArrayOf(1f, 1f, 1f),
+                        floatArrayOf(0f, 0f, 0f),
+                    )
+                } else {
+                    null
+                }
             val crop = trimColors != null && !isContinuous && webgpuPaged.page.cropInsteadOfZoom
 
             // The preview's textures become the image, or frame 0; one since replaced or freed
@@ -1525,68 +1621,76 @@ open class WebGpuViewer(
             val shown = preview?.takeIf { synchronized(lock) { page.imagePage === it && !it.destroyed } }
             // Only a page the reader hasn't moved re-homes for its trim, unless a crop resizes it.
             val wasHome = shown?.atHome == true
-            val firstImage = shown?.image?.also {
-                it.update(firstFrame.image)
-                if (mipMaps) it.createMipMaps(firstFrame.image)
-                it.measure(firstFrame.image, trimColors, trimThreshold = 0.15f, backgroundColor = backgroundColor)
-                it.crop = crop
-            } ?: Image(
-                firstFrame.image,
-                firstFrame.width,
-                firstFrame.height,
-                createMipMaps = mipMaps,
-                trimColors = trimColors,
-                trimThreshold = 0.15f,
-                backgroundColor = backgroundColor,
-                hdr = dec.isHdr,
-                hdrHeadroom = hdrHeadroom,
-                gainmap = gainmap?.toInput(),
-            ).also {
-                it.crop = crop
-                orphan = it
-            }
+            val firstImage =
+                shown?.image?.also {
+                    it.update(firstFrame.image)
+                    if (mipMaps) it.createMipMaps(firstFrame.image)
+                    it.measure(firstFrame.image, trimColors, trimThreshold = 0.15f, backgroundColor = backgroundColor)
+                    it.crop = crop
+                } ?: Image(
+                    firstFrame.image,
+                    firstFrame.width,
+                    firstFrame.height,
+                    createMipMaps = mipMaps,
+                    trimColors = trimColors,
+                    trimThreshold = 0.15f,
+                    backgroundColor = backgroundColor,
+                    hdr = dec.isHdr,
+                    hdrHeadroom = hdrHeadroom,
+                    gainmap = gainmap?.toInput(),
+                ).also {
+                    it.crop = crop
+                    orphan = it
+                }
             val firstDuration = firstFrame.duration
             firstFrame.close()
 
             synchronized(lock) {
-                val target = when {
-                    // Evicted.
-                    !pageInCache(page) -> null
-
-                    // The preview becomes the image in place, keeping pan and zoom - unless
-                    // something replaced it meanwhile.
-                    shown != null -> shown.takeIf { page.imagePage === it && !it.destroyed }?.also {
-                        page.preview = null
-                        it.isPlaceholder = false
-                        // Tiles for a still; an animation swaps images every frame.
-                        it.highQuality = !animated
-                        // Else a crop's new size would keep the old size's home and limits.
-                        if ((wasHome || crop) && firstImage.trim != null && !isDualPageMode()) rehome(it)
-                        // Bumps frameVersion, so a transition's cached render of the preview is stale.
-                        it.invalidate()
-                    }
-
-                    // A new page in the placeholder's place.
-                    !page.isDecoded && !page.imagePage.destroyed -> {
-                        val imagePage = ImagePage.ImageSingle(firstImage)
-                        orphan = null
-                        val old = page.imagePage
-                        // A failed stream's preview is already showing.
-                        val fromPreview = old === page.preview
-                        page.imagePage = imagePage
-                        page.preview = null
-                        cleanupImage(old)
-                        // Fade up from the placeholder's colour, if that placeholder was on screen -
-                        // one that decoded out of view has nothing left to fade from.
-                        if (old.isOnScreen && !fromPreview) imagePage.fadeIn()
-                        if (!isDualPageMode() && !applyWideZoomIfNeeded(imagePage)) {
-                            applyFitModeAnchor(imagePage)
+                val target =
+                    when {
+                        // Evicted.
+                        !pageInCache(page) -> {
+                            null
                         }
-                        imagePage
-                    }
 
-                    else -> null
-                }
+                        // The preview becomes the image in place, keeping pan and zoom - unless
+                        // something replaced it meanwhile.
+                        shown != null -> {
+                            shown.takeIf { page.imagePage === it && !it.destroyed }?.also {
+                                page.preview = null
+                                it.isPlaceholder = false
+                                // Tiles for a still; an animation swaps images every frame.
+                                it.highQuality = !animated
+                                // Else a crop's new size would keep the old size's home and limits.
+                                if ((wasHome || crop) && firstImage.trim != null && !isDualPageMode()) rehome(it)
+                                // Bumps frameVersion, so a transition's cached render of the preview is stale.
+                                it.invalidate()
+                            }
+                        }
+
+                        // A new page in the placeholder's place.
+                        !page.isDecoded && !page.imagePage.destroyed -> {
+                            val imagePage = ImagePage.ImageSingle(firstImage)
+                            orphan = null
+                            val old = page.imagePage
+                            // A failed stream's preview is already showing.
+                            val fromPreview = old === page.preview
+                            page.imagePage = imagePage
+                            page.preview = null
+                            cleanupImage(old)
+                            // Fade up from the placeholder's colour, if that placeholder was on screen -
+                            // one that decoded out of view has nothing left to fade from.
+                            if (old.isOnScreen && !fromPreview) imagePage.fadeIn()
+                            if (!isDualPageMode() && !applyWideZoomIfNeeded(imagePage)) {
+                                applyFitModeAnchor(imagePage)
+                            }
+                            imagePage
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
                 if (pageInCache(page)) page.state = PageState.IDLE
                 target?.also { installedPage ->
                     if (animated) {
@@ -1603,17 +1707,18 @@ open class WebGpuViewer(
                         }
                         installedPage.animate(firstDuration, release) {
                             withContext(animationDispatcher) {
-                                val f = ahead?.also { ahead = null } ?: if (dec.hasNext) {
-                                    val started = SystemClock.uptimeMillis()
-                                    dec.decodeNext().also {
-                                        logcat(LogPriority.DEBUG) {
-                                            "Decoded frame ${it.index} of $name in " +
-                                                "${SystemClock.uptimeMillis() - started} ms"
+                                val f =
+                                    ahead?.also { ahead = null } ?: if (dec.hasNext) {
+                                        val started = SystemClock.uptimeMillis()
+                                        dec.decodeNext().also {
+                                            logcat(LogPriority.DEBUG) {
+                                                "Decoded frame ${it.index} of $name in " +
+                                                    "${SystemClock.uptimeMillis() - started} ms"
+                                            }
                                         }
+                                    } else {
+                                        null
                                     }
-                                } else {
-                                    null
-                                }
                                 f?.let { AnimationFrame(it.image, it.duration) { it.close() } }
                             }
                         }
@@ -1666,19 +1771,21 @@ open class WebGpuViewer(
 
         val image = page.image ?: return false
 
-        val aspectRatio = min(
-            page.trimWidth.toFloat() / page.trimHeight.toFloat(),
-            image.width.toFloat() / image.height.toFloat(),
-        )
+        val aspectRatio =
+            min(
+                page.trimWidth.toFloat() / page.trimHeight.toFloat(),
+                image.width.toFloat() / image.height.toFloat(),
+            )
 
         // not wide enough
         if (aspectRatio < 1.1) return false
 
         // Wide page: half of it is wider than the screen aspect ratio or matches a decoded neighbour's shape
-        val isWide = listOf(viewerPageFor(page)?.prev, viewerPageFor(page)?.next)
-            .mapNotNull { (it as? ViewerReaderPage)?.aspectRatio }
-            .any { abs(aspectRatio / 2f - it) <= pairAspectTolerance } ||
-            (aspectRatio > 2f * screenW.toFloat() / screenH)
+        val isWide =
+            listOf(viewerPageFor(page)?.prev, viewerPageFor(page)?.next)
+                .mapNotNull { (it as? ViewerReaderPage)?.aspectRatio }
+                .any { abs(aspectRatio / 2f - it) <= pairAspectTolerance } ||
+                (aspectRatio > 2f * screenW.toFloat() / screenH)
         if (!isWide) return false
 
         page.parent = viewerState
@@ -1691,11 +1798,12 @@ open class WebGpuViewer(
         val minX = page.minX(page.homeScale)
         val maxX = page.maxX(page.homeScale)
 
-        page.x = when (imageZoomType) {
-            ZoomStartPosition.LEFT -> maxX
-            ZoomStartPosition.RIGHT -> minX
-            ZoomStartPosition.CENTER -> 0f
-        }
+        page.x =
+            when (imageZoomType) {
+                ZoomStartPosition.LEFT -> maxX
+                ZoomStartPosition.RIGHT -> minX
+                ZoomStartPosition.CENTER -> 0f
+            }
 
         page.y = page.homeY
 
@@ -1722,11 +1830,12 @@ open class WebGpuViewer(
 
         page.parent = viewerState
 
-        page.homeScale = when (scaleType) {
-            ReaderPreferences.ScaleType.FIT_WIDTH -> screenW / w
-            ReaderPreferences.ScaleType.FIT_HEIGHT -> screenH / h
-            else -> 1f
-        }.coerceAtLeast(0.01f)
+        page.homeScale =
+            when (scaleType) {
+                ReaderPreferences.ScaleType.FIT_WIDTH -> screenW / w
+                ReaderPreferences.ScaleType.FIT_HEIGHT -> screenH / h
+                else -> 1f
+            }.coerceAtLeast(0.01f)
 
         page.scale = page.homeScale
 
@@ -1739,16 +1848,20 @@ open class WebGpuViewer(
         val minX = page.minX(page.homeScale)
         val maxX = page.maxX(page.homeScale)
 
-        page.x = when (imageZoomType) {
-            ZoomStartPosition.LEFT -> maxX
-            ZoomStartPosition.RIGHT -> minX
-            ZoomStartPosition.CENTER -> 0f
-        }
+        page.x =
+            when (imageZoomType) {
+                ZoomStartPosition.LEFT -> maxX
+                ZoomStartPosition.RIGHT -> minX
+                ZoomStartPosition.CENTER -> 0f
+            }
 
         page.y = page.homeY
     }
 
-    protected fun preloadPage(page: ViewerPage, prioritize: Boolean = false) {
+    protected fun preloadPage(
+        page: ViewerPage,
+        prioritize: Boolean = false,
+    ) {
         synchronized(lock) {
             val cachedPage = findInCache(pageKey(page)) ?: return
             if (cachedPage is ViewerReaderPage) {
@@ -1802,9 +1915,15 @@ open class WebGpuViewer(
                     return
                 }
 
-                PageState.DECODING -> return
+                PageState.DECODING -> {
+                    return
+                }
+
                 // Ready requeues it, once downloaded.
-                PageState.QUEUED -> decodeQueue.remove(cachedPage)
+                PageState.QUEUED -> {
+                    decodeQueue.remove(cachedPage)
+                }
+
                 PageState.IDLE -> {}
             }
             cachedPage.state = PageState.IDLE
@@ -1936,35 +2055,44 @@ open class WebGpuViewer(
 
         if (previousPage == null) return
 
-        val direction = when (previousPage) {
-            is ViewerReaderPage if newPage is ViewerReaderPage -> if (previousPage.page.chapter ==
-                newPage.page.chapter
-            ) {
-                (newPage.page.index - previousPage.page.index).coerceIn(-1, 1)
-            } else if (previousPage.page.chapter == newPage.prevChapter) {
-                1
-            } else {
-                -1
-            }
+        val direction =
+            when (previousPage) {
+                is ViewerReaderPage if newPage is ViewerReaderPage -> {
+                    if (previousPage.page.chapter ==
+                        newPage.page.chapter
+                    ) {
+                        (newPage.page.index - previousPage.page.index).coerceIn(-1, 1)
+                    } else if (previousPage.page.chapter == newPage.prevChapter) {
+                        1
+                    } else {
+                        -1
+                    }
+                }
 
-            is ViewerTransitionPage if newPage is ViewerReaderPage -> if (previousPage.nextChapter ==
-                newPage.page.chapter
-            ) {
-                1
-            } else {
-                -1
-            }
+                is ViewerTransitionPage if newPage is ViewerReaderPage -> {
+                    if (previousPage.nextChapter ==
+                        newPage.page.chapter
+                    ) {
+                        1
+                    } else {
+                        -1
+                    }
+                }
 
-            is ViewerReaderPage if newPage is ViewerTransitionPage -> if (previousPage.page.chapter ==
-                newPage.prevChapter
-            ) {
-                1
-            } else {
-                -1
-            }
+                is ViewerReaderPage if newPage is ViewerTransitionPage -> {
+                    if (previousPage.page.chapter ==
+                        newPage.prevChapter
+                    ) {
+                        1
+                    } else {
+                        -1
+                    }
+                }
 
-            else -> 0
-        }
+                else -> {
+                    0
+                }
+            }
 
         if (direction != 0 && fromSpread != null) {
             animateTurn(direction, fromSpread)
@@ -1974,7 +2102,10 @@ open class WebGpuViewer(
     }
 
     /** How a [moveToPage] turn is shown. [direction] is 1 forward through the pages, -1 back. */
-    protected open fun animateTurn(direction: Int, fromSpread: ImagePage) {
+    protected open fun animateTurn(
+        direction: Int,
+        fromSpread: ImagePage,
+    ) {
         viewerState.transitionFromPage = fromSpread
         viewerState.animatePageTurn(if (isReversed) direction else -direction)
     }
@@ -2025,18 +2156,22 @@ open class WebGpuViewer(
     }
 
     /** Target anchor page one spread past [from], in [direction] (positive = forward). */
-    private fun nextPage(from: ViewerPage, direction: Int): ViewerPage? {
+    private fun nextPage(
+        from: ViewerPage,
+        direction: Int,
+    ): ViewerPage? {
         var page = getSpreadAnchor(from)
 
-        page = if (direction > 0) {
-            if (page is ViewerReaderPage && spreadPartner(page) != null) {
-                page.next?.next ?: return null
+        page =
+            if (direction > 0) {
+                if (page is ViewerReaderPage && spreadPartner(page) != null) {
+                    page.next?.next ?: return null
+                } else {
+                    page.next ?: return null
+                }
             } else {
-                page.next ?: return null
+                page.prev ?: return null
             }
-        } else {
-            page.prev ?: return null
-        }
 
         return getSpreadAnchor(page)
     }

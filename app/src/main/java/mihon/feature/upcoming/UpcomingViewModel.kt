@@ -47,60 +47,61 @@ class UpcomingViewModel(
     val getCategories: GetCategories,
     val upcomingPreferences: UpcomingPreferences,
 ) : ViewModel() {
-
     private val subscriberGate = SubscriberGate()
 
     val excludedCategories = upcomingPreferences.filterExcludedCategories
     val includedCategories = upcomingPreferences.filterIncludedCategories
 
-    private val selectedYearMonth = MutableStateFlow(
-        value = Clock.System.now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
-            .date
-            .yearMonth,
-    )
+    private val selectedYearMonth =
+        MutableStateFlow(
+            value =
+                Clock.System
+                    .now()
+                    .toLocalDateTime(TimeZone.currentSystemDefault())
+                    .date
+                    .yearMonth,
+        )
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val hasActiveFilters = getUpcomingItemPreferenceFlow()
-        .map { prefs ->
-            listOf(
-                prefs.filterIncludedCategories,
-                prefs.filterExcludedCategories,
-            )
-                .any { it.isNotEmpty() }
-        }
-        .distinctUntilChanged()
+    private val hasActiveFilters =
+        getUpcomingItemPreferenceFlow()
+            .map { prefs ->
+                listOf(
+                    prefs.filterIncludedCategories,
+                    prefs.filterExcludedCategories,
+                ).any { it.isNotEmpty() }
+            }.distinctUntilChanged()
 
-    private val upcoming = getUpcomingItemPreferenceFlow()
-        .distinctUntilChanged()
-        .flatMapLatest {
-            getUpcomingManga.subscribe(
-                excludedCategories = it.filterExcludedCategories,
-                includedCategories = it.filterIncludedCategories,
-            )
-        }
-        .distinctUntilChanged()
-        .map { it.toUpcomingUIModels() }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
+    private val upcoming =
+        getUpcomingItemPreferenceFlow()
+            .distinctUntilChanged()
+            .flatMapLatest {
+                getUpcomingManga.subscribe(
+                    excludedCategories = it.filterExcludedCategories,
+                    includedCategories = it.filterIncludedCategories,
+                )
+            }.distinctUntilChanged()
+            .map { it.toUpcomingUIModels() }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
 
-    val state: StateFlow<State> = combine(
-        upcoming,
-        selectedYearMonth,
-        dialog,
-        hasActiveFilters,
-    ) { upcoming, selectedYearMonth, dialog, hasActiveFilters ->
-        State(
-            selectedYearMonth = selectedYearMonth,
-            items = upcoming,
-            events = upcoming.toEvents(),
-            headerIndexes = upcoming.getHeaderIndexes(),
-            hasActiveFilters = hasActiveFilters,
-            dialog = dialog,
-        )
-    }
-        .stateIn(
+    val state: StateFlow<State> =
+        combine(
+            upcoming,
+            selectedYearMonth,
+            dialog,
+            hasActiveFilters,
+        ) { upcoming, selectedYearMonth, dialog, hasActiveFilters ->
+            State(
+                selectedYearMonth = selectedYearMonth,
+                items = upcoming,
+                events = upcoming.toEvents(),
+                headerIndexes = upcoming.getHeaderIndexes(),
+                hasActiveFilters = hasActiveFilters,
+                dialog = dialog,
+            )
+        }.stateIn(
             viewModelScope + subscriberGate,
             subscriberGate.whileSubscribed(5.seconds),
             State(selectedYearMonth = selectedYearMonth.value),
@@ -112,14 +113,18 @@ class UpcomingViewModel(
             .insertSeparatorsReversed { before, after ->
                 if (after != null) mangaCount++
 
-                val beforeDate = before?.manga
-                    ?.expectedNextUpdate
-                    ?.toLocalDateTime(TimeZone.currentSystemDefault())
-                    ?.date
-                val afterDate = after?.manga
-                    ?.expectedNextUpdate
-                    ?.toLocalDateTime(TimeZone.currentSystemDefault())
-                    ?.date
+                val beforeDate =
+                    before
+                        ?.manga
+                        ?.expectedNextUpdate
+                        ?.toLocalDateTime(TimeZone.currentSystemDefault())
+                        ?.date
+                val afterDate =
+                    after
+                        ?.manga
+                        ?.expectedNextUpdate
+                        ?.toLocalDateTime(TimeZone.currentSystemDefault())
+                        ?.date
 
                 if (beforeDate != afterDate && afterDate != null) {
                     UpcomingUIModel.Header(afterDate, mangaCount).also { mangaCount = 0 }
@@ -129,28 +134,25 @@ class UpcomingViewModel(
             }
     }
 
-    private fun List<UpcomingUIModel>.toEvents(): Map<LocalDate, Int> {
-        return filterIsInstance<UpcomingUIModel.Header>()
+    private fun List<UpcomingUIModel>.toEvents(): Map<LocalDate, Int> =
+        filterIsInstance<UpcomingUIModel.Header>()
             .associate { it.date to it.mangaCount }
-    }
 
-    private fun List<UpcomingUIModel>.getHeaderIndexes(): Map<LocalDate, Int> {
-        return fastMapIndexedNotNull { index, upcomingUIModel ->
+    private fun List<UpcomingUIModel>.getHeaderIndexes(): Map<LocalDate, Int> =
+        fastMapIndexedNotNull { index, upcomingUIModel ->
             if (upcomingUIModel is UpcomingUIModel.Header) {
                 upcomingUIModel.date to index
             } else {
                 null
             }
-        }
-            .toMap()
-    }
+        }.toMap()
 
     fun setSelectedYearMonth(yearMonth: YearMonth) {
         selectedYearMonth.update { yearMonth }
     }
 
-    private fun getUpcomingItemPreferenceFlow(): Flow<ItemPreferences> {
-        return combine(
+    private fun getUpcomingItemPreferenceFlow(): Flow<ItemPreferences> =
+        combine(
             upcomingPreferences.filterExcludedCategories.changes(),
             upcomingPreferences.filterIncludedCategories.changes(),
         ) { excluded, included ->
@@ -159,7 +161,6 @@ class UpcomingViewModel(
                 filterIncludedCategories = included,
             )
         }
-    }
 
     fun resetDialog() {
         dialog.update { null }
@@ -176,8 +177,13 @@ class UpcomingViewModel(
                 excludedCategories.getAndSet { it + category.id }
             }
 
-            in excludedCategories.get() -> excludedCategories.getAndSet { it - category.id }
-            else -> includedCategories.getAndSet { it + category.id }
+            in excludedCategories.get() -> {
+                excludedCategories.getAndSet { it - category.id }
+            }
+
+            else -> {
+                includedCategories.getAndSet { it + category.id }
+            }
         }
     }
 

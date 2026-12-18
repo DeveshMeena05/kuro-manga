@@ -15,9 +15,8 @@ class GetSourcesWithFavoriteCount(
     private val repository: SourceRepository,
     private val preferences: SourcePreferences,
 ) {
-
-    fun subscribe(): Flow<List<Pair<Source, Long>>> {
-        return combine(
+    fun subscribe(): Flow<List<Pair<Source, Long>>> =
+        combine(
             preferences.migrationSortingDirection.changes(),
             preferences.migrationSortingMode.changes(),
             repository.getSourcesWithFavoriteCount(),
@@ -26,7 +25,6 @@ class GetSourcesWithFavoriteCount(
                 .filterNot { it.first.isLocal() }
                 .sortedWith(sortFn(direction, mode))
         }
-    }
 
     private fun sortFn(
         direction: SetMigrateSorting.Direction,
@@ -36,11 +34,22 @@ class GetSourcesWithFavoriteCount(
             when (sorting) {
                 SetMigrateSorting.Mode.ALPHABETICAL -> {
                     when {
-                        a.first.isStub && !b.first.isStub -> -1
-                        b.first.isStub && !a.first.isStub -> 1
-                        else -> a.first.name.lowercase().compareToWithCollator(b.first.name.lowercase())
+                        a.first.isStub && !b.first.isStub -> {
+                            -1
+                        }
+
+                        b.first.isStub && !a.first.isStub -> {
+                            1
+                        }
+
+                        else -> {
+                            a.first.name
+                                .lowercase()
+                                .compareToWithCollator(b.first.name.lowercase())
+                        }
                     }
                 }
+
                 SetMigrateSorting.Mode.TOTAL -> {
                     when {
                         a.first.isStub && !b.first.isStub -> -1

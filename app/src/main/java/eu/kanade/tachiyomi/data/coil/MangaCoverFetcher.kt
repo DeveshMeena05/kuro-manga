@@ -55,7 +55,6 @@ class MangaCoverFetcher(
     private val callFactoryLazy: Lazy<Call.Factory>,
     private val imageLoader: ImageLoader,
 ) : Fetcher {
-
     private val diskCacheKey: String
         get() = diskCacheKeyLazy.value
 
@@ -73,30 +72,35 @@ class MangaCoverFetcher(
         if (url == null) error("No cover specified")
         return when (getResourceType(url)) {
             Type.File -> fileLoader(File(url.substringAfter("file://")))
+
             Type.URI -> fileUriLoader(url)
+
             // Requests for the same cover at different sizes or through Manga and MangaCover would each download it
             Type.URL -> concurrentRequests.apply(diskCacheKey) { httpLoader() }
+
             null -> error("Invalid image")
         }
     }
 
-    private fun fileLoader(file: File): FetchResult {
-        return SourceFetchResult(
-            source = ImageSource(
-                file = file.toOkioPath(),
-                fileSystem = FileSystem.SYSTEM,
-                diskCacheKey = diskCacheKey,
-            ),
+    private fun fileLoader(file: File): FetchResult =
+        SourceFetchResult(
+            source =
+                ImageSource(
+                    file = file.toOkioPath(),
+                    fileSystem = FileSystem.SYSTEM,
+                    diskCacheKey = diskCacheKey,
+                ),
             mimeType = "image/*",
             dataSource = DataSource.DISK,
         )
-    }
 
     private fun fileUriLoader(uri: String): FetchResult {
-        val source = UniFile.fromUri(options.context, uri.toUri())!!
-            .openInputStream()
-            .source()
-            .buffer()
+        val source =
+            UniFile
+                .fromUri(options.context, uri.toUri())!!
+                .openInputStream()
+                .source()
+                .buffer()
         return SourceFetchResult(
             source = ImageSource(source = source, fileSystem = FileSystem.SYSTEM),
             mimeType = "image/*",
@@ -106,11 +110,12 @@ class MangaCoverFetcher(
 
     private suspend fun httpLoader(): FetchResult {
         // Only cache separately if it's a library item
-        val libraryCoverCacheFile = if (isLibraryManga) {
-            coverFileLazy.value ?: error("No cover specified")
-        } else {
-            null
-        }
+        val libraryCoverCacheFile =
+            if (isLibraryManga) {
+                coverFileLazy.value ?: error("No cover specified")
+            } else {
+                null
+            }
         if (libraryCoverCacheFile?.exists() == true && options.diskCachePolicy.readEnabled) {
             return fileLoader(libraryCoverCacheFile)
         }
@@ -181,20 +186,22 @@ class MangaCoverFetcher(
     }
 
     private fun newRequest(source: HttpSource?): Request {
-        val request = Request.Builder().apply {
-            url(url!!)
+        val request =
+            Request.Builder().apply {
+                url(url!!)
 
-            val sourceHeaders = source?.headers
-            if (sourceHeaders != null) {
-                headers(sourceHeaders)
+                val sourceHeaders = source?.headers
+                if (sourceHeaders != null) {
+                    headers(sourceHeaders)
+                }
             }
-        }
 
         when {
             options.networkCachePolicy.readEnabled -> {
                 // don't take up okhttp cache
                 request.cacheControl(CACHE_CONTROL_NO_STORE)
             }
+
             else -> {
                 // This causes the request to fail with a 504 Unsatisfiable Request.
                 request.cacheControl(CACHE_CONTROL_NO_NETWORK_NO_CACHE)
@@ -204,7 +211,10 @@ class MangaCoverFetcher(
         return request.build()
     }
 
-    private fun moveSnapshotToCoverCache(snapshot: DiskCache.Snapshot, cacheFile: File?): File? {
+    private fun moveSnapshotToCoverCache(
+        snapshot: DiskCache.Snapshot,
+        cacheFile: File?,
+    ): File? {
         if (cacheFile == null) return null
         return try {
             imageLoader.diskCache?.run {
@@ -220,7 +230,10 @@ class MangaCoverFetcher(
         }
     }
 
-    private fun writeResponseToCoverCache(response: Response, cacheFile: File?): File? {
+    private fun writeResponseToCoverCache(
+        response: Response,
+        cacheFile: File?,
+    ): File? {
         if (cacheFile == null || !options.diskCachePolicy.writeEnabled) return null
         return try {
             response.peekBody(Long.MAX_VALUE).source().use { input ->
@@ -233,7 +246,10 @@ class MangaCoverFetcher(
         }
     }
 
-    private fun writeSourceToCoverCache(input: Source, cacheFile: File) {
+    private fun writeSourceToCoverCache(
+        input: Source,
+        cacheFile: File,
+    ) {
         cacheFile.parentFile?.mkdirs()
         cacheFile.delete()
         try {
@@ -246,17 +262,14 @@ class MangaCoverFetcher(
         }
     }
 
-    private fun readFromDiskCache(): DiskCache.Snapshot? {
-        return if (options.diskCachePolicy.readEnabled) {
+    private fun readFromDiskCache(): DiskCache.Snapshot? =
+        if (options.diskCachePolicy.readEnabled) {
             imageLoader.diskCache?.openSnapshot(diskCacheKey)
         } else {
             null
         }
-    }
 
-    private fun writeToDiskCache(
-        response: Response,
-    ): DiskCache.Snapshot? {
+    private fun writeToDiskCache(response: Response): DiskCache.Snapshot? {
         val diskCache = imageLoader.diskCache
         val editor = diskCache?.openEditor(diskCacheKey) ?: return null
         try {
@@ -273,24 +286,22 @@ class MangaCoverFetcher(
         }
     }
 
-    private fun DiskCache.Snapshot.toImageSource(): ImageSource {
-        return ImageSource(
+    private fun DiskCache.Snapshot.toImageSource(): ImageSource =
+        ImageSource(
             file = data,
             fileSystem = FileSystem.SYSTEM,
             diskCacheKey = diskCacheKey,
             closeable = this,
         )
-    }
 
-    private fun getResourceType(cover: String?): Type? {
-        return when {
+    private fun getResourceType(cover: String?): Type? =
+        when {
             cover.isNullOrEmpty() -> null
             cover.startsWith("http", true) || cover.startsWith("Custom-", true) -> Type.URL
             cover.startsWith("/") || cover.startsWith("file://") -> Type.File
             cover.startsWith("content") -> Type.URI
             else -> null
         }
-    }
 
     private enum class Type {
         File,
@@ -303,9 +314,12 @@ class MangaCoverFetcher(
         private val coverCache: CoverCache,
         private val sourceManager: SourceManager,
     ) : Fetcher.Factory<Manga> {
-
-        override fun create(data: Manga, options: Options, imageLoader: ImageLoader): Fetcher {
-            return MangaCoverFetcher(
+        override fun create(
+            data: Manga,
+            options: Options,
+            imageLoader: ImageLoader,
+        ): Fetcher =
+            MangaCoverFetcher(
                 url = data.thumbnailUrl,
                 isLibraryManga = data.favorite,
                 options = options,
@@ -316,7 +330,6 @@ class MangaCoverFetcher(
                 callFactoryLazy = callFactoryLazy,
                 imageLoader = imageLoader,
             )
-        }
     }
 
     class MangaCoverFactory(
@@ -324,9 +337,12 @@ class MangaCoverFetcher(
         private val coverCache: CoverCache,
         private val sourceManager: SourceManager,
     ) : Fetcher.Factory<MangaCover> {
-
-        override fun create(data: MangaCover, options: Options, imageLoader: ImageLoader): Fetcher {
-            return MangaCoverFetcher(
+        override fun create(
+            data: MangaCover,
+            options: Options,
+            imageLoader: ImageLoader,
+        ): Fetcher =
+            MangaCoverFetcher(
                 url = data.url,
                 isLibraryManga = data.isMangaFavorite,
                 options = options,
@@ -337,14 +353,18 @@ class MangaCoverFetcher(
                 callFactoryLazy = callFactoryLazy,
                 imageLoader = imageLoader,
             )
-        }
     }
 
     companion object {
         val USE_CUSTOM_COVER_KEY = Extras.Key(true)
 
         private val CACHE_CONTROL_NO_STORE = CacheControl.Builder().noStore().build()
-        private val CACHE_CONTROL_NO_NETWORK_NO_CACHE = CacheControl.Builder().noCache().onlyIfCached().build()
+        private val CACHE_CONTROL_NO_NETWORK_NO_CACHE =
+            CacheControl
+                .Builder()
+                .noCache()
+                .onlyIfCached()
+                .build()
 
         private const val HTTP_NOT_MODIFIED = 304
 

@@ -39,7 +39,6 @@ import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 data object SettingsLibraryScreen : SearchableSettings {
-
     @Composable
     @ReadOnlyComposable
     override fun getTitleRes() = MR.strings.pref_category_library
@@ -69,41 +68,45 @@ data object SettingsLibraryScreen : SearchableSettings {
         val userCategoriesCount = allCategories.filterNot(Category::isSystemCategory).size
 
         // For default category
-        val ids = listOf(libraryPreferences.defaultCategory.defaultValue()) +
-            allCategories.fastMap { it.id.toInt() }
-        val labels = listOf(stringResource(MR.strings.default_category_summary)) +
-            allCategories.fastMap { it.visualName }
+        val ids =
+            listOf(libraryPreferences.defaultCategory.defaultValue()) +
+                allCategories.fastMap { it.id.toInt() }
+        val labels =
+            listOf(stringResource(MR.strings.default_category_summary)) +
+                allCategories.fastMap { it.visualName }
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.categories),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.action_edit_categories),
-                    subtitle = pluralStringResource(
-                        MR.plurals.num_categories,
-                        count = userCategoriesCount,
-                        userCategoriesCount,
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.action_edit_categories),
+                        subtitle =
+                            pluralStringResource(
+                                MR.plurals.num_categories,
+                                count = userCategoriesCount,
+                                userCategoriesCount,
+                            ),
+                        onClick = { navigator.push(CategoryRoute) },
                     ),
-                    onClick = { navigator.push(CategoryRoute) },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = libraryPreferences.defaultCategory,
-                    entries = ids.zip(labels).toMap(),
-                    title = stringResource(MR.strings.default_category),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.categorizedDisplaySettings,
-                    title = stringResource(MR.strings.categorized_display_settings),
-                    onValueChanged = {
-                        if (!it) {
-                            scope.launch {
-                                context.appGraph.resetCategoryFlags.await()
+                    Preference.PreferenceItem.ListPreference(
+                        preference = libraryPreferences.defaultCategory,
+                        entries = ids.zip(labels).toMap(),
+                        title = stringResource(MR.strings.default_category),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.categorizedDisplaySettings,
+                        title = stringResource(MR.strings.categorized_display_settings),
+                        onValueChanged = {
+                            if (!it) {
+                                scope.launch {
+                                    context.appGraph.resetCategoryFlags.await()
+                                }
                             }
-                        }
-                        true
-                    },
+                            true
+                        },
+                    ),
                 ),
-            ),
         )
     }
 
@@ -142,123 +145,129 @@ data object SettingsLibraryScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_library_update),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = autoUpdateIntervalPref,
-                    entries = mapOf(
-                        0 to stringResource(MR.strings.update_never),
-                        12 to stringResource(MR.strings.update_12hour),
-                        24 to stringResource(MR.strings.update_24hour),
-                        48 to stringResource(MR.strings.update_48hour),
-                        72 to stringResource(MR.strings.update_72hour),
-                        168 to stringResource(MR.strings.update_weekly),
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.ListPreference(
+                        preference = autoUpdateIntervalPref,
+                        entries =
+                            mapOf(
+                                0 to stringResource(MR.strings.update_never),
+                                12 to stringResource(MR.strings.update_12hour),
+                                24 to stringResource(MR.strings.update_24hour),
+                                48 to stringResource(MR.strings.update_48hour),
+                                72 to stringResource(MR.strings.update_72hour),
+                                168 to stringResource(MR.strings.update_weekly),
+                            ),
+                        title = stringResource(MR.strings.pref_library_update_interval),
+                        onValueChanged = {
+                            LibraryUpdateWorker.setupTask(context, it)
+                            true
+                        },
                     ),
-                    title = stringResource(MR.strings.pref_library_update_interval),
-                    onValueChanged = {
-                        LibraryUpdateWorker.setupTask(context, it)
-                        true
-                    },
-                ),
-                Preference.PreferenceItem.MultiSelectListPreference(
-                    preference = libraryPreferences.autoUpdateDeviceRestrictions,
-                    entries = mapOf(
-                        DEVICE_ONLY_ON_WIFI to stringResource(MR.strings.connected_to_wifi),
-                        DEVICE_NETWORK_NOT_METERED to stringResource(MR.strings.network_not_metered),
-                        DEVICE_CHARGING to stringResource(MR.strings.charging),
+                    Preference.PreferenceItem.MultiSelectListPreference(
+                        preference = libraryPreferences.autoUpdateDeviceRestrictions,
+                        entries =
+                            mapOf(
+                                DEVICE_ONLY_ON_WIFI to stringResource(MR.strings.connected_to_wifi),
+                                DEVICE_NETWORK_NOT_METERED to stringResource(MR.strings.network_not_metered),
+                                DEVICE_CHARGING to stringResource(MR.strings.charging),
+                            ),
+                        title = stringResource(MR.strings.pref_library_update_restriction),
+                        subtitle = stringResource(MR.strings.restrictions),
+                        visible = autoUpdateInterval > 0,
+                        onValueChanged = {
+                            // Post to event looper to allow the preference to be updated.
+                            ContextCompat.getMainExecutor(context).execute {
+                                LibraryUpdateWorker.setupTask(context)
+                            }
+                            true
+                        },
                     ),
-                    title = stringResource(MR.strings.pref_library_update_restriction),
-                    subtitle = stringResource(MR.strings.restrictions),
-                    visible = autoUpdateInterval > 0,
-                    onValueChanged = {
-                        // Post to event looper to allow the preference to be updated.
-                        ContextCompat.getMainExecutor(context).execute {
-                            LibraryUpdateWorker.setupTask(context)
-                        }
-                        true
-                    },
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.categories),
-                    subtitle = getCategoriesLabel(
-                        allCategories = allCategories,
-                        included = included,
-                        excluded = excluded,
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.categories),
+                        subtitle =
+                            getCategoriesLabel(
+                                allCategories = allCategories,
+                                included = included,
+                                excluded = excluded,
+                            ),
+                        onClick = { showCategoriesDialog = true },
                     ),
-                    onClick = { showCategoriesDialog = true },
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.autoUpdateMetadata,
-                    title = stringResource(MR.strings.pref_library_update_refresh_metadata),
-                    subtitle = stringResource(MR.strings.pref_library_update_refresh_metadata_summary),
-                ),
-                Preference.PreferenceItem.MultiSelectListPreference(
-                    preference = libraryPreferences.autoUpdateMangaRestrictions,
-                    entries = mapOf(
-                        MANGA_HAS_UNREAD to stringResource(MR.strings.pref_update_only_completely_read),
-                        MANGA_NON_READ to stringResource(MR.strings.pref_update_only_started),
-                        MANGA_NON_COMPLETED to stringResource(MR.strings.pref_update_only_non_completed),
-                        MANGA_OUTSIDE_RELEASE_PERIOD to stringResource(MR.strings.pref_update_only_in_release_period),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.autoUpdateMetadata,
+                        title = stringResource(MR.strings.pref_library_update_refresh_metadata),
+                        subtitle = stringResource(MR.strings.pref_library_update_refresh_metadata_summary),
                     ),
-                    title = stringResource(MR.strings.pref_library_update_smart_update),
+                    Preference.PreferenceItem.MultiSelectListPreference(
+                        preference = libraryPreferences.autoUpdateMangaRestrictions,
+                        entries =
+                            mapOf(
+                                MANGA_HAS_UNREAD to stringResource(MR.strings.pref_update_only_completely_read),
+                                MANGA_NON_READ to stringResource(MR.strings.pref_update_only_started),
+                                MANGA_NON_COMPLETED to stringResource(MR.strings.pref_update_only_non_completed),
+                                MANGA_OUTSIDE_RELEASE_PERIOD to stringResource(MR.strings.pref_update_only_in_release_period),
+                            ),
+                        title = stringResource(MR.strings.pref_library_update_smart_update),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.newShowUpdatesCount,
+                        title = stringResource(MR.strings.pref_library_update_show_tab_badge),
+                    ),
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.newShowUpdatesCount,
-                    title = stringResource(MR.strings.pref_library_update_show_tab_badge),
-                ),
-            ),
         )
     }
 
     @Composable
-    private fun getBehaviorGroup(
-        libraryPreferences: LibraryPreferences,
-    ): Preference.PreferenceGroup {
-        return Preference.PreferenceGroup(
+    private fun getBehaviorGroup(libraryPreferences: LibraryPreferences): Preference.PreferenceGroup =
+        Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_behavior),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = libraryPreferences.swipeToStartAction,
-                    entries = mapOf(
-                        LibraryPreferences.ChapterSwipeAction.Disabled to
-                            stringResource(MR.strings.disabled),
-                        LibraryPreferences.ChapterSwipeAction.ToggleBookmark to
-                            stringResource(MR.strings.action_bookmark),
-                        LibraryPreferences.ChapterSwipeAction.ToggleRead to
-                            stringResource(MR.strings.action_mark_as_read),
-                        LibraryPreferences.ChapterSwipeAction.Download to
-                            stringResource(MR.strings.action_download),
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.ListPreference(
+                        preference = libraryPreferences.swipeToStartAction,
+                        entries =
+                            mapOf(
+                                LibraryPreferences.ChapterSwipeAction.Disabled to
+                                    stringResource(MR.strings.disabled),
+                                LibraryPreferences.ChapterSwipeAction.ToggleBookmark to
+                                    stringResource(MR.strings.action_bookmark),
+                                LibraryPreferences.ChapterSwipeAction.ToggleRead to
+                                    stringResource(MR.strings.action_mark_as_read),
+                                LibraryPreferences.ChapterSwipeAction.Download to
+                                    stringResource(MR.strings.action_download),
+                            ),
+                        title = stringResource(MR.strings.pref_chapter_swipe_start),
                     ),
-                    title = stringResource(MR.strings.pref_chapter_swipe_start),
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = libraryPreferences.swipeToEndAction,
-                    entries = mapOf(
-                        LibraryPreferences.ChapterSwipeAction.Disabled to
-                            stringResource(MR.strings.disabled),
-                        LibraryPreferences.ChapterSwipeAction.ToggleBookmark to
-                            stringResource(MR.strings.action_bookmark),
-                        LibraryPreferences.ChapterSwipeAction.ToggleRead to
-                            stringResource(MR.strings.action_mark_as_read),
-                        LibraryPreferences.ChapterSwipeAction.Download to
-                            stringResource(MR.strings.action_download),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = libraryPreferences.swipeToEndAction,
+                        entries =
+                            mapOf(
+                                LibraryPreferences.ChapterSwipeAction.Disabled to
+                                    stringResource(MR.strings.disabled),
+                                LibraryPreferences.ChapterSwipeAction.ToggleBookmark to
+                                    stringResource(MR.strings.action_bookmark),
+                                LibraryPreferences.ChapterSwipeAction.ToggleRead to
+                                    stringResource(MR.strings.action_mark_as_read),
+                                LibraryPreferences.ChapterSwipeAction.Download to
+                                    stringResource(MR.strings.action_download),
+                            ),
+                        title = stringResource(MR.strings.pref_chapter_swipe_end),
                     ),
-                    title = stringResource(MR.strings.pref_chapter_swipe_end),
-                ),
-                Preference.PreferenceItem.MultiSelectListPreference(
-                    preference = libraryPreferences.markDuplicateReadChapterAsRead,
-                    entries = mapOf(
-                        MARK_DUPLICATE_CHAPTER_READ_EXISTING to
-                            stringResource(MR.strings.pref_mark_duplicate_read_chapter_read_existing),
-                        MARK_DUPLICATE_CHAPTER_READ_NEW to
-                            stringResource(MR.strings.pref_mark_duplicate_read_chapter_read_new),
+                    Preference.PreferenceItem.MultiSelectListPreference(
+                        preference = libraryPreferences.markDuplicateReadChapterAsRead,
+                        entries =
+                            mapOf(
+                                MARK_DUPLICATE_CHAPTER_READ_EXISTING to
+                                    stringResource(MR.strings.pref_mark_duplicate_read_chapter_read_existing),
+                                MARK_DUPLICATE_CHAPTER_READ_NEW to
+                                    stringResource(MR.strings.pref_mark_duplicate_read_chapter_read_new),
+                            ),
+                        title = stringResource(MR.strings.pref_mark_duplicate_read_chapter_read),
                     ),
-                    title = stringResource(MR.strings.pref_mark_duplicate_read_chapter_read),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.hideMissingChapters,
+                        title = stringResource(MR.strings.pref_hide_missing_chapter_indicators),
+                    ),
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.hideMissingChapters,
-                    title = stringResource(MR.strings.pref_hide_missing_chapter_indicators),
-                ),
-            ),
         )
-    }
 }

@@ -11,7 +11,6 @@ class BangumiInterceptor(
     private val bangumi: Bangumi,
     private val json: Json,
 ) : Interceptor {
-
     /**
      * OAuth object used for authenticated requests.
      */
@@ -27,27 +26,31 @@ class BangumiInterceptor(
             currAuth = refreshToken(chain, currAuth)
         }
 
-        return originalRequest.newBuilder()
+        return originalRequest
+            .newBuilder()
             .header(
                 "User-Agent",
                 "antsylich/Mihon/v${BuildConfig.VERSION_NAME} (Android) (http://github.com/mihonapp/mihon)",
-            )
-            .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
+            ).addHeader("Authorization", "Bearer ${currAuth.accessToken}")
             .build()
             .let(chain::proceed)
     }
 
-    private fun refreshToken(chain: Interceptor.Chain, expired: BGMOAuth): BGMOAuth = synchronized(this) {
-        val current = oauth ?: expired
-        if (!current.isExpired()) return@synchronized current
+    private fun refreshToken(
+        chain: Interceptor.Chain,
+        expired: BGMOAuth,
+    ): BGMOAuth =
+        synchronized(this) {
+            val current = oauth ?: expired
+            if (!current.isExpired()) return@synchronized current
 
-        val response = chain.proceed(BangumiApi.refreshTokenRequest(current.refreshToken!!))
-        if (!response.isSuccessful) {
-            response.close()
-            return@synchronized current
+            val response = chain.proceed(BangumiApi.refreshTokenRequest(current.refreshToken!!))
+            if (!response.isSuccessful) {
+                response.close()
+                return@synchronized current
+            }
+            with(json) { response.parseAs<BGMOAuth>() }.also(::newAuth)
         }
-        with(json) { response.parseAs<BGMOAuth>() }.also(::newAuth)
-    }
 
     fun newAuth(oauth: BGMOAuth?) {
         this.oauth = oauth

@@ -17,6 +17,5 @@ class DisabledNavigation(
     invertMode: TappingInvertMode,
     isReversed: Boolean,
 ) : ViewerNavigation(invertMode, isReversed) {
-
     override val regionList: List<Region> = emptyList()
 }

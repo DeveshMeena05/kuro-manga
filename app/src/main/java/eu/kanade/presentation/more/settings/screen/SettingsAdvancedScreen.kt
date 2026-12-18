@@ -60,7 +60,6 @@ import java.io.File
 
 @Serializable
 data object SettingsAdvancedScreen : SearchableSettings {
-
     @ReadOnlyComposable
     @Composable
     override fun getTitleRes() = MR.strings.pref_category_advanced
@@ -116,9 +115,10 @@ data object SettingsAdvancedScreen : SearchableSettings {
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_manage_notifications),
                 onClick = {
-                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    }
+                    val intent =
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        }
                     context.startActivityOrToast(intent)
                 },
             ),
@@ -138,34 +138,36 @@ data object SettingsAdvancedScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_background_activity),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_disable_battery_optimization),
-                    subtitle = stringResource(MR.strings.pref_disable_battery_optimization_summary),
-                    onClick = {
-                        val packageName: String = context.packageName
-                        if (!context.powerManager.isIgnoringBatteryOptimizations(packageName)) {
-                            @SuppressLint("BatteryLife")
-                            val intent = Intent().apply {
-                                action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-                                data = "package:$packageName".toUri()
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_disable_battery_optimization),
+                        subtitle = stringResource(MR.strings.pref_disable_battery_optimization_summary),
+                        onClick = {
+                            val packageName: String = context.packageName
+                            if (!context.powerManager.isIgnoringBatteryOptimizations(packageName)) {
+                                @SuppressLint("BatteryLife")
+                                val intent =
+                                    Intent().apply {
+                                        action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                                        data = "package:$packageName".toUri()
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                context.startActivityOrToast(
+                                    intent,
+                                    MR.strings.battery_optimization_setting_activity_not_found,
+                                )
+                            } else {
+                                context.toast(MR.strings.battery_optimization_disabled)
                             }
-                            context.startActivityOrToast(
-                                intent,
-                                MR.strings.battery_optimization_setting_activity_not_found,
-                            )
-                        } else {
-                            context.toast(MR.strings.battery_optimization_disabled)
-                        }
-                    },
+                        },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = "Don't kill my app!",
+                        subtitle = stringResource(MR.strings.about_dont_kill_my_app),
+                        onClick = { uriHandler.openUri("https://dontkillmyapp.com/") },
+                    ),
                 ),
-                Preference.PreferenceItem.TextPreference(
-                    title = "Don't kill my app!",
-                    subtitle = stringResource(MR.strings.about_dont_kill_my_app),
-                    onClick = { uriHandler.openUri("https://dontkillmyapp.com/") },
-                ),
-            ),
         )
     }
 
@@ -176,28 +178,27 @@ data object SettingsAdvancedScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_data),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_invalidate_download_cache),
-                    subtitle = stringResource(MR.strings.pref_invalidate_download_cache_summary),
-                    onClick = {
-                        context.appGraph.downloadCache.invalidateCache()
-                        context.toast(MR.strings.download_cache_invalidated)
-                    },
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_invalidate_download_cache),
+                        subtitle = stringResource(MR.strings.pref_invalidate_download_cache_summary),
+                        onClick = {
+                            context.appGraph.downloadCache.invalidateCache()
+                            context.toast(MR.strings.download_cache_invalidated)
+                        },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_clear_database),
+                        subtitle = stringResource(MR.strings.pref_clear_database_summary),
+                        onClick = { navigator.push(ClearDatabaseRoute) },
+                    ),
                 ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_clear_database),
-                    subtitle = stringResource(MR.strings.pref_clear_database_summary),
-                    onClick = { navigator.push(ClearDatabaseRoute) },
-                ),
-            ),
         )
     }
 
     @Composable
-    private fun getNetworkGroup(
-        networkPreferences: NetworkPreferences,
-    ): Preference.PreferenceGroup {
+    private fun getNetworkGroup(networkPreferences: NetworkPreferences): Preference.PreferenceGroup {
         val context = LocalContext.current
         val networkHelper = remember { context.appGraph.networkHelper }
         val scope = rememberCoroutineScope()
@@ -207,150 +208,149 @@ data object SettingsAdvancedScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_network),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_clear_cookies),
-                    onClick = {
-                        networkHelper.cookieJar.removeAll()
-                        context.toast(MR.strings.cookies_cleared)
-                    },
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_clear_webview_data),
-                    onClick = {
-                        try {
-                            WebView(context).run {
-                                setDefaultSettings()
-                                clearCache(true)
-                                clearFormData()
-                                clearHistory()
-                                clearSslPreferences()
-                            }
-                            WebStorage.getInstance().deleteAllData()
-                            scope.launch(Dispatchers.IO) {
-                                context.applicationInfo?.dataDir?.let { File("$it/app_webview/").deleteRecursively() }
-                                withContext(Dispatchers.Main) { context.toast(MR.strings.webview_data_deleted) }
-                            }
-                        } catch (e: Throwable) {
-                            logcat(LogPriority.ERROR, e)
-                            context.toast(MR.strings.cache_delete_error)
-                        }
-                    },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = networkPreferences.dohProvider,
-                    entries = mapOf(
-                        -1 to stringResource(MR.strings.disabled),
-                        PREF_DOH_CLOUDFLARE to "Cloudflare",
-                        PREF_DOH_GOOGLE to "Google",
-                        PREF_DOH_ADGUARD to "AdGuard",
-                        PREF_DOH_QUAD9 to "Quad9",
-                        PREF_DOH_ALIDNS to "AliDNS",
-                        PREF_DOH_DNSPOD to "DNSPod",
-                        PREF_DOH_360 to "360",
-                        PREF_DOH_QUAD101 to "Quad 101",
-                        PREF_DOH_MULLVAD to "Mullvad",
-                        PREF_DOH_CONTROLD to "Control D",
-                        PREF_DOH_NJALLA to "Njalla",
-                        PREF_DOH_SHECAN to "Shecan",
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_clear_cookies),
+                        onClick = {
+                            networkHelper.cookieJar.removeAll()
+                            context.toast(MR.strings.cookies_cleared)
+                        },
                     ),
-                    title = stringResource(MR.strings.pref_dns_over_https),
-                    onValueChanged = {
-                        context.toast(MR.strings.requires_app_restart)
-                        true
-                    },
-                ),
-                Preference.PreferenceItem.EditTextPreference(
-                    preference = userAgentPref,
-                    title = stringResource(MR.strings.pref_user_agent_string),
-                    onValueChanged = {
-                        try {
-                            // OkHttp checks for valid values internally
-                            Headers.Builder().add("User-Agent", it)
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_clear_webview_data),
+                        onClick = {
+                            try {
+                                WebView(context).run {
+                                    setDefaultSettings()
+                                    clearCache(true)
+                                    clearFormData()
+                                    clearHistory()
+                                    clearSslPreferences()
+                                }
+                                WebStorage.getInstance().deleteAllData()
+                                scope.launch(Dispatchers.IO) {
+                                    context.applicationInfo?.dataDir?.let { File("$it/app_webview/").deleteRecursively() }
+                                    withContext(Dispatchers.Main) { context.toast(MR.strings.webview_data_deleted) }
+                                }
+                            } catch (e: Throwable) {
+                                logcat(LogPriority.ERROR, e)
+                                context.toast(MR.strings.cache_delete_error)
+                            }
+                        },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = networkPreferences.dohProvider,
+                        entries =
+                            mapOf(
+                                -1 to stringResource(MR.strings.disabled),
+                                PREF_DOH_CLOUDFLARE to "Cloudflare",
+                                PREF_DOH_GOOGLE to "Google",
+                                PREF_DOH_ADGUARD to "AdGuard",
+                                PREF_DOH_QUAD9 to "Quad9",
+                                PREF_DOH_ALIDNS to "AliDNS",
+                                PREF_DOH_DNSPOD to "DNSPod",
+                                PREF_DOH_360 to "360",
+                                PREF_DOH_QUAD101 to "Quad 101",
+                                PREF_DOH_MULLVAD to "Mullvad",
+                                PREF_DOH_CONTROLD to "Control D",
+                                PREF_DOH_NJALLA to "Njalla",
+                                PREF_DOH_SHECAN to "Shecan",
+                            ),
+                        title = stringResource(MR.strings.pref_dns_over_https),
+                        onValueChanged = {
                             context.toast(MR.strings.requires_app_restart)
-                        } catch (_: IllegalArgumentException) {
-                            context.toast(MR.strings.error_user_agent_string_invalid)
-                            return@EditTextPreference false
-                        }
-                        true
-                    },
+                            true
+                        },
+                    ),
+                    Preference.PreferenceItem.EditTextPreference(
+                        preference = userAgentPref,
+                        title = stringResource(MR.strings.pref_user_agent_string),
+                        onValueChanged = {
+                            try {
+                                // OkHttp checks for valid values internally
+                                Headers.Builder().add("User-Agent", it)
+                                context.toast(MR.strings.requires_app_restart)
+                            } catch (_: IllegalArgumentException) {
+                                context.toast(MR.strings.error_user_agent_string_invalid)
+                                return@EditTextPreference false
+                            }
+                            true
+                        },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_reset_user_agent_string),
+                        visible = remember(userAgent) { userAgent != userAgentPref.defaultValue() },
+                        onClick = {
+                            userAgentPref.delete()
+                            context.toast(MR.strings.requires_app_restart)
+                        },
+                    ),
                 ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_reset_user_agent_string),
-                    visible = remember(userAgent) { userAgent != userAgentPref.defaultValue() },
-                    onClick = {
-                        userAgentPref.delete()
-                        context.toast(MR.strings.requires_app_restart)
-                    },
-                ),
-            ),
         )
     }
 
     @Composable
-    private fun getLibraryGroup(
-        libraryPreferences: LibraryPreferences,
-    ): Preference.PreferenceGroup {
+    private fun getLibraryGroup(libraryPreferences: LibraryPreferences): Preference.PreferenceGroup {
         val scope = rememberCoroutineScope()
         val context = LocalContext.current
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_library),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_reset_viewer_flags),
-                    subtitle = stringResource(MR.strings.pref_reset_viewer_flags_summary),
-                    onClick = {
-                        scope.launch {
-                            val success = context.appGraph.resetViewerFlags.await()
-                            val message = if (success) {
-                                MR.strings.pref_reset_viewer_flags_success
-                            } else {
-                                MR.strings.pref_reset_viewer_flags_error
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_reset_viewer_flags),
+                        subtitle = stringResource(MR.strings.pref_reset_viewer_flags_summary),
+                        onClick = {
+                            scope.launch {
+                                val success = context.appGraph.resetViewerFlags.await()
+                                val message =
+                                    if (success) {
+                                        MR.strings.pref_reset_viewer_flags_success
+                                    } else {
+                                        MR.strings.pref_reset_viewer_flags_error
+                                    }
+                                context.toast(message)
                             }
-                            context.toast(message)
-                        }
-                    },
+                        },
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.updateMangaTitles,
+                        title = stringResource(MR.strings.pref_update_library_manga_titles),
+                        subtitle = stringResource(MR.strings.pref_update_library_manga_titles_summary),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.disallowNonAsciiFilenames,
+                        title = stringResource(MR.strings.pref_disallow_non_ascii_filenames),
+                        subtitle = stringResource(MR.strings.pref_disallow_non_ascii_filenames_details),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.enableChapterNameHash,
+                        title = stringResource(MR.strings.pref_enable_chapter_name_hash),
+                        subtitle = stringResource(MR.strings.pref_enable_chapter_name_hash_details),
+                    ),
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.updateMangaTitles,
-                    title = stringResource(MR.strings.pref_update_library_manga_titles),
-                    subtitle = stringResource(MR.strings.pref_update_library_manga_titles_summary),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.disallowNonAsciiFilenames,
-                    title = stringResource(MR.strings.pref_disallow_non_ascii_filenames),
-                    subtitle = stringResource(MR.strings.pref_disallow_non_ascii_filenames_details),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.enableChapterNameHash,
-                    title = stringResource(MR.strings.pref_enable_chapter_name_hash),
-                    subtitle = stringResource(MR.strings.pref_enable_chapter_name_hash_details),
-                ),
-            ),
         )
     }
 
     @Composable
-    private fun getReaderGroup(
-        basePreferences: BasePreferences,
-    ): Preference.PreferenceGroup {
+    private fun getReaderGroup(basePreferences: BasePreferences): Preference.PreferenceGroup {
         val context = LocalContext.current
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_reader),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = basePreferences.highQualityRenderer,
-                    title = stringResource(MR.strings.pref_high_quality_renderer),
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = basePreferences.highQualityRenderer,
+                        title = stringResource(MR.strings.pref_high_quality_renderer),
+                    ),
                 ),
-            ),
         )
     }
 
     @Composable
-    private fun getExtensionsGroup(
-        basePreferences: BasePreferences,
-    ): Preference.PreferenceGroup {
+    private fun getExtensionsGroup(basePreferences: BasePreferences): Preference.PreferenceGroup {
         val context = LocalContext.current
         val uriHandler = LocalUriHandler.current
         val extensionInstallerPref = basePreferences.extensionInstaller
@@ -382,36 +382,37 @@ data object SettingsAdvancedScreen : SearchableSettings {
         }
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_extensions),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = extensionInstallerPref,
-                    entries = extensionInstallerPref.entries
-                        .filter {
-                            // TODO: allow private option in stable versions once URL handling is more fleshed out
-                            if (isReleaseBuildType) {
-                                it != BasePreferences.ExtensionInstaller.PRIVATE
+            preferenceItems =
+                listOf(
+                    Preference.PreferenceItem.ListPreference(
+                        preference = extensionInstallerPref,
+                        entries =
+                            extensionInstallerPref.entries
+                                .filter {
+                                    // TODO: allow private option in stable versions once URL handling is more fleshed out
+                                    if (isReleaseBuildType) {
+                                        it != BasePreferences.ExtensionInstaller.PRIVATE
+                                    } else {
+                                        true
+                                    }
+                                }.associateWith { stringResource(it.titleRes) },
+                        title = stringResource(MR.strings.ext_installer_pref),
+                        onValueChanged = {
+                            if (it == BasePreferences.ExtensionInstaller.SHIZUKU &&
+                                !context.isShizukuInstalled
+                            ) {
+                                shizukuMissing = true
+                                false
                             } else {
                                 true
                             }
-                        }
-                        .associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.ext_installer_pref),
-                    onValueChanged = {
-                        if (it == BasePreferences.ExtensionInstaller.SHIZUKU &&
-                            !context.isShizukuInstalled
-                        ) {
-                            shizukuMissing = true
-                            false
-                        } else {
-                            true
-                        }
-                    },
+                        },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.ext_revoke_trust),
+                        onClick = { trustExtension.revokeAll() },
+                    ),
                 ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.ext_revoke_trust),
-                    onClick = { trustExtension.revokeAll() },
-                ),
-            ),
         )
     }
 }

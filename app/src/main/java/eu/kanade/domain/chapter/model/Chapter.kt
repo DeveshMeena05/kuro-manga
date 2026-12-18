@@ -5,8 +5,8 @@ import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import tachiyomi.domain.chapter.model.Chapter
 
-fun Chapter.toSChapter(): SChapter {
-    return SChapter.create().also {
+fun Chapter.toSChapter(): SChapter =
+    SChapter.create().also {
         it.url = url
         it.name = name
         it.date_upload = dateUpload.toEpochMillisOrZero()
@@ -14,10 +14,9 @@ fun Chapter.toSChapter(): SChapter {
         it.scanlator = scanlator
         it.memo = memo
     }
-}
 
-fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
-    return this.copy(
+fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter =
+    this.copy(
         name = sChapter.name,
         url = sChapter.url,
         dateUpload = sChapter.date_upload.toInstantOrNull(),
@@ -25,4 +24,3 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         scanlator = sChapter.scanlator?.trim().orEmpty(),
         memo = sChapter.memo,
     )
-}

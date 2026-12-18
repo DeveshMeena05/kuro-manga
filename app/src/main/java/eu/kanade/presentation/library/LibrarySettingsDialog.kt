@@ -1,6 +1,7 @@
 package eu.kanade.presentation.library
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.ui.library.LibrarySettingsViewModel
@@ -54,8 +56,9 @@ fun LibrarySettingsDialog(
     ) { page ->
         Column(
             modifier = Modifier
-                .padding(vertical = TabbedDialogPaddings.Vertical)
+                .padding(horizontal = 8.dp, vertical = TabbedDialogPaddings.Vertical)
                 .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             when (page) {
                 0 -> FilterPage(
@@ -263,6 +266,16 @@ private fun ColumnScope.DisplayPage(
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
     }
+
+    val titleFontSize by viewModel.libraryPreferences.mangaTitleFontSize.collectAsState()
+    SliderItem(
+        value = titleFontSize,
+        valueRange = 10..20,
+        label = "Manga title font size",
+        valueString = "${titleFontSize} sp",
+        onChange = viewModel.libraryPreferences.mangaTitleFontSize::set,
+        pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    )
 
     HeadingItem(MR.strings.overlay_header)
     CheckboxItem(

@@ -14,9 +14,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
-class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = false) :
-    WebGpuViewer(activity, isReversed = false, isVertical = true, viewerState = ImageViewerContinuousState()) {
-
+class WebGpuViewerContinuous(
+    activity: ReaderActivity,
+    val useGap: Boolean = false,
+) : WebGpuViewer(activity, isReversed = false, isVertical = true, viewerState = ImageViewerContinuousState()) {
     override val isContinuous: Boolean get() = true
 
     // How many pages the viewport shows depends on the zoom, and a page on screen has to be
@@ -35,7 +36,10 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
 
     // A step of the library's own pinch, which is private: it offsets x like the paged viewer does, but scrolls y
     // from the top of the screen
-    override fun zoomBy(factor: Float, focus: Offset) {
+    override fun zoomBy(
+        factor: Float,
+        focus: Offset,
+    ) {
         if (state.width <= 0 || state.height <= 0) return
         val scale = (state.scale * factor).coerceIn(state.minScale, state.maxScale)
         val diff = 1 / scale - 1 / state.scale
@@ -58,11 +62,12 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
         state.scrollBy(distance)
         state.invalidate()
         scrollEnd?.cancel()
-        scrollEnd = scope.launch {
-            delay(SCROLL_END_DELAY_MS)
-            state.isPanning = false
-            state.invalidate()
-        }
+        scrollEnd =
+            scope.launch {
+                delay(SCROLL_END_DELAY_MS)
+                state.isPanning = false
+                state.invalidate()
+            }
     }
 
     init {
@@ -76,8 +81,9 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
             }
 
             val page0 = state.getPage(0)
-            val edge = (page0 is TransitionPage && page0.prevChapter == null) ||
-                (readThrough is TransitionPage && readThrough.nextChapter == null)
+            val edge =
+                (page0 is TransitionPage && page0.prevChapter == null) ||
+                    (readThrough is TransitionPage && readThrough.nextChapter == null)
 
             val first = wasAtEdge == null
             val edgeChanged = edge != wasAtEdge
@@ -140,7 +146,10 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
         state.resetScroll()
     }
 
-    override fun animateTurn(direction: Int, fromSpread: ImagePage) {
+    override fun animateTurn(
+        direction: Int,
+        fromSpread: ImagePage,
+    ) {
         state.animateSlideIn(direction)
     }
 }

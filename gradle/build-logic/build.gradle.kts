@@ -6,7 +6,10 @@ plugins {
 }
 
 // Configuration should be synced with [/gradle/build-logic/src/main/kotlin/PluginSpotless.kt]
-val ktlintVersion = libs.ktlint.bom.get().version
+val ktlintVersion =
+    libs.ktlint.bom
+        .get()
+        .version
 val editorConfigFile = rootProject.file("../../.editorconfig")
 spotless {
     kotlin {
@@ -45,42 +48,65 @@ samWithReceiver {
 gradlePlugin {
     plugins {
         register("android-application") {
-            id = mihonx.plugins.android.application.get().pluginId
+            id =
+                mihonx.plugins.android.application
+                    .get()
+                    .pluginId
             implementationClass = "PluginAndroidApplication"
         }
         register("android-base") {
-            id = mihonx.plugins.android.base.get().pluginId
+            id =
+                mihonx.plugins.android.base
+                    .get()
+                    .pluginId
             implementationClass = "PluginAndroidBase"
         }
         register("android-library") {
-            id = mihonx.plugins.android.library.get().pluginId
+            id =
+                mihonx.plugins.android.library
+                    .get()
+                    .pluginId
             implementationClass = "PluginAndroidLibrary"
         }
         register("android-test") {
-            id = mihonx.plugins.android.test.get().pluginId
+            id =
+                mihonx.plugins.android.test
+                    .get()
+                    .pluginId
             implementationClass = "PluginAndroidTest"
         }
         register("compose-android") {
-            id = mihonx.plugins.compose.get().pluginId
+            id =
+                mihonx.plugins.compose
+                    .get()
+                    .pluginId
             implementationClass = "PluginComposeAndroid"
         }
         register("kotlin-multiplatform") {
-            id = mihonx.plugins.kotlin.multiplatform.get().pluginId
+            id =
+                mihonx.plugins.kotlin.multiplatform
+                    .get()
+                    .pluginId
             implementationClass = "PluginKotlinMultiplatform"
         }
         register("spotless") {
-            id = mihonx.plugins.spotless.get().pluginId
+            id =
+                mihonx.plugins.spotless
+                    .get()
+                    .pluginId
             implementationClass = "PluginSpotless"
         }
     }
 }
 
-fun Provider<MinimalExternalModuleDependency>.runtimeDependency(name: String): Provider<String> = map { dependency ->
-    configurations.detachedConfiguration(dependencies.create(dependency))
-        .attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
-        .incoming.resolutionResult.allComponents
-        .firstOrNull { it.moduleVersion?.name == name }
-        ?.moduleVersion
-        ?.toString()
-        ?: error("${dependency.module} has no runtime dependency named $name")
-}
+fun Provider<MinimalExternalModuleDependency>.runtimeDependency(name: String): Provider<String> =
+    map { dependency ->
+        configurations
+            .detachedConfiguration(dependencies.create(dependency))
+            .attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+            .incoming.resolutionResult.allComponents
+            .firstOrNull { it.moduleVersion?.name == name }
+            ?.moduleVersion
+            ?.toString()
+            ?: error("${dependency.module} has no runtime dependency named $name")
+    }

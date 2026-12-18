@@ -17,16 +17,25 @@ internal data class ContentWarningLabel(
 internal val ContentWarning.label: ContentWarningLabel?
     @Composable
     @ReadOnlyComposable
-    get() = when (this) {
-        ContentWarning.SAFE -> null
-        ContentWarning.MIXED -> ContentWarningLabel(
-            title = MR.strings.ext_content_warning_mixed,
-            description = MR.strings.ext_content_warning_mixed_description,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        ContentWarning.NSFW -> ContentWarningLabel(
-            title = MR.strings.ext_content_warning_nsfw,
-            description = MR.strings.ext_content_warning_nsfw_description,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
+    get() =
+        when (this) {
+            ContentWarning.SAFE -> {
+                null
+            }
+
+            ContentWarning.MIXED -> {
+                ContentWarningLabel(
+                    title = MR.strings.ext_content_warning_mixed,
+                    description = MR.strings.ext_content_warning_mixed_description,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            ContentWarning.NSFW -> {
+                ContentWarningLabel(
+                    title = MR.strings.ext_content_warning_nsfw,
+                    description = MR.strings.ext_content_warning_nsfw_description,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }

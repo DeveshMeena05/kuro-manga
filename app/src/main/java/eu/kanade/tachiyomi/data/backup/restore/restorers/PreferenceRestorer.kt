@@ -64,45 +64,52 @@ class PreferenceRestorer(
                 when (value) {
                     is IntPreferenceValue -> {
                         if (prefs[key] is Int?) {
-                            val newValue = if (key == LibraryPreferences.DEFAULT_CATEGORY_PREF_KEY) {
-                                backupCategoriesById[value.value.toString()]
-                                    ?.let { categoriesByName[it.name]?.id?.toInt() }
-                            } else {
-                                value.value
-                            }
+                            val newValue =
+                                if (key == LibraryPreferences.DEFAULT_CATEGORY_PREF_KEY) {
+                                    backupCategoriesById[value.value.toString()]
+                                        ?.let { categoriesByName[it.name]?.id?.toInt() }
+                                } else {
+                                    value.value
+                                }
 
                             newValue?.let { preferenceStore.getInt(key).set(it) }
                         }
                     }
+
                     is LongPreferenceValue -> {
                         if (prefs[key] is Long?) {
                             preferenceStore.getLong(key).set(value.value)
                         }
                     }
+
                     is FloatPreferenceValue -> {
                         if (prefs[key] is Float?) {
                             preferenceStore.getFloat(key).set(value.value)
                         }
                     }
+
                     is StringPreferenceValue -> {
                         if (prefs[key] is String?) {
                             preferenceStore.getString(key).set(value.value)
                         }
                     }
+
                     is BooleanPreferenceValue -> {
                         if (prefs[key] is Boolean?) {
                             preferenceStore.getBoolean(key).set(value.value)
                         }
                     }
+
                     is StringSetPreferenceValue -> {
                         if (prefs[key] is Set<*>?) {
-                            val restored = restoreCategoriesPreference(
-                                key,
-                                value.value,
-                                preferenceStore,
-                                backupCategoriesById,
-                                categoriesByName,
-                            )
+                            val restored =
+                                restoreCategoriesPreference(
+                                    key,
+                                    value.value,
+                                    preferenceStore,
+                                    backupCategoriesById,
+                                    categoriesByName,
+                                )
                             if (!restored) preferenceStore.getStringSet(key).set(value.value)
                         }
                     }
@@ -123,11 +130,12 @@ class PreferenceRestorer(
         val categoryPreferences = LibraryPreferences.categoryPreferenceKeys + DownloadPreferences.categoryPreferenceKeys
         if (key !in categoryPreferences) return false
 
-        val ids = value.mapNotNull {
-            backupCategoriesById[it]?.name?.let { name ->
-                categoriesByName[name]?.id?.toString()
+        val ids =
+            value.mapNotNull {
+                backupCategoriesById[it]?.name?.let { name ->
+                    categoriesByName[name]?.id?.toString()
+                }
             }
-        }
 
         if (ids.isNotEmpty()) {
             preferenceStore.getStringSet(key) += ids

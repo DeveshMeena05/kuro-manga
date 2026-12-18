@@ -29,8 +29,8 @@ data class ComickSearchItem(
     val country: String?,
     val url: String,
 ) {
-    fun toTrackSearch(trackerId: Long): TrackSearch {
-        return TrackSearch.create(trackerId).apply {
+    fun toTrackSearch(trackerId: Long): TrackSearch =
+        TrackSearch.create(trackerId).apply {
             remote_id = hid.asHidToLong()
             title = this@ComickSearchItem.title
             tracking_url = url
@@ -38,20 +38,21 @@ data class ComickSearchItem(
             start_date = year?.toString().orEmpty()
             score = bayesianRating ?: -1.0
             cover_url = coverUrl.orEmpty()
-            publishing_status = when (this@ComickSearchItem.status) {
-                null -> ""
-                1 -> "Ongoing"
-                2 -> "Completed"
-                3 -> "Cancelled"
-                4 -> "Hiatus"
-                else -> throw NotImplementedError("Unknown publishing status: ${this@ComickSearchItem.status}")
-            }
-            publishing_type = when (country) {
-                "kr" -> "Manhwa"
-                "cn" -> "Manhua"
-                "fr" -> "Manfra"
-                else -> "Manga"
-            }
+            publishing_status =
+                when (this@ComickSearchItem.status) {
+                    null -> ""
+                    1 -> "Ongoing"
+                    2 -> "Completed"
+                    3 -> "Cancelled"
+                    4 -> "Hiatus"
+                    else -> throw NotImplementedError("Unknown publishing status: ${this@ComickSearchItem.status}")
+                }
+            publishing_type =
+                when (country) {
+                    "kr" -> "Manhwa"
+                    "cn" -> "Manhua"
+                    "fr" -> "Manfra"
+                    else -> "Manga"
+                }
         }
-    }
 }

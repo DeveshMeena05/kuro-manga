@@ -31,23 +31,27 @@ private class DelegateLastPathClassLoader(
     librarySearchPath: String?,
     parent: ClassLoader,
 ) : PathClassLoader(dexPath, librarySearchPath, parent) {
-
     private val bootClassLoader: ClassLoader? = Any::class.java.classLoader
 
-    override fun loadClass(name: String?, resolve: Boolean): Class<*> {
+    override fun loadClass(
+        name: String?,
+        resolve: Boolean,
+    ): Class<*> {
         findLoadedClass(name)?.let { return it }
 
         if (bootClassLoader != null) {
             try {
                 return bootClassLoader.loadClass(name)
-            } catch (_: ClassNotFoundException) {}
+            } catch (_: ClassNotFoundException) {
+            }
         }
 
-        val fromSuper = try {
-            return findClass(name)
-        } catch (e: ClassNotFoundException) {
-            e
-        }
+        val fromSuper =
+            try {
+                return findClass(name)
+            } catch (e: ClassNotFoundException) {
+                e
+            }
 
         return try {
             parent.loadClass(name)
@@ -56,18 +60,18 @@ private class DelegateLastPathClassLoader(
         }
     }
 
-    override fun getResource(name: String?): URL? {
-        return bootClassLoader?.getResource(name)
+    override fun getResource(name: String?): URL? =
+        bootClassLoader?.getResource(name)
             ?: findResource(name)
             ?: parent?.getResource(name)
-    }
 
     override fun getResources(name: String?): Enumeration<URL> {
-        val resources = buildList {
-            bootClassLoader?.getResources(name)?.let { addAll(it.toList()) }
-            findResources(name)?.let { addAll(it.toList()) }
-            parent?.getResources(name)?.let { addAll(it.toList()) }
-        }
+        val resources =
+            buildList {
+                bootClassLoader?.getResources(name)?.let { addAll(it.toList()) }
+                findResources(name)?.let { addAll(it.toList()) }
+                parent?.getResources(name)?.let { addAll(it.toList()) }
+            }
         return Collections.enumeration(resources)
     }
 }

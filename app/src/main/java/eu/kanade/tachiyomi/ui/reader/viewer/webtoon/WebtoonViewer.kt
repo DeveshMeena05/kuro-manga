@@ -38,8 +38,10 @@ import kotlin.math.min
 /**
  * Implementation of a [Viewer] to display pages with a [RecyclerView].
  */
-class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = true) : Viewer {
-
+class WebtoonViewer(
+    val activity: ReaderActivity,
+    val isContinuous: Boolean = true,
+) : Viewer {
     val graph by lazy { activity.appGraph }
     val downloadManager by lazy { graph.downloadManager }
     val readerPreferences by lazy { graph.readerPreferences }
@@ -93,11 +95,12 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      */
     private val adapter = WebtoonAdapter(this, webtoonItems)
 
-    private val tracker = WebtoonPageTracker(
-        activity,
-        webtoonItems,
-        readerPreferences.readerHideThreshold.get().threshold,
-    )
+    private val tracker =
+        WebtoonPageTracker(
+            activity,
+            webtoonItems,
+            readerPreferences.readerHideThreshold.get().threshold,
+        )
 
     init {
         recycler.sidePaddingPercent = simpleLongStrip.page.sidePadding
@@ -110,7 +113,11 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         recycler.adapter = adapter
         recycler.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                override fun onScrolled(
+                    recyclerView: RecyclerView,
+                    dx: Int,
+                    dy: Int,
+                ) {
                     onScrolled()
                     tracker.onScrolledBy(
                         dy = dy.toFloat(),
@@ -125,10 +132,11 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             recycler.getLocationOnScreen(viewPosition)
             val viewPositionRelativeToWindow = IntArray(2)
             recycler.getLocationInWindow(viewPositionRelativeToWindow)
-            val pos = Offset(
-                (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / recycler.width,
-                (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / recycler.originalHeight,
-            )
+            val pos =
+                Offset(
+                    (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / recycler.width,
+                    (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / recycler.originalHeight,
+                )
             activity.onViewerTap(pos)
         }
         recycler.longTapListener = f@{ event ->
@@ -200,7 +208,10 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     }
 
     // The pinch's own step, which zooms around the centre rather than the focus
-    override fun zoomBy(factor: Float, focus: Offset) = recycler.onScale(factor)
+    override fun zoomBy(
+        factor: Float,
+        focus: Offset,
+    ) = recycler.onScale(factor)
 
     override val isScrollable = true
 

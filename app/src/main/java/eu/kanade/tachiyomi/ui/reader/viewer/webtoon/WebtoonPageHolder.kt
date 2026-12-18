@@ -38,7 +38,6 @@ class WebtoonPageHolder(
     private val frame: ReaderPageImageView,
     viewer: WebtoonViewer,
 ) : WebtoonBaseHolder(frame, viewer) {
-
     /**
      * Loading progress bar to indicate the current progress.
      */
@@ -93,14 +92,15 @@ class WebtoonPageHolder(
     }
 
     private fun refreshLayoutParams() {
-        frame.layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            if (!viewer.isContinuous) {
-                bottomMargin = 15.dpToPx
-            }
+        frame.layoutParams =
+            FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+                if (!viewer.isContinuous) {
+                    bottomMargin = 15.dpToPx
+                }
 
-            marginEnd = viewer.recycler.sidePaddingPixels
-            marginStart = viewer.recycler.sidePaddingPixels
-        }
+                marginEnd = viewer.recycler.sidePaddingPixels
+                marginStart = viewer.recycler.sidePaddingPixels
+            }
     }
 
     /**
@@ -132,16 +132,28 @@ class WebtoonPageHolder(
             }
             page.statusFlow.collectLatest { state ->
                 when (state) {
-                    Page.State.Queue -> setQueued()
-                    Page.State.LoadPage -> setLoading()
+                    Page.State.Queue -> {
+                        setQueued()
+                    }
+
+                    Page.State.LoadPage -> {
+                        setLoading()
+                    }
+
                     Page.State.DownloadImage -> {
                         setDownloading()
                         page.progressFlow.collectLatest { value ->
                             progressIndicator.setProgress(value)
                         }
                     }
-                    Page.State.Ready -> setImage()
-                    is Page.State.Error -> setError(state.error)
+
+                    Page.State.Ready -> {
+                        setImage()
+                    }
+
+                    is Page.State.Error -> {
+                        setError(state.error)
+                    }
                 }
             }
         }
@@ -185,11 +197,12 @@ class WebtoonPageHolder(
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
             // Splitting and merging decode the image, which is CPU work
-            val (source, isAnimated) = withContext(Dispatchers.Default) {
-                val source = viewer.simpleLongStrip.page.processStripImage(buffer)
-                val isAnimated = ImageUtil.isAnimatedAndSupported(source)
-                Pair(source, isAnimated)
-            }
+            val (source, isAnimated) =
+                withContext(Dispatchers.Default) {
+                    val source = viewer.simpleLongStrip.page.processStripImage(buffer)
+                    val isAnimated = ImageUtil.isAnimatedAndSupported(source)
+                    Pair(source, isAnimated)
+                }
             withContext(Dispatchers.Main) {
                 frame.setImage(
                     source,
@@ -233,11 +246,12 @@ class WebtoonPageHolder(
         progressContainer = FrameLayout(context)
         frame.addView(progressContainer, MATCH_PARENT, parentHeight)
 
-        val progress = ReaderProgressIndicator(context).apply {
-            updateLayoutParams<FrameLayout.LayoutParams> {
-                updateMargins(top = parentHeight / 4)
+        val progress =
+            ReaderProgressIndicator(context).apply {
+                updateLayoutParams<FrameLayout.LayoutParams> {
+                    updateMargins(top = parentHeight / 4)
+                }
             }
-        }
         progressContainer.addView(progress)
         return progress
     }
@@ -247,11 +261,18 @@ class WebtoonPageHolder(
      */
     private fun initErrorLayout(error: Throwable?) {
         val page = page ?: return
-        val errorLayout = errorLayout ?: ReaderPageErrorView(context).also {
-            frame.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, (parentHeight * 0.8).toInt()))
-            errorLayout = it
-        }
-        errorLayout.bind(page = page, error = error, sourceId = viewer.activity.viewModel.manga?.source)
+        val errorLayout =
+            errorLayout ?: ReaderPageErrorView(context).also {
+                frame.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, (parentHeight * 0.8).toInt()))
+                errorLayout = it
+            }
+        errorLayout.bind(
+            page = page,
+            error = error,
+            sourceId =
+                viewer.activity.viewModel.manga
+                    ?.source,
+        )
     }
 
     /**

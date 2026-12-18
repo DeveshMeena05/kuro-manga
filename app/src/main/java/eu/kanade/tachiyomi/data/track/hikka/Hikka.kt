@@ -24,7 +24,6 @@ class Hikka(
     private val json: Json,
 ) : BaseTracker(10L, "Hikka", dependencies),
     DeletableTracker {
-
     companion object {
         const val READING = 0L
         const val COMPLETED = 1L
@@ -33,9 +32,10 @@ class Hikka(
         const val PLAN_TO_READ = 4L
         const val REREADING = 5L
 
-        private val SCORE_LIST = IntRange(0, 10)
-            .map(Int::toString)
-            .toImmutableList()
+        private val SCORE_LIST =
+            IntRange(0, 10)
+                .map(Int::toString)
+                .toImmutableList()
 
         private const val SEARCH_ID_PREFIX = "id:"
     }
@@ -48,8 +48,8 @@ class Hikka(
 
     override fun getLogo(): Int = R.drawable.brand_hikka
 
-    override fun getStatusList(): List<Long> {
-        return listOf(
+    override fun getStatusList(): List<Long> =
+        listOf(
             READING,
             COMPLETED,
             ON_HOLD,
@@ -57,17 +57,17 @@ class Hikka(
             PLAN_TO_READ,
             REREADING,
         )
-    }
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        READING -> MR.strings.reading
-        PLAN_TO_READ -> MR.strings.plan_to_read
-        COMPLETED -> MR.strings.completed
-        ON_HOLD -> MR.strings.on_hold
-        DROPPED -> MR.strings.dropped
-        REREADING -> MR.strings.repeating
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            READING -> MR.strings.reading
+            PLAN_TO_READ -> MR.strings.plan_to_read
+            COMPLETED -> MR.strings.completed
+            ON_HOLD -> MR.strings.on_hold
+            DROPPED -> MR.strings.dropped
+            REREADING -> MR.strings.repeating
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -77,9 +77,7 @@ class Hikka(
 
     override fun getScoreList(): ImmutableList<String> = SCORE_LIST
 
-    override fun displayScore(track: DomainTrack): String {
-        return track.score.toInt().toString()
-    }
+    override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
     override suspend fun update(
         track: Track,
@@ -101,7 +99,10 @@ class Hikka(
         return api.updateUserManga(track)
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track {
         val readContent = api.getRead(track)
         val remoteTrack = api.getManga(track)
 
@@ -158,7 +159,10 @@ class Hikka(
         saveDisplayUsername(currentUser.username)
     }
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) = login(password)
 
     suspend fun login(reference: String) {
         try {
@@ -184,11 +188,10 @@ class Hikka(
         trackPreferences.trackToken(this).set(json.encodeToString(oAuth))
     }
 
-    fun loadOAuth(): HKOAuth? {
-        return try {
+    fun loadOAuth(): HKOAuth? =
+        try {
             json.decodeFromString<HKOAuth>(trackPreferences.trackToken(this).get())
         } catch (_: Exception) {
             null
         }
-    }
 }

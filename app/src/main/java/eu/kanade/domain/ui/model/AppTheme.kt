@@ -4,7 +4,9 @@ import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.theme.AppStyle
 
-enum class AppTheme(val titleRes: StringResource?) {
+enum class AppTheme(
+    val titleRes: StringResource?,
+) {
     IOS(MR.strings.theme_ios),
     ONE_UI(MR.strings.theme_one_ui),
 

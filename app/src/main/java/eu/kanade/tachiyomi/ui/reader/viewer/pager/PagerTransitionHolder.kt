@@ -18,8 +18,8 @@ class PagerTransitionHolder(
     readerThemedContext: Context,
     val viewer: PagerViewer,
     val transition: ChapterTransition,
-) : LinearLayout(readerThemedContext), ViewPagerAdapter.PositionableView {
-
+) : LinearLayout(readerThemedContext),
+    ViewPagerAdapter.PositionableView {
     /**
      * Item that identifies this view. Needed by the adapter to not recreate views.
      */
@@ -37,11 +37,12 @@ class PagerTransitionHolder(
 
         transitionView.bind(
             transition = transition,
-            downloadState = viewer.downloadManager.transitionDownloadState(
-                transition,
-                viewer.activity.viewModel.manga,
-                viewer.activity.viewModel.source,
-            ),
+            downloadState =
+                viewer.downloadManager.transitionDownloadState(
+                    transition,
+                    viewer.activity.viewModel.manga,
+                    viewer.activity.viewModel.source,
+                ),
             onRetry = viewer.activity::requestPreloadChapter,
             onButtonPressChange = { pressed -> viewer.pager.setGestureDetectorEnabled(!pressed) },
         )

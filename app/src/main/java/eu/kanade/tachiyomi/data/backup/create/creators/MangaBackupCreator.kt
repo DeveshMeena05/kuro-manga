@@ -26,31 +26,39 @@ class MangaBackupCreator(
     private val historyRepository: HistoryRepository,
     private val trackRepository: TrackRepository,
 ) {
-
     /**
      * Builds the entries a chunk at a time, so only one chunk's chapters are held at once.
      */
-    operator fun invoke(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
-        mangas.chunked(CHUNK_SIZE).forEach { chunk ->
-            backupMangas(chunk, options).forEach { emit(it) }
+    operator fun invoke(
+        mangas: List<Manga>,
+        options: BackupOptions,
+    ): Flow<BackupManga> =
+        flow {
+            mangas.chunked(CHUNK_SIZE).forEach { chunk ->
+                backupMangas(chunk, options).forEach { emit(it) }
+            }
         }
-    }
 
-    private suspend fun backupMangas(mangas: List<Manga>, options: BackupOptions): List<BackupManga> {
+    private suspend fun backupMangas(
+        mangas: List<Manga>,
+        options: BackupOptions,
+    ): List<BackupManga> {
         val mangaIds = mangas.map { it.id }
 
         val excludedScanlatorsByMangaId = mangaRepository.getExcludedScanlatorsByMangaIds(mangaIds)
         // History is backed up by chapter URL, so it needs the chapters too
-        val chaptersByMangaId = if (options.chapters || options.history) {
-            chapterRepository.getChaptersByMangaIds(mangaIds)
-        } else {
-            emptyMap()
-        }
-        val categoriesByMangaId = if (options.categories) {
-            categoryRepository.getCategoriesByMangaIds(mangaIds)
-        } else {
-            emptyMap()
-        }
+        val chaptersByMangaId =
+            if (options.chapters || options.history) {
+                chapterRepository.getChaptersByMangaIds(mangaIds)
+            } else {
+                emptyMap()
+            }
+        val categoriesByMangaId =
+            if (options.categories) {
+                categoryRepository.getCategoriesByMangaIds(mangaIds)
+            } else {
+                emptyMap()
+            }
         val tracksByMangaId = if (options.tracking) trackRepository.getTracksByMangaIds(mangaIds) else emptyMap()
         val historyByMangaId = if (options.history) historyRepository.getHistoryByMangaIds(mangaIds) else emptyMap()
 
@@ -74,11 +82,12 @@ class MangaBackupCreator(
 
             if (options.history) {
                 val chapterUrlsById = chapters.associate { it.id to it.url }
-                mangaObject.history = historyByMangaId[manga.id].orEmpty().mapNotNull { history ->
-                    // A chapter removed since its history was read takes that history with it
-                    val url = chapterUrlsById[history.chapterId] ?: return@mapNotNull null
-                    BackupHistory(url, history.readAt.toEpochMillisOrZero(), history.readDuration)
-                }
+                mangaObject.history =
+                    historyByMangaId[manga.id].orEmpty().mapNotNull { history ->
+                        // A chapter removed since its history was read takes that history with it
+                        val url = chapterUrlsById[history.chapterId] ?: return@mapNotNull null
+                        BackupHistory(url, history.readAt.toEpochMillisOrZero(), history.readDuration)
+                    }
             }
 
             mangaObject

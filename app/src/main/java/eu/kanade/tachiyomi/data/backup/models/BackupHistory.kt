@@ -11,10 +11,9 @@ data class BackupHistory(
     @ProtoNumber(2) var lastRead: Long,
     @ProtoNumber(3) var readDuration: Long = 0,
 ) {
-    fun getHistoryImpl(): History {
-        return History.create().copy(
+    fun getHistoryImpl(): History =
+        History.create().copy(
             readAt = lastRead.toInstantOrNull(),
             readDuration = readDuration,
         )
-    }
 }

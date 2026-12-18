@@ -44,53 +44,60 @@ class ComickApi(
     interceptor: ComickInterceptor,
     private val json: Json,
 ) {
+    private val client =
+        baseClient
+            .newBuilder()
+            .rateLimit(permits = 55, period = 1.minutes)
+            .addInterceptor {
+                it
+                    .request()
+                    .newBuilder()
+                    .header(
+                        "User-Agent",
+                        buildString {
+                            append("Mihon/v${BuildConfig.VERSION_NAME} ")
+                            append("(${BuildConfig.APPLICATION_ID}) ${BuildConfig.COMMIT_SHA}) ")
+                            append("(Android) (https://github.com/mihonapp/mihon)")
+                        },
+                    ).header("Accept", jsonMime.toString())
+                    .build()
+                    .let(it::proceed)
+            }.build()
 
-    private val client = baseClient.newBuilder()
-        .rateLimit(permits = 55, period = 1.minutes)
-        .addInterceptor {
-            it.request().newBuilder()
-                .header(
-                    "User-Agent",
-                    buildString {
-                        append("Mihon/v${BuildConfig.VERSION_NAME} ")
-                        append("(${BuildConfig.APPLICATION_ID}) ${BuildConfig.COMMIT_SHA}) ")
-                        append("(Android) (https://github.com/mihonapp/mihon)")
-                    },
-                )
-                .header("Accept", jsonMime.toString())
-                .build()
-                .let(it::proceed)
-        }.build()
+    private val authClient =
+        client
+            .newBuilder()
+            .addInterceptor(interceptor)
+            .build()
 
-    private val authClient = client.newBuilder()
-        .addInterceptor(interceptor)
-        .build()
+    suspend fun addLibManga(track: Track): Track =
+        withContext(Dispatchers.IO) {
+            val url =
+                "$RESOURCE_URL/me/library"
+                    .toUri()
+                    .buildUpon()
+                    .appendPath(track.remote_id.toHid())
+                    .build()
 
-    suspend fun addLibManga(track: Track): Track {
-        return withContext(Dispatchers.IO) {
-            val url = "$RESOURCE_URL/me/library".toUri().buildUpon()
-                .appendPath(track.remote_id.toHid())
-                .build()
-
-            val body = buildJsonObject {
-                put("status", track.status.toApiListStatus())
-                if (track.last_chapter_read > 0) {
-                    putJsonObject("progress") {
-                        put(
-                            "number",
-                            track.last_chapter_read
-                                .toBigDecimal()
-                                .setScale(2, RoundingMode.HALF_UP)
-                                .stripTrailingZeros()
-                                .toPlainString(),
-                        )
+            val body =
+                buildJsonObject {
+                    put("status", track.status.toApiListStatus())
+                    if (track.last_chapter_read > 0) {
+                        putJsonObject("progress") {
+                            put(
+                                "number",
+                                track.last_chapter_read
+                                    .toBigDecimal()
+                                    .setScale(2, RoundingMode.HALF_UP)
+                                    .stripTrailingZeros()
+                                    .toPlainString(),
+                            )
+                        }
+                    } else {
+                        put("progress", null)
                     }
-                } else {
-                    put("progress", null)
-                }
-            }
-                .toString()
-                .toRequestBody(jsonMime)
+                }.toString()
+                    .toRequestBody(jsonMime)
 
             authClient
                 .newCall(PUT(url.toString(), body = body))
@@ -100,13 +107,15 @@ class ComickApi(
             // only returns the same data back with nothing additionally useful
             track
         }
-    }
 
     suspend fun deleteLibManga(track: DomainTrack) {
         withContext(Dispatchers.IO) {
-            val url = "$RESOURCE_URL/me/library".toUri().buildUpon()
-                .appendPath(track.remoteId.toHid())
-                .build()
+            val url =
+                "$RESOURCE_URL/me/library"
+                    .toUri()
+                    .buildUpon()
+                    .appendPath(track.remoteId.toHid())
+                    .build()
 
             authClient
                 .newCall(DELETE(url.toString(), body = RequestBody.EMPTY))
@@ -117,12 +126,16 @@ class ComickApi(
 
     suspend fun findLibManga(track: Track): Track? {
         return withContext(Dispatchers.IO) {
-            val url = "$RESOURCE_URL/me/library".toUri().buildUpon()
-                .appendPath(track.remote_id.toHid())
-                .build()
+            val url =
+                "$RESOURCE_URL/me/library"
+                    .toUri()
+                    .buildUpon()
+                    .appendPath(track.remote_id.toHid())
+                    .build()
             with(json) {
                 try {
-                    authClient.newCall(GET(url.toString()))
+                    authClient
+                        .newCall(GET(url.toString()))
                         .awaitSuccess()
                         .parseAs<ComickLibraryEntry>()
                         .toTrack(trackerId)
@@ -136,71 +149,83 @@ class ComickApi(
         }
     }
 
-    suspend fun updateLibManga(track: Track): Track {
-        return withContext(Dispatchers.IO) {
-            val url = "$RESOURCE_URL/me/library".toUri().buildUpon()
-                .appendPath(track.remote_id.toHid())
-                .build()
+    suspend fun updateLibManga(track: Track): Track =
+        withContext(Dispatchers.IO) {
+            val url =
+                "$RESOURCE_URL/me/library"
+                    .toUri()
+                    .buildUpon()
+                    .appendPath(track.remote_id.toHid())
+                    .build()
 
-            val body = buildJsonObject {
-                put("rating", track.score.toInt().takeIf { it > 0 })
-                put("status", track.status.toApiListStatus())
-                putJsonObject("progress") {
-                    put(
-                        "number",
-                        track.last_chapter_read
-                            .toBigDecimal()
-                            .setScale(2, RoundingMode.HALF_UP)
-                            .stripTrailingZeros()
-                            .toPlainString(),
-                    )
-                }
-            }
-                .toString()
-                .toRequestBody(jsonMime)
+            val body =
+                buildJsonObject {
+                    put("rating", track.score.toInt().takeIf { it > 0 })
+                    put("status", track.status.toApiListStatus())
+                    putJsonObject("progress") {
+                        put(
+                            "number",
+                            track.last_chapter_read
+                                .toBigDecimal()
+                                .setScale(2, RoundingMode.HALF_UP)
+                                .stripTrailingZeros()
+                                .toPlainString(),
+                        )
+                    }
+                }.toString()
+                    .toRequestBody(jsonMime)
 
-            val request = Request.Builder()
-                .url(url.toString())
-                .patch(body)
-                .build()
+            val request =
+                Request
+                    .Builder()
+                    .url(url.toString())
+                    .patch(body)
+                    .build()
 
-            authClient.newCall(request)
+            authClient
+                .newCall(request)
                 .awaitSuccess()
                 .close()
 
             // only returns the same data back with nothing additionally useful
             track
         }
-    }
 
-    suspend fun search(search: String): List<TrackSearch> {
-        return withContext(Dispatchers.IO) {
-            val url = "$RESOURCE_URL/titles".toUri().buildUpon()
-                // Comick throws a 400 when the query is over 100 characters
-                .appendQueryParameter("q", search.take(100))
-                .appendQueryParameter("media_type", "manga")
-                .appendQueryParameter("limit", "20")
-                .build()
+    suspend fun search(search: String): List<TrackSearch> =
+        withContext(Dispatchers.IO) {
+            val url =
+                "$RESOURCE_URL/titles"
+                    .toUri()
+                    .buildUpon()
+                    // Comick throws a 400 when the query is over 100 characters
+                    .appendQueryParameter("q", search.take(100))
+                    .appendQueryParameter("media_type", "manga")
+                    .appendQueryParameter("limit", "20")
+                    .build()
 
             with(json) {
-                authClient.newCall(GET(url.toString()))
+                authClient
+                    .newCall(GET(url.toString()))
                     .awaitSuccess()
                     .parseAs<ComickSearchResult>()
                     .data
                     .map { it.toTrackSearch(trackerId) }
             }
         }
-    }
 
     suspend fun getMangaDetails(hid: String): TrackSearch? {
         return withContext(Dispatchers.IO) {
-            val url = "$RESOURCE_URL/titles".toUri().buildUpon()
-                .appendPath(hid)
-                .build()
+            val url =
+                "$RESOURCE_URL/titles"
+                    .toUri()
+                    .buildUpon()
+                    .appendPath(hid)
+                    .build()
 
             with(json) {
                 try {
-                    authClient.newCall(GET(url.toString()))
+                    authClient
+                        .newCall(GET(url.toString()))
                         .awaitSuccess()
                         .parseAs<ComickTitleLookupResult>()
                         .data
@@ -215,37 +240,40 @@ class ComickApi(
         }
     }
 
-    suspend fun getCurrentUser(): ComickUser {
-        return withContext(Dispatchers.IO) {
+    suspend fun getCurrentUser(): ComickUser =
+        withContext(Dispatchers.IO) {
             val url = "$RESOURCE_URL/me"
 
             with(json) {
-                authClient.newCall(GET(url))
+                authClient
+                    .newCall(GET(url))
                     .awaitSuccess()
                     .parseAs<ComickUser>()
             }
         }
-    }
 
     /**
      * @throws ComickMissingScopesException Thrown when user does not grant offline_access or library:write
      */
-    suspend fun getAccessToken(code: String): ComickOAuth {
-        return withContext(Dispatchers.IO) {
-            val formBody = FormBody.Builder()
-                .add("grant_type", "authorization_code")
-                .add("client_id", CLIENT_ID)
-                .add("code", code)
-                .add("redirect_uri", REDIRECT_URI)
-                .add("code_verifier", codeVerifier)
-                .add("resource", RESOURCE_URL)
-                .build()
+    suspend fun getAccessToken(code: String): ComickOAuth =
+        withContext(Dispatchers.IO) {
+            val formBody =
+                FormBody
+                    .Builder()
+                    .add("grant_type", "authorization_code")
+                    .add("client_id", CLIENT_ID)
+                    .add("code", code)
+                    .add("redirect_uri", REDIRECT_URI)
+                    .add("code_verifier", codeVerifier)
+                    .add("resource", RESOURCE_URL)
+                    .build()
 
             with(json) {
-                val response = client.newCall(
-                    POST("${OAUTH_URL}/token", body = formBody),
-                )
-                    .awaitSuccess()
+                val response =
+                    client
+                        .newCall(
+                            POST("${OAUTH_URL}/token", body = formBody),
+                        ).awaitSuccess()
 
                 val body = response.body.string()
                 if (!body.contains("refresh_token")) {
@@ -261,7 +289,6 @@ class ComickApi(
                 oauth
             }
         }
-    }
 
     fun verifyOAuthState(state: String): Boolean = state == oauthStateParam
 
@@ -279,37 +306,46 @@ class ComickApi(
         private var codeVerifier: String = ""
         private var oauthStateParam: String = ""
 
-        fun authUrl(): Uri = "$OAUTH_URL/authorize".toUri().buildUpon()
-            .appendQueryParameter("response_type", "code")
-            .appendQueryParameter("client_id", CLIENT_ID)
-            .appendQueryParameter("redirect_uri", REDIRECT_URI)
-            .appendQueryParameter("scope", SCOPES)
-            .appendQueryParameter("resource", RESOURCE_URL)
-            .appendQueryParameter("state", getOAuthStateParam())
-            .appendQueryParameter("code_challenge", getPkceS256ChallengeCode())
-            .appendQueryParameter("code_challenge_method", "S256")
-            .build()
+        fun authUrl(): Uri =
+            "$OAUTH_URL/authorize"
+                .toUri()
+                .buildUpon()
+                .appendQueryParameter("response_type", "code")
+                .appendQueryParameter("client_id", CLIENT_ID)
+                .appendQueryParameter("redirect_uri", REDIRECT_URI)
+                .appendQueryParameter("scope", SCOPES)
+                .appendQueryParameter("resource", RESOURCE_URL)
+                .appendQueryParameter("state", getOAuthStateParam())
+                .appendQueryParameter("code_challenge", getPkceS256ChallengeCode())
+                .appendQueryParameter("code_challenge_method", "S256")
+                .build()
 
-        fun refreshTokenRequest(refreshToken: String) = POST(
-            "$OAUTH_URL/token",
-            body = FormBody.Builder()
-                .add("grant_type", "refresh_token")
-                .add("client_id", CLIENT_ID)
-                .add("refresh_token", refreshToken)
-                .add("resource", RESOURCE_URL)
-                .build(),
-            headers = headersOf(
-                "Accept",
-                jsonMime.toString(),
-            ),
-        )
+        fun refreshTokenRequest(refreshToken: String) =
+            POST(
+                "$OAUTH_URL/token",
+                body =
+                    FormBody
+                        .Builder()
+                        .add("grant_type", "refresh_token")
+                        .add("client_id", CLIENT_ID)
+                        .add("refresh_token", refreshToken)
+                        .add("resource", RESOURCE_URL)
+                        .build(),
+                headers =
+                    headersOf(
+                        "Accept",
+                        jsonMime.toString(),
+                    ),
+            )
 
         private fun getOAuthStateParam(): String {
             val bytes = ByteArray(16)
             SecureRandom().nextBytes(bytes)
-            oauthStateParam = Base64.getUrlEncoder()
-                .withoutPadding()
-                .encodeToString(bytes)
+            oauthStateParam =
+                Base64
+                    .getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(bytes)
 
             return oauthStateParam
         }

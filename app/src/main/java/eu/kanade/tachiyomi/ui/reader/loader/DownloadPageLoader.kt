@@ -23,20 +23,20 @@ internal class DownloadPageLoader(
     private val downloadManager: DownloadManager,
     private val downloadProvider: DownloadProvider,
 ) : PageLoader() {
-
     private var archivePageLoader: ArchivePageLoader? = null
 
     override var isLocal: Boolean = true
 
     override suspend fun getPages(): List<ReaderPage> {
         val dbChapter = chapter.chapter
-        val chapterPath = downloadProvider.findChapterDir(
-            dbChapter.name,
-            dbChapter.scanlator,
-            dbChapter.url,
-            manga.title,
-            source,
-        )
+        val chapterPath =
+            downloadProvider.findChapterDir(
+                dbChapter.name,
+                dbChapter.scanlator,
+                dbChapter.url,
+                manga.title,
+                source,
+            )
         return if (chapterPath?.isFile == true) {
             getPagesFromArchive(chapterPath)
         } else {

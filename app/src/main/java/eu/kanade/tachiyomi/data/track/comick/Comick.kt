@@ -23,24 +23,22 @@ class Comick(
     private val json: Json,
 ) : BaseTracker(12L, "Comick", dependencies),
     DeletableTracker {
-
     private val interceptor by lazy { ComickInterceptor(this, json) }
     private val api by lazy { ComickApi(id, client, interceptor, json) }
 
     override fun getLogo() = R.drawable.brand_comick
 
-    override fun getStatusList(): List<Long> {
-        return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
-    }
+    override fun getStatusList(): List<Long> = listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        READING -> MR.strings.reading
-        COMPLETED -> MR.strings.completed
-        ON_HOLD -> MR.strings.on_hold
-        DROPPED -> MR.strings.dropped
-        PLAN_TO_READ -> MR.strings.plan_to_read
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            READING -> MR.strings.reading
+            COMPLETED -> MR.strings.completed
+            ON_HOLD -> MR.strings.on_hold
+            DROPPED -> MR.strings.dropped
+            PLAN_TO_READ -> MR.strings.plan_to_read
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -99,7 +97,10 @@ class Comick(
         return track
     }
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) = login(password)
 
     suspend fun login(code: String) {
         try {
@@ -124,13 +125,12 @@ class Comick(
         trackPreferences.trackToken(this).set(json.encodeToString(oauth))
     }
 
-    fun restoreToken(): ComickOAuth? {
-        return try {
+    fun restoreToken(): ComickOAuth? =
+        try {
             json.decodeFromString(trackPreferences.trackToken(this).get())
         } catch (_: Exception) {
             null
         }
-    }
 
     fun verifyOAuthState(state: String): Boolean = api.verifyOAuthState(state)
 

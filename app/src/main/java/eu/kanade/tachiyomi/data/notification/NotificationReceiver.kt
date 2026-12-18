@@ -39,7 +39,6 @@ import eu.kanade.tachiyomi.BuildConfig.APPLICATION_ID as ID
  * NOTE: Use local broadcasts if possible.
  */
 class NotificationReceiver : BroadcastReceiver() {
-
     @Inject private lateinit var getManga: GetManga
 
     @Inject private lateinit var getChapter: GetChapter
@@ -55,34 +54,59 @@ class NotificationReceiver : BroadcastReceiver() {
     @Inject @AppCoroutineScope
     private lateinit var scope: CoroutineScope
 
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         context.appGraph.inject(this)
 
         when (intent.action) {
             // Dismiss notification
-            ACTION_DISMISS_NOTIFICATION -> dismissNotification(context, intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1))
+            ACTION_DISMISS_NOTIFICATION -> {
+                dismissNotification(context, intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1))
+            }
+
             // Resume the download service
-            ACTION_RESUME_DOWNLOADS -> downloadManager.startDownloads()
+            ACTION_RESUME_DOWNLOADS -> {
+                downloadManager.startDownloads()
+            }
+
             // Pause the download service
-            ACTION_PAUSE_DOWNLOADS -> launchAsync { downloadManager.pauseDownloads() }
+            ACTION_PAUSE_DOWNLOADS -> {
+                launchAsync { downloadManager.pauseDownloads() }
+            }
+
             // Clear the download queue
-            ACTION_CLEAR_DOWNLOADS -> launchAsync { downloadManager.clearQueue() }
+            ACTION_CLEAR_DOWNLOADS -> {
+                launchAsync { downloadManager.clearQueue() }
+            }
+
             // Launch share activity and dismiss notification
-            ACTION_SHARE_IMAGE ->
+            ACTION_SHARE_IMAGE -> {
                 shareImage(
                     context,
                     intent.getStringExtra(EXTRA_URI)!!.toUri(),
                 )
+            }
+
             // Share backup file
-            ACTION_SHARE_BACKUP ->
+            ACTION_SHARE_BACKUP -> {
                 shareFile(
                     context,
                     intent.getParcelableExtraCompat(EXTRA_URI)!!,
                     "application/x-protobuf+gzip",
                 )
-            ACTION_CANCEL_RESTORE -> cancelRestore(context)
+            }
+
+            ACTION_CANCEL_RESTORE -> {
+                cancelRestore(context)
+            }
+
             // Cancel library update and dismiss notification
-            ACTION_CANCEL_LIBRARY_UPDATE -> cancelLibraryUpdate(context)
+            ACTION_CANCEL_LIBRARY_UPDATE -> {
+                cancelLibraryUpdate(context)
+            }
+
             // Mark updated manga chapters as read
             ACTION_MARK_AS_READ -> {
                 val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
@@ -95,6 +119,7 @@ class NotificationReceiver : BroadcastReceiver() {
                     markAsRead(urls, mangaId)
                 }
             }
+
             // Download manga chapters
             ACTION_DOWNLOAD_CHAPTER -> {
                 val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
@@ -115,7 +140,10 @@ class NotificationReceiver : BroadcastReceiver() {
      *
      * @param notificationId the id of the notification
      */
-    private fun dismissNotification(context: Context, notificationId: Int) {
+    private fun dismissNotification(
+        context: Context,
+        notificationId: Int,
+    ) {
         context.cancelNotification(notificationId)
     }
 
@@ -125,7 +153,10 @@ class NotificationReceiver : BroadcastReceiver() {
      * @param context context of application
      * @param uri path of file
      */
-    private fun shareImage(context: Context, uri: Uri) {
+    private fun shareImage(
+        context: Context,
+        uri: Uri,
+    ) {
         context.startActivityOrToast(uri.toShareIntent(context))
     }
 
@@ -135,7 +166,11 @@ class NotificationReceiver : BroadcastReceiver() {
      * @param context context of application
      * @param path path of file
      */
-    private fun shareFile(context: Context, uri: Uri, fileMimeType: String) {
+    private fun shareFile(
+        context: Context,
+        uri: Uri,
+        fileMimeType: String,
+    ) {
         context.startActivityOrToast(uri.toShareIntent(context, fileMimeType))
     }
 
@@ -165,21 +200,26 @@ class NotificationReceiver : BroadcastReceiver() {
      * @param chapterUrls URLs of chapter to mark as read
      * @param mangaId id of manga
      */
-    private fun markAsRead(chapterUrls: Array<String>, mangaId: Long) {
+    private fun markAsRead(
+        chapterUrls: Array<String>,
+        mangaId: Long,
+    ) {
         launchAsync {
-            val toUpdate = chapterUrls.mapNotNull { getChapter.await(it, mangaId) }
-                .map {
-                    if (downloadPreferences.removeAfterMarkedAsRead.get()) {
-                        val manga = getManga.await(mangaId)
-                        if (manga != null) {
-                            val source = sourceManager.get(manga.source)
-                            if (source != null) {
-                                downloadManager.deleteChapters(listOf(it), manga, source)
+            val toUpdate =
+                chapterUrls
+                    .mapNotNull { getChapter.await(it, mangaId) }
+                    .map {
+                        if (downloadPreferences.removeAfterMarkedAsRead.get()) {
+                            val manga = getManga.await(mangaId)
+                            if (manga != null) {
+                                val source = sourceManager.get(manga.source)
+                                if (source != null) {
+                                    downloadManager.deleteChapters(listOf(it), manga, source)
+                                }
                             }
                         }
+                        ChapterUpdate(it.id) { read = true }
                     }
-                    ChapterUpdate(it.id) { read = true }
-                }
             updateChapter.awaitAll(toUpdate)
         }
     }
@@ -190,7 +230,10 @@ class NotificationReceiver : BroadcastReceiver() {
      * @param chapterUrls URLs of chapter to download
      * @param mangaId id of manga
      */
-    private fun downloadChapters(chapterUrls: Array<String>, mangaId: Long) {
+    private fun downloadChapters(
+        chapterUrls: Array<String>,
+        mangaId: Long,
+    ) {
         launchAsync {
             val manga = getManga.await(mangaId) ?: return@launchAsync
             val chapters = chapterUrls.mapNotNull { getChapter.await(it, mangaId) }
@@ -248,9 +291,10 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun resumeDownloadsPendingBroadcast(context: Context): PendingIntent {
-            val intent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_RESUME_DOWNLOADS
-            }
+            val intent =
+                Intent(context, NotificationReceiver::class.java).apply {
+                    action = ACTION_RESUME_DOWNLOADS
+                }
             return PendingIntent.getBroadcast(
                 context,
                 0,
@@ -266,9 +310,10 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun pauseDownloadsPendingBroadcast(context: Context): PendingIntent {
-            val intent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_PAUSE_DOWNLOADS
-            }
+            val intent =
+                Intent(context, NotificationReceiver::class.java).apply {
+                    action = ACTION_PAUSE_DOWNLOADS
+                }
             return PendingIntent.getBroadcast(
                 context,
                 0,
@@ -284,9 +329,10 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun clearDownloadsPendingBroadcast(context: Context): PendingIntent {
-            val intent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_CLEAR_DOWNLOADS
-            }
+            val intent =
+                Intent(context, NotificationReceiver::class.java).apply {
+                    action = ACTION_CLEAR_DOWNLOADS
+                }
             return PendingIntent.getBroadcast(
                 context,
                 0,
@@ -302,7 +348,11 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param notificationId id of notification
          * @return [PendingIntent]
          */
-        internal fun dismissNotification(context: Context, notificationId: Int, groupId: Int? = null) {
+        internal fun dismissNotification(
+            context: Context,
+            notificationId: Int,
+            groupId: Int? = null,
+        ) {
             /*
             Group notifications always have at least 2 notifications:
             - Group summary notification
@@ -313,14 +363,17 @@ class NotificationReceiver : BroadcastReceiver() {
 
             When programmatically dismissing this notification, the group notification is not automatically dismissed.
              */
-            val groupKey = context.notificationManager.activeNotifications.find {
-                it.id == notificationId
-            }?.groupKey
+            val groupKey =
+                context.notificationManager.activeNotifications
+                    .find {
+                        it.id == notificationId
+                    }?.groupKey
 
             if (groupId != null && groupId != 0 && !groupKey.isNullOrEmpty()) {
-                val notifications = context.notificationManager.activeNotifications.filter {
-                    it.groupKey == groupKey
-                }
+                val notifications =
+                    context.notificationManager.activeNotifications.filter {
+                        it.groupKey == groupKey
+                    }
 
                 if (notifications.size == 2) {
                     context.cancelNotification(groupId)
@@ -339,11 +392,15 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param notificationId id of notification
          * @return [PendingIntent]
          */
-        internal fun shareImagePendingBroadcast(context: Context, uri: Uri): PendingIntent {
-            val intent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_SHARE_IMAGE
-                putExtra(EXTRA_URI, uri.toString())
-            }
+        internal fun shareImagePendingBroadcast(
+            context: Context,
+            uri: Uri,
+        ): PendingIntent {
+            val intent =
+                Intent(context, NotificationReceiver::class.java).apply {
+                    action = ACTION_SHARE_IMAGE
+                    putExtra(EXTRA_URI, uri.toString())
+                }
             return PendingIntent.getBroadcast(
                 context,
                 0,
@@ -359,7 +416,11 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param manga manga of chapter
          * @param chapter chapter that needs to be opened
          */
-        internal fun openChapterPendingActivity(context: Context, manga: Manga, chapter: Chapter): PendingIntent {
+        internal fun openChapterPendingActivity(
+            context: Context,
+            manga: Manga,
+            chapter: Chapter,
+        ): PendingIntent {
             val newIntent = ReaderActivity.newIntent(context, manga.id, chapter.id)
             return PendingIntent.getActivity(
                 context,
@@ -375,9 +436,14 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param context context of application
          * @param manga manga of chapter
          */
-        internal fun openChapterPendingActivity(context: Context, manga: Manga, groupId: Int): PendingIntent {
+        internal fun openChapterPendingActivity(
+            context: Context,
+            manga: Manga,
+            groupId: Int,
+        ): PendingIntent {
             val newIntent =
-                Intent(context, MainActivity::class.java).setAction(Constants.SHORTCUT_MANGA)
+                Intent(context, MainActivity::class.java)
+                    .setAction(Constants.SHORTCUT_MANGA)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     .putExtra(Constants.MANGA_EXTRA, manga.id)
                     .putExtra("notificationId", manga.id.hashCode())
@@ -402,13 +468,14 @@ class NotificationReceiver : BroadcastReceiver() {
             chapters: Array<Chapter>,
             groupId: Int,
         ): PendingIntent {
-            val newIntent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_MARK_AS_READ
-                putExtra(EXTRA_CHAPTER_URL, chapters.map { it.url }.toTypedArray())
-                putExtra(EXTRA_MANGA_ID, manga.id)
-                putExtra(EXTRA_NOTIFICATION_ID, manga.id.hashCode())
-                putExtra(EXTRA_GROUP_ID, groupId)
-            }
+            val newIntent =
+                Intent(context, NotificationReceiver::class.java).apply {
+                    action = ACTION_MARK_AS_READ
+                    putExtra(EXTRA_CHAPTER_URL, chapters.map { it.url }.toTypedArray())
+                    putExtra(EXTRA_MANGA_ID, manga.id)
+                    putExtra(EXTRA_NOTIFICATION_ID, manga.id.hashCode())
+                    putExtra(EXTRA_GROUP_ID, groupId)
+                }
             return PendingIntent.getBroadcast(
                 context,
                 manga.id.hashCode(),
@@ -429,13 +496,14 @@ class NotificationReceiver : BroadcastReceiver() {
             chapters: Array<Chapter>,
             groupId: Int,
         ): PendingIntent {
-            val newIntent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_DOWNLOAD_CHAPTER
-                putExtra(EXTRA_CHAPTER_URL, chapters.map { it.url }.toTypedArray())
-                putExtra(EXTRA_MANGA_ID, manga.id)
-                putExtra(EXTRA_NOTIFICATION_ID, manga.id.hashCode())
-                putExtra(EXTRA_GROUP_ID, groupId)
-            }
+            val newIntent =
+                Intent(context, NotificationReceiver::class.java).apply {
+                    action = ACTION_DOWNLOAD_CHAPTER
+                    putExtra(EXTRA_CHAPTER_URL, chapters.map { it.url }.toTypedArray())
+                    putExtra(EXTRA_MANGA_ID, manga.id)
+                    putExtra(EXTRA_NOTIFICATION_ID, manga.id.hashCode())
+                    putExtra(EXTRA_GROUP_ID, groupId)
+                }
             return PendingIntent.getBroadcast(
                 context,
                 manga.id.hashCode(),
@@ -450,11 +518,16 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param context context of application
          * @param mangaId id of the entry to open
          */
-        internal fun openEntryPendingActivity(context: Context, mangaId: Long): PendingIntent {
-            val newIntent = Intent(context, MainActivity::class.java).setAction(Constants.SHORTCUT_MANGA)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(Constants.MANGA_EXTRA, mangaId)
-                .putExtra("notificationId", mangaId.hashCode())
+        internal fun openEntryPendingActivity(
+            context: Context,
+            mangaId: Long,
+        ): PendingIntent {
+            val newIntent =
+                Intent(context, MainActivity::class.java)
+                    .setAction(Constants.SHORTCUT_MANGA)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(Constants.MANGA_EXTRA, mangaId)
+                    .putExtra("notificationId", mangaId.hashCode())
 
             return PendingIntent.getActivity(
                 context,
@@ -471,9 +544,10 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun cancelLibraryUpdatePendingBroadcast(context: Context): PendingIntent {
-            val intent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_CANCEL_LIBRARY_UPDATE
-            }
+            val intent =
+                Intent(context, NotificationReceiver::class.java).apply {
+                    action = ACTION_CANCEL_LIBRARY_UPDATE
+                }
             return PendingIntent.getBroadcast(
                 context,
                 0,
@@ -489,10 +563,11 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun openExtensionsPendingActivity(context: Context): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java).apply {
-                action = Constants.SHORTCUT_EXTENSIONS
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
+            val intent =
+                Intent(context, MainActivity::class.java).apply {
+                    action = Constants.SHORTCUT_EXTENSIONS
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
             return PendingIntent.getActivity(
                 context,
                 0,
@@ -508,10 +583,14 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param uri uri of backup file
          * @return [PendingIntent]
          */
-        internal fun shareBackupPendingActivity(context: Context, uri: Uri): PendingIntent {
-            val intent = uri.toShareIntent(context, "application/x-protobuf+gzip").apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+        internal fun shareBackupPendingActivity(
+            context: Context,
+            uri: Uri,
+        ): PendingIntent {
+            val intent =
+                uri.toShareIntent(context, "application/x-protobuf+gzip").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
             return PendingIntent.getActivity(
                 context,
                 0,
@@ -527,12 +606,16 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param uri uri of error log file
          * @return [PendingIntent]
          */
-        internal fun openErrorLogPendingActivity(context: Context, uri: Uri): PendingIntent {
-            val intent = Intent().apply {
-                action = Intent.ACTION_VIEW
-                setDataAndType(uri, "text/plain")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
-            }
+        internal fun openErrorLogPendingActivity(
+            context: Context,
+            uri: Uri,
+        ): PendingIntent {
+            val intent =
+                Intent().apply {
+                    action = Intent.ACTION_VIEW
+                    setDataAndType(uri, "text/plain")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+                }
             return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         }
 
@@ -543,11 +626,15 @@ class NotificationReceiver : BroadcastReceiver() {
          * @param notificationId id of notification
          * @return [PendingIntent]
          */
-        internal fun cancelRestorePendingBroadcast(context: Context, notificationId: Int): PendingIntent {
-            val intent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_CANCEL_RESTORE
-                putExtra(EXTRA_NOTIFICATION_ID, notificationId)
-            }
+        internal fun cancelRestorePendingBroadcast(
+            context: Context,
+            notificationId: Int,
+        ): PendingIntent {
+            val intent =
+                Intent(context, NotificationReceiver::class.java).apply {
+                    action = ACTION_CANCEL_RESTORE
+                    putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+                }
             return PendingIntent.getBroadcast(
                 context,
                 0,

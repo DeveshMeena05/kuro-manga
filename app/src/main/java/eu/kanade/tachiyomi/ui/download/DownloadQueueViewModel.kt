@@ -25,18 +25,18 @@ import kotlin.time.Duration.Companion.seconds
 class DownloadQueueViewModel(
     private val downloadManager: DownloadManager,
 ) : ViewModel() {
+    val state: StateFlow<List<DownloadQueueSection>> =
+        downloadManager.queueState
+            .map { downloads ->
+                downloads
+                    .groupBy { it.source.id }
+                    .map { (id, downloads) -> DownloadQueueSection(id, downloads.first().source.name, downloads) }
+            }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
 
-    val state: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
-        .map { downloads ->
-            downloads
-                .groupBy { it.source.id }
-                .map { (id, downloads) -> DownloadQueueSection(id, downloads.first().source.name, downloads) }
-        }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
-
-    val isDownloaderRunning = downloadManager.isDownloaderRunning
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
+    val isDownloaderRunning =
+        downloadManager.isDownloaderRunning
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
 
     fun startDownloads() {
         downloadManager.startDownloads()
@@ -61,7 +61,10 @@ class DownloadQueueViewModel(
     /**
      * Moves [download] to the top or bottom of its section.
      */
-    fun move(download: Download, toTop: Boolean) {
+    fun move(
+        download: Download,
+        toTop: Boolean,
+    ) {
         reorder(
             state.value.flatMap { section ->
                 if (download in section.downloads) {
@@ -77,17 +80,22 @@ class DownloadQueueViewModel(
     /**
      * Moves all the downloads of the manga of [download] to the top or bottom of the queue.
      */
-    fun moveSeries(download: Download, toTop: Boolean) {
-        val (selectedSeries, otherSeries) = state.value
-            .flatMap { it.downloads }
-            .partition { it.manga.id == download.manga.id }
+    fun moveSeries(
+        download: Download,
+        toTop: Boolean,
+    ) {
+        val (selectedSeries, otherSeries) =
+            state.value
+                .flatMap { it.downloads }
+                .partition { it.manga.id == download.manga.id }
         reorder(if (toTop) selectedSeries + otherSeries else otherSeries + selectedSeries)
     }
 
     fun cancelSeries(download: Download) {
-        val allDownloadsForSeries = state.value
-            .flatMap { it.downloads }
-            .filter { it.manga.id == download.manga.id }
+        val allDownloadsForSeries =
+            state.value
+                .flatMap { it.downloads }
+                .filter { it.manga.id == download.manga.id }
         if (allDownloadsForSeries.isNotEmpty()) {
             cancel(allDownloadsForSeries)
         }
@@ -96,7 +104,10 @@ class DownloadQueueViewModel(
     /**
      * Sorts the downloads of every section by [selector].
      */
-    fun <R : Comparable<R>> reorderQueue(selector: (Download) -> R?, reverse: Boolean = false) {
+    fun <R : Comparable<R>> reorderQueue(
+        selector: (Download) -> R?,
+        reverse: Boolean = false,
+    ) {
         reorder(
             state.value.flatMap { section ->
                 section.downloads.sortedBy(selector).let { if (reverse) it.reversed() else it }

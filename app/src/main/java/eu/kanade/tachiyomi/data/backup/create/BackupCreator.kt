@@ -61,25 +61,30 @@ class BackupCreator(
         fun create(isAutoBackup: Boolean): BackupCreator
     }
 
-    suspend fun backup(uri: Uri, options: BackupOptions): String {
+    suspend fun backup(
+        uri: Uri,
+        options: BackupOptions,
+    ): String {
         var file: UniFile? = null
         try {
-            file = if (isAutoBackup) {
-                // Get dir of file and create
-                val dir = UniFile.fromUri(context, uri)
+            file =
+                if (isAutoBackup) {
+                    // Get dir of file and create
+                    val dir = UniFile.fromUri(context, uri)
 
-                // Delete older backups
-                dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
-                    .orEmpty()
-                    .sortedByDescending { it.name }
-                    .drop(MAX_AUTO_BACKUPS - 1)
-                    .forEach { it.delete() }
+                    // Delete older backups
+                    dir
+                        ?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
+                        .orEmpty()
+                        .sortedByDescending { it.name }
+                        .drop(MAX_AUTO_BACKUPS - 1)
+                        .forEach { it.delete() }
 
-                // Create new file to place backup
-                dir?.createFile(getFilename())
-            } else {
-                UniFile.fromUri(context, uri)
-            }
+                    // Create new file to place backup
+                    dir?.createFile(getFilename())
+                } else {
+                    UniFile.fromUri(context, uri)
+                }
 
             if (file == null || !file.isFile) {
                 throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
@@ -88,12 +93,15 @@ class BackupCreator(
             val nonFavoriteManga = if (options.readEntries) mangaRepository.getReadMangaNotInLibrary() else emptyList()
             val backupManga = backupMangas(getFavorites.await() + nonFavoriteManga, options)
 
-            file.openOutputStream()
+            file
+                .openOutputStream()
                 .also {
                     // Force overwrite old file
                     (it as? FileOutputStream)?.channel?.truncate(0)
-                }
-                .sink().gzip().buffer().use {
+                }.sink()
+                .gzip()
+                .buffer()
+                .use {
                     val writer = BackupWriter(it, parser)
                     val sourceIds = mutableSetOf<Long>()
                     backupManga.collect { manga ->
@@ -137,15 +145,16 @@ class BackupCreator(
         return categoriesBackupCreator()
     }
 
-    private fun backupMangas(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> {
+    private fun backupMangas(
+        mangas: List<Manga>,
+        options: BackupOptions,
+    ): Flow<BackupManga> {
         if (!options.libraryEntries) return emptyFlow()
 
         return mangaBackupCreator(mangas, options)
     }
 
-    private suspend fun backupSources(sourceIds: Set<Long>): List<BackupSource> {
-        return sourcesBackupCreator(sourceIds)
-    }
+    private suspend fun backupSources(sourceIds: Set<Long>): List<BackupSource> = sourcesBackupCreator(sourceIds)
 
     private fun backupAppPreferences(options: BackupOptions): List<BackupPreference> {
         if (!options.appSettings) return emptyList()

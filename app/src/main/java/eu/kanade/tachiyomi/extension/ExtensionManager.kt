@@ -62,7 +62,6 @@ class ExtensionManager(
     private val installer: ExtensionInstaller,
     private val extensionUpdateNotifier: ExtensionUpdateNotifier,
 ) {
-
     private val initialized = CompletableDeferred<Unit>()
 
     // A full load replaces both maps, so install events wait for it and apply on top instead of being overwritten
@@ -79,16 +78,16 @@ class ExtensionManager(
 
     // Stores sharing a signing key serve the same apks, so only the newest of their listings is shown. Stores
     // with different keys offer different apks, each installable, so each keeps its own.
-    val availableExtensionsFlow = availableExtensionListFlow
-        .map { extensions ->
-            extensions
-                .groupBy { it.pkgName to it.store.signingKey }
-                .values
-                .map { listings ->
-                    listings.maxWith(compareBy<Extension.Available> { it.versionCode }.thenBy { it.libVersion })
-                }
-        }
-        .stateIn(scope, SharingStarted.Lazily, emptyList())
+    val availableExtensionsFlow =
+        availableExtensionListFlow
+            .map { extensions ->
+                extensions
+                    .groupBy { it.pkgName to it.store.signingKey }
+                    .values
+                    .map { listings ->
+                        listings.maxWith(compareBy<Extension.Available> { it.versionCode }.thenBy { it.libVersion })
+                    }
+            }.stateIn(scope, SharingStarted.Lazily, emptyList())
 
     private val notLoadedExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.NotLoaded>())
     val notLoadedExtensionsFlow = notLoadedExtensionMapFlow.mapExtensionsWhenInitialized()
@@ -101,10 +100,17 @@ class ExtensionManager(
             // Everything the load decision rests on can change while running, so decide again
             merge(
                 trustExtension.changes(),
-                preferences.enabledContentWarnings.changes().distinctUntilChanged().drop(1).map {},
-                preferences.applyContentWarningsToInstalled.changes().distinctUntilChanged().drop(1).map {},
-            )
-                .collectLatest { loadExtensions() }
+                preferences.enabledContentWarnings
+                    .changes()
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .map {},
+                preferences.applyContentWarningsToInstalled
+                    .changes()
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .map {},
+            ).collectLatest { loadExtensions() }
         }
 
         // Extensions are only reloaded when the set of signing keys changes, which misses a store being
@@ -127,29 +133,28 @@ class ExtensionManager(
         return notLoadedExtensionMapFlow.value.values.toList()
     }
 
-    suspend fun getExtensionPackage(sourceId: Long): String? {
-        return getLoadedExtensions().find { extension ->
-            extension.sources.any { it.id == sourceId }
-        }
-            ?.pkgName
-    }
-
-    fun getExtensionPackageAsFlow(sourceId: Long): Flow<String?> {
-        return loadedExtensionsFlow.map { extensions ->
-            extensions.find { extension ->
+    suspend fun getExtensionPackage(sourceId: Long): String? =
+        getLoadedExtensions()
+            .find { extension ->
                 extension.sources.any { it.id == sourceId }
-            }
-                ?.pkgName
+            }?.pkgName
+
+    fun getExtensionPackageAsFlow(sourceId: Long): Flow<String?> =
+        loadedExtensionsFlow.map { extensions ->
+            extensions
+                .find { extension ->
+                    extension.sources.any { it.id == sourceId }
+                }?.pkgName
         }
-    }
 
     private var availableExtensionsSourcesData: Map<Long, StubSource> = emptyMap()
 
     private fun setupAvailableExtensionsSourcesDataMap(extensions: List<Extension.Available>) {
         if (extensions.isEmpty()) return
-        availableExtensionsSourcesData = extensions
-            .flatMap { ext -> ext.sources.map { it.toStubSource() } }
-            .associateBy { it.id }
+        availableExtensionsSourcesData =
+            extensions
+                .flatMap { ext -> ext.sources.map { it.toStubSource() } }
+                .associateBy { it.id }
     }
 
     fun getSourceData(id: Long) = availableExtensionsSourcesData[id]
@@ -159,39 +164,43 @@ class ExtensionManager(
      * again, so one can move between loaded and not loaded in either direction, while extensions
      * that still pass keep the instances they already had.
      */
-    private suspend fun loadExtensions() = loadMutex.withLock {
-        try {
-            val extensions = ExtensionLoader.loadExtensions(context, loadedExtensionMapFlow.value)
+    private suspend fun loadExtensions() =
+        loadMutex.withLock {
+            try {
+                val extensions = ExtensionLoader.loadExtensions(context, loadedExtensionMapFlow.value)
 
-            loadedExtensionMapFlow.value = extensions
-                .filterIsInstance<Extension.Loaded>()
-                .associateBy { it.pkgName }
+                loadedExtensionMapFlow.value =
+                    extensions
+                        .filterIsInstance<Extension.Loaded>()
+                        .associateBy { it.pkgName }
 
-            notLoadedExtensionMapFlow.value = extensions
-                .filterIsInstance<Extension.NotLoaded>()
-                .associateBy { it.pkgName }
+                notLoadedExtensionMapFlow.value =
+                    extensions
+                        .filterIsInstance<Extension.NotLoaded>()
+                        .associateBy { it.pkgName }
 
-            // Newly loaded extensions have no status derived from the store index yet
-            refreshStatuses()
-        } catch (e: Throwable) {
-            logcat(LogPriority.ERROR, e) { "Failed to load extensions" }
-        } finally {
-            // Release anything waiting on the extensions whether or not the load worked
-            initialized.complete(Unit)
+                // Newly loaded extensions have no status derived from the store index yet
+                refreshStatuses()
+            } catch (e: Throwable) {
+                logcat(LogPriority.ERROR, e) { "Failed to load extensions" }
+            } finally {
+                // Release anything waiting on the extensions whether or not the load worked
+                initialized.complete(Unit)
+            }
         }
-    }
 
     /**
      * Finds the available extensions in the stores and updates [availableExtensionListFlow].
      */
     suspend fun findAvailableExtensions() {
-        val extensions: List<Extension.Available> = try {
-            fetchExtensions()
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e)
-            withContext(Dispatchers.Main) { context.toast(MR.strings.extension_api_error) }
-            return
-        }
+        val extensions: List<Extension.Available> =
+            try {
+                fetchExtensions()
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                withContext(Dispatchers.Main) { context.toast(MR.strings.extension_api_error) }
+                return
+            }
 
         setAvailableExtensions(extensions)
     }
@@ -201,28 +210,28 @@ class ExtensionManager(
      * installed extensions that have an update. Stays silent when the stores can't be reached.
      */
     suspend fun checkForUpdates() {
-        val extensions = try {
-            updateExtensionStores()
-            fetchExtensions()
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e)
-            return
-        }
+        val extensions =
+            try {
+                updateExtensionStores()
+                fetchExtensions()
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                return
+            }
 
         initialized.await()
         setAvailableExtensions(extensions)
 
-        val names = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
-            .filter { it.hasUpdate }
-            .map { it.name }
+        val names =
+            (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
+                .filter { it.hasUpdate }
+                .map { it.name }
         if (names.isNotEmpty()) {
             extensionUpdateNotifier.promptUpdates(names)
         }
     }
 
-    private suspend fun fetchExtensions(): List<Extension.Available> {
-        return extensionStoreRepository.fetchExtensions()
-    }
+    private suspend fun fetchExtensions(): List<Extension.Available> = extensionStoreRepository.fetchExtensions()
 
     private fun setAvailableExtensions(extensions: List<Extension.Available>) {
         enableAdditionalSubLanguages(extensions)
@@ -247,16 +256,18 @@ class ExtensionManager(
         }
 
         // Use the source lang as some aren't present on the extension level.
-        val availableLanguages = extensions
-            .flatMap(Extension.Available::sources)
-            .distinctBy(Extension.Available.Source::lang)
-            .map(Extension.Available.Source::lang)
+        val availableLanguages =
+            extensions
+                .flatMap(Extension.Available::sources)
+                .distinctBy(Extension.Available.Source::lang)
+                .map(Extension.Available.Source::lang)
 
         val deviceLanguage = Locale.getDefault().language
         val defaultLanguages = preferences.enabledLanguages.defaultValue()
-        val languagesToEnable = availableLanguages.filter {
-            it != deviceLanguage && it.startsWith(deviceLanguage)
-        }
+        val languagesToEnable =
+            availableLanguages.filter {
+                it != deviceLanguage && it.startsWith(deviceLanguage)
+            }
 
         preferences.enabledLanguages.set(defaultLanguages + languagesToEnable)
         subLanguagesEnabledOnFirstRun = true
@@ -269,9 +280,7 @@ class ExtensionManager(
      *
      * @param extension The extension to be installed.
      */
-    fun installExtension(extension: Extension.Available): Flow<InstallStep> {
-        return installer.downloadAndInstall(extension)
-    }
+    fun installExtension(extension: Extension.Available): Flow<InstallStep> = installer.downloadAndInstall(extension)
 
     /**
      * Returns a flow of the installation process for the given extension. It will complete
@@ -299,7 +308,10 @@ class ExtensionManager(
         installer.updateInstallStep(downloadId, InstallStep.Installing)
     }
 
-    fun updateInstallStep(downloadId: Long, step: InstallStep) {
+    fun updateInstallStep(
+        downloadId: Long,
+        step: InstallStep,
+    ) {
         installer.updateInstallStep(downloadId, step)
     }
 
@@ -350,24 +362,26 @@ class ExtensionManager(
      * Listener which receives events of the extensions being installed, updated or removed.
      */
     private inner class InstallationListener : ExtensionInstallReceiver.Listener {
+        override suspend fun onExtensionLoaded(extension: Extension.Loaded) =
+            loadMutex.withLock {
+                registerExtension(extension)
+                notLoadedExtensionMapFlow.update { it - extension.pkgName }
+                refreshStatuses()
+            }
 
-        override suspend fun onExtensionLoaded(extension: Extension.Loaded) = loadMutex.withLock {
-            registerExtension(extension)
-            notLoadedExtensionMapFlow.update { it - extension.pkgName }
-            refreshStatuses()
-        }
+        override suspend fun onExtensionNotLoaded(extension: Extension.NotLoaded) =
+            loadMutex.withLock {
+                loadedExtensionMapFlow.update { it - extension.pkgName }
+                notLoadedExtensionMapFlow.update { it + extension }
+                refreshStatuses()
+            }
 
-        override suspend fun onExtensionNotLoaded(extension: Extension.NotLoaded) = loadMutex.withLock {
-            loadedExtensionMapFlow.update { it - extension.pkgName }
-            notLoadedExtensionMapFlow.update { it + extension }
-            refreshStatuses()
-        }
-
-        override suspend fun onPackageUninstalled(pkgName: String) = loadMutex.withLock {
-            ExtensionLoader.uninstallPrivateExtension(context, pkgName)
-            unregisterExtension(pkgName)
-            updatePendingUpdatesCount()
-        }
+        override suspend fun onPackageUninstalled(pkgName: String) =
+            loadMutex.withLock {
+                ExtensionLoader.uninstallPrivateExtension(context, pkgName)
+                unregisterExtension(pkgName)
+                updatePendingUpdatesCount()
+            }
     }
 
     /**
@@ -405,9 +419,10 @@ class ExtensionManager(
      */
     private fun Extension.Installed.pickStore(): ExtensionStore? {
         val signingStores = stores.filter { it.signingKey in signatures }
-        val listedBy = availableExtensionListFlow.value
-            .filter { it.pkgName == pkgName }
-            .mapTo(HashSet()) { it.store.indexUrl }
+        val listedBy =
+            availableExtensionListFlow.value
+                .filter { it.pkgName == pkgName }
+                .mapTo(HashSet()) { it.store.indexUrl }
         return signingStores.firstOrNull { it.indexUrl in listedBy } ?: signingStores.firstOrNull()
     }
 
@@ -422,8 +437,9 @@ class ExtensionManager(
     }
 
     private fun updatePendingUpdatesCount() {
-        val pendingUpdateCount = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
-            .count { it.hasUpdate }
+        val pendingUpdateCount =
+            (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
+                .count { it.hasUpdate }
         preferences.extensionUpdatesCount.set(pendingUpdateCount)
         if (pendingUpdateCount == 0) {
             extensionUpdateNotifier.dismiss()
@@ -435,7 +451,8 @@ class ExtensionManager(
     /**
      * Extensions are loaded in the background, so this flow only starts emitting once that finished.
      */
-    private fun <T : Extension> StateFlow<Map<String, T>>.mapExtensionsWhenInitialized(): Flow<List<T>> {
-        return onStart { initialized.await() }.map { it.values.toList() }
-    }
+    private fun <T : Extension> StateFlow<Map<String, T>>.mapExtensionsWhenInitialized(): Flow<List<T>> =
+        onStart {
+            initialized.await()
+        }.map { it.values.toList() }
 }

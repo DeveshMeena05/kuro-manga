@@ -36,8 +36,8 @@ data class HKManga(
     val startDate: Long? = null,
     val read: List<HKRead>? = emptyList(),
 ) {
-    fun toTrack(trackerId: Long): TrackSearch {
-        return TrackSearch.create(trackerId).apply {
+    fun toTrack(trackerId: Long): TrackSearch =
+        TrackSearch.create(trackerId).apply {
             remote_id = stringToNumber(this@HKManga.slug)
             title = this@HKManga.titleUa ?: this@HKManga.titleEn ?: this@HKManga.titleOriginal
             total_chapters = this@HKManga.chapters?.toLong() ?: 0
@@ -49,11 +49,12 @@ data class HKManga(
 
             startDate?.takeIf { it != 0L }?.let {
                 val outputDf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-                start_date = try {
-                    outputDf.format(it * 1000)
-                } catch (_: Exception) {
-                    ""
-                }
+                start_date =
+                    try {
+                        outputDf.format(it * 1000)
+                    } catch (_: Exception) {
+                        ""
+                    }
             }
 
             val userProgress = read?.firstOrNull()
@@ -65,5 +66,4 @@ data class HKManga(
                 finished_reading_date = (userProgress.endDate ?: 0L) * 1000
             }
         }
-    }
 }

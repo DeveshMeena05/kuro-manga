@@ -16,8 +16,9 @@ import kotlin.math.roundToInt
  *
  * Ignores all touch events, because the webtoon viewer handles all the gestures.
  */
-class WebtoonStripImageView(context: Context) : View(context) {
-
+class WebtoonStripImageView(
+    context: Context,
+) : View(context) {
     private var strips: List<Bitmap> = emptyList()
     private var imageWidth = 0
     private var imageHeight = 0
@@ -83,7 +84,10 @@ class WebtoonStripImageView(context: Context) : View(context) {
         released.forEach(Bitmap::recycle)
     }
 
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = if (imageWidth > 0) (width.toLong() * imageHeight / imageWidth).toInt() else 0
         setMeasuredDimension(width, height)

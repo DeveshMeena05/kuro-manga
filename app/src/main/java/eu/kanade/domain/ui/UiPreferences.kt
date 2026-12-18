@@ -24,7 +24,6 @@ import java.util.Locale
 class UiPreferences(
     preferenceStore: PreferenceStore,
 ) {
-
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum("pref_app_theme", AppTheme.IOS)
@@ -52,21 +51,38 @@ class UiPreferences(
     val imagesInDescription: Preference<Boolean> = preferenceStore.getBoolean("pref_render_images_description", true)
 
     companion object {
-        fun dateFormat(format: String, locale: Locale): DateTimeFormatter = when (format) {
-            "" -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)
-            else -> DateTimeFormatter.ofPattern(format, locale)
-        }
-
-        fun timeFormat(timeFormat: TimeFormat, locale: Locale, is24HourSystem: Boolean): DateTimeFormatter {
-            val use24Hours = when (timeFormat) {
-                TimeFormat.FOLLOW_LANGUAGE -> {
-                    return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
-                }
-
-                TimeFormat.FOLLOW_SYSTEM -> is24HourSystem
-                TimeFormat.HOURS_24 -> true
-                TimeFormat.HOURS_12 -> false
+        fun dateFormat(
+            format: String,
+            locale: Locale,
+        ): DateTimeFormatter =
+            when (format) {
+                "" -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)
+                else -> DateTimeFormatter.ofPattern(format, locale)
             }
+
+        fun timeFormat(
+            timeFormat: TimeFormat,
+            locale: Locale,
+            is24HourSystem: Boolean,
+        ): DateTimeFormatter {
+            val use24Hours =
+                when (timeFormat) {
+                    TimeFormat.FOLLOW_LANGUAGE -> {
+                        return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+                    }
+
+                    TimeFormat.FOLLOW_SYSTEM -> {
+                        is24HourSystem
+                    }
+
+                    TimeFormat.HOURS_24 -> {
+                        true
+                    }
+
+                    TimeFormat.HOURS_12 -> {
+                        false
+                    }
+                }
 
             val skeleton = if (use24Hours) "Hm" else "hm"
             val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
@@ -86,12 +102,11 @@ class UiPreferences(
             timeFormat: TimeFormat,
             locale: Locale,
             is24HourSystem: Boolean,
-        ): DateTimeFormatter {
-            return DateTimeFormatterBuilder()
+        ): DateTimeFormatter =
+            DateTimeFormatterBuilder()
                 .append(dateFormat(dateFormat, locale))
                 .appendLiteral(' ')
                 .append(timeFormat(timeFormat, locale, is24HourSystem))
                 .toFormatter(locale)
-        }
     }
 }

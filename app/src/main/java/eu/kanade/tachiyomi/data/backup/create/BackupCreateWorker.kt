@@ -34,9 +34,10 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.storage.service.StorageManager
 import java.util.concurrent.TimeUnit
 
-class BackupCreateWorker(private val context: Context, workerParams: WorkerParameters) :
-    CoroutineWorker(context, workerParams) {
-
+class BackupCreateWorker(
+    private val context: Context,
+    workerParams: WorkerParameters,
+) : CoroutineWorker(context, workerParams) {
     private val graph: AppGraph = context.metroGraph()
 
     @Inject
@@ -54,14 +55,16 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
 
         if (isAutoBackup && BackupRestoreWorker.isRunning(context.workManager)) return Result.retry()
 
-        val uri = inputData.getString(LOCATION_URI_KEY)?.toUri()
-            ?: withContext(Dispatchers.IO) { getAutomaticBackupLocation() }
-            ?: return Result.failure()
+        val uri =
+            inputData.getString(LOCATION_URI_KEY)?.toUri()
+                ?: withContext(Dispatchers.IO) { getAutomaticBackupLocation() }
+                ?: return Result.failure()
 
         setForegroundSafely()
 
-        val options = inputData.getBooleanArray(OPTIONS_KEY)?.let { BackupOptions.fromBooleanArray(it) }
-            ?: BackupOptions()
+        val options =
+            inputData.getBooleanArray(OPTIONS_KEY)?.let { BackupOptions.fromBooleanArray(it) }
+                ?: BackupOptions()
 
         return try {
             val location =
@@ -81,8 +84,8 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
         }
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo {
-        return ForegroundInfo(
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        ForegroundInfo(
             Notifications.ID_BACKUP_PROGRESS,
             notifier.showBackupProgress().build(),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -91,36 +94,35 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
                 0
             },
         )
-    }
 
-    private fun getAutomaticBackupLocation(): Uri? {
-        return storageManager.getAutomaticBackupsDirectory()?.uri
-    }
+    private fun getAutomaticBackupLocation(): Uri? = storageManager.getAutomaticBackupsDirectory()?.uri
 
     companion object {
-        suspend fun isManualJobRunning(context: Context): Boolean {
-            return context.workManager.isRunning(TAG_MANUAL)
-        }
+        suspend fun isManualJobRunning(context: Context): Boolean = context.workManager.isRunning(TAG_MANUAL)
 
-        fun setupTask(context: Context, prefInterval: Int? = null) {
+        fun setupTask(
+            context: Context,
+            prefInterval: Int? = null,
+        ) {
             val backupPreferences = context.appGraph.backupPreferences
             val interval = prefInterval ?: backupPreferences.backupInterval.get()
             if (interval > 0) {
-                val constraints = Constraints(
-                    requiresBatteryNotLow = true,
-                )
+                val constraints =
+                    Constraints(
+                        requiresBatteryNotLow = true,
+                    )
 
-                val request = PeriodicWorkRequestBuilder<BackupCreateWorker>(
-                    interval.toLong(),
-                    TimeUnit.HOURS,
-                    10,
-                    TimeUnit.MINUTES,
-                )
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
-                    .addTag(TAG_AUTO)
-                    .setConstraints(constraints)
-                    .setInputData(workDataOf(IS_AUTO_BACKUP_KEY to true))
-                    .build()
+                val request =
+                    PeriodicWorkRequestBuilder<BackupCreateWorker>(
+                        interval.toLong(),
+                        TimeUnit.HOURS,
+                        10,
+                        TimeUnit.MINUTES,
+                    ).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
+                        .addTag(TAG_AUTO)
+                        .setConstraints(constraints)
+                        .setInputData(workDataOf(IS_AUTO_BACKUP_KEY to true))
+                        .build()
 
                 context.workManager.enqueueUniquePeriodicWork(TAG_AUTO, ExistingPeriodicWorkPolicy.UPDATE, request)
             } else {
@@ -128,16 +130,22 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
             }
         }
 
-        fun startNow(context: Context, uri: Uri, options: BackupOptions) {
-            val inputData = workDataOf(
-                IS_AUTO_BACKUP_KEY to false,
-                LOCATION_URI_KEY to uri.toString(),
-                OPTIONS_KEY to options.asBooleanArray(),
-            )
-            val request = OneTimeWorkRequestBuilder<BackupCreateWorker>()
-                .addTag(TAG_MANUAL)
-                .setInputData(inputData)
-                .build()
+        fun startNow(
+            context: Context,
+            uri: Uri,
+            options: BackupOptions,
+        ) {
+            val inputData =
+                workDataOf(
+                    IS_AUTO_BACKUP_KEY to false,
+                    LOCATION_URI_KEY to uri.toString(),
+                    OPTIONS_KEY to options.asBooleanArray(),
+                )
+            val request =
+                OneTimeWorkRequestBuilder<BackupCreateWorker>()
+                    .addTag(TAG_MANUAL)
+                    .setInputData(inputData)
+                    .build()
             context.workManager.enqueueUniqueWork(TAG_MANUAL, ExistingWorkPolicy.KEEP, request)
         }
     }

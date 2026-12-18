@@ -26,7 +26,6 @@ internal class ExtensionInstallReceiver(
     private val listener: Listener,
     private val scope: CoroutineScope,
 ) : BroadcastReceiver() {
-
     // Handled one at a time in arrival order, so a quick removal can't overtake the load of an earlier install
     private val events = Channel<Event>(Channel.UNLIMITED)
 
@@ -47,21 +46,25 @@ internal class ExtensionInstallReceiver(
         ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
-    private val filter = IntentFilter().apply {
-        addAction(Intent.ACTION_PACKAGE_ADDED)
-        addAction(Intent.ACTION_PACKAGE_REPLACED)
-        addAction(Intent.ACTION_PACKAGE_REMOVED)
-        addAction(ACTION_EXTENSION_ADDED)
-        addAction(ACTION_EXTENSION_REPLACED)
-        addAction(ACTION_EXTENSION_REMOVED)
-        addDataScheme("package")
-    }
+    private val filter =
+        IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(ACTION_EXTENSION_ADDED)
+            addAction(ACTION_EXTENSION_REPLACED)
+            addAction(ACTION_EXTENSION_REMOVED)
+            addDataScheme("package")
+        }
 
     /**
      * Called when one of the events of the [filter] is received. When the package is an extension,
      * it's loaded in background and it notifies the [listener] when finished.
      */
-    override fun onReceive(context: Context, intent: Intent?) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent?,
+    ) {
         if (intent == null) return
 
         when (intent.action) {
@@ -69,9 +72,11 @@ internal class ExtensionInstallReceiver(
                 if (isReplacing(intent)) return
                 getPackageNameFromIntent(intent)?.let { events.trySend(Event.Installed(context, it)) }
             }
+
             Intent.ACTION_PACKAGE_REPLACED, ACTION_EXTENSION_REPLACED -> {
                 getPackageNameFromIntent(intent)?.let { events.trySend(Event.Installed(context, it)) }
             }
+
             Intent.ACTION_PACKAGE_REMOVED, ACTION_EXTENSION_REMOVED -> {
                 if (isReplacing(intent)) return
                 getPackageNameFromIntent(intent)?.let { events.trySend(Event.Removed(it)) }
@@ -84,45 +89,61 @@ internal class ExtensionInstallReceiver(
      *
      * @param intent The intent that triggered the event.
      */
-    private fun isReplacing(intent: Intent): Boolean {
-        return intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
-    }
+    private fun isReplacing(intent: Intent): Boolean = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
 
     private suspend fun handle(event: Event) {
         when (event) {
-            is Event.Installed -> when (
-                val extension = ExtensionLoader.loadExtensionFromPkgName(
-                    event.context,
-                    event.pkgName,
-                )
-            ) {
-                is Extension.Loaded -> listener.onExtensionLoaded(extension)
-                is Extension.NotLoaded -> listener.onExtensionNotLoaded(extension)
-                null -> {}
+            is Event.Installed -> {
+                when (
+                    val extension =
+                        ExtensionLoader.loadExtensionFromPkgName(
+                            event.context,
+                            event.pkgName,
+                        )
+                ) {
+                    is Extension.Loaded -> {
+                        listener.onExtensionLoaded(extension)
+                    }
+
+                    is Extension.NotLoaded -> {
+                        listener.onExtensionNotLoaded(extension)
+                    }
+
+                    null -> {}
+                }
             }
-            is Event.Removed -> listener.onPackageUninstalled(event.pkgName)
+
+            is Event.Removed -> {
+                listener.onPackageUninstalled(event.pkgName)
+            }
         }
     }
 
     /**
      * Returns the package name of the installed, updated or removed application.
      */
-    private fun getPackageNameFromIntent(intent: Intent?): String? {
-        return intent?.data?.encodedSchemeSpecificPart
-    }
+    private fun getPackageNameFromIntent(intent: Intent?): String? = intent?.data?.encodedSchemeSpecificPart
 
     /**
      * Listener that receives extension installation events.
      */
     interface Listener {
         suspend fun onExtensionLoaded(extension: Extension.Loaded)
+
         suspend fun onExtensionNotLoaded(extension: Extension.NotLoaded)
+
         suspend fun onPackageUninstalled(pkgName: String)
     }
 
     private sealed interface Event {
-        data class Installed(val context: Context, val pkgName: String) : Event
-        data class Removed(val pkgName: String) : Event
+        data class Installed(
+            val context: Context,
+            val pkgName: String,
+        ) : Event
+
+        data class Removed(
+            val pkgName: String,
+        ) : Event
     }
 
     companion object {
@@ -130,19 +151,32 @@ internal class ExtensionInstallReceiver(
         private const val ACTION_EXTENSION_REPLACED = "${BuildConfig.APPLICATION_ID}.ACTION_EXTENSION_REPLACED"
         private const val ACTION_EXTENSION_REMOVED = "${BuildConfig.APPLICATION_ID}.ACTION_EXTENSION_REMOVED"
 
-        fun notifyAdded(context: Context, pkgName: String) {
+        fun notifyAdded(
+            context: Context,
+            pkgName: String,
+        ) {
             notify(context, pkgName, ACTION_EXTENSION_ADDED)
         }
 
-        fun notifyReplaced(context: Context, pkgName: String) {
+        fun notifyReplaced(
+            context: Context,
+            pkgName: String,
+        ) {
             notify(context, pkgName, ACTION_EXTENSION_REPLACED)
         }
 
-        fun notifyRemoved(context: Context, pkgName: String) {
+        fun notifyRemoved(
+            context: Context,
+            pkgName: String,
+        ) {
             notify(context, pkgName, ACTION_EXTENSION_REMOVED)
         }
 
-        private fun notify(context: Context, pkgName: String, action: String) {
+        private fun notify(
+            context: Context,
+            pkgName: String,
+            action: String,
+        ) {
             Intent(action).apply {
                 data = "package:$pkgName".toUri()
                 `package` = context.packageName

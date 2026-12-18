@@ -17,8 +17,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * Base implementation class for extension installer. To be used inside a foreground [Service].
  */
 @OptIn(ExperimentalAtomicApi::class)
-abstract class Installer(private val service: Service) {
-
+abstract class Installer(
+    private val service: Service,
+) {
     private val extensionManager: ExtensionManager by lazy { service.appGraph.extensionManager }
 
     private var waitingInstall = AtomicReference<Entry?>(null)
@@ -41,7 +42,10 @@ abstract class Installer(private val service: Service) {
      * @param downloadId Download ID as known by [ExtensionManager]
      * @param uri Uri of APK to install
      */
-    fun addToQueue(downloadId: Long, uri: Uri) {
+    fun addToQueue(
+        downloadId: Long,
+        uri: Uri,
+    ) {
         queue.add(Entry(downloadId, uri))
         checkQueue()
     }
@@ -64,9 +68,7 @@ abstract class Installer(private val service: Service) {
      *
      * @return true if this entry can be removed from queue.
      */
-    open fun cancelEntry(entry: Entry): Boolean {
-        return true
-    }
+    open fun cancelEntry(entry: Entry): Boolean = true
 
     /**
      * Tells the queue to continue processing the next entry and updates the install step
@@ -93,14 +95,15 @@ abstract class Installer(private val service: Service) {
         if (!ready) {
             return
         }
-        val nextEntry = synchronized(queue) {
-            if (queue.isEmpty()) {
-                service.stopSelf()
-                return
+        val nextEntry =
+            synchronized(queue) {
+                if (queue.isEmpty()) {
+                    service.stopSelf()
+                    return
+                }
+                if (!waitingInstall.compareAndSet(null, queue.first())) return
+                queue.removeAt(0)
             }
-            if (!waitingInstall.compareAndSet(null, queue.first())) return
-            queue.removeAt(0)
-        }
         processEntry(nextEntry)
     }
 
@@ -128,9 +131,10 @@ abstract class Installer(private val service: Service) {
     private fun cancelQueue(downloadId: Long) {
         val waitingInstall = this.waitingInstall.load()
         // Every new install cancels its own previous attempt first, which mustn't hit another extension's install
-        val toCancel = synchronized(queue) { queue.find { it.downloadId == downloadId } }
-            ?: waitingInstall?.takeIf { it.downloadId == downloadId }
-            ?: return
+        val toCancel =
+            synchronized(queue) { queue.find { it.downloadId == downloadId } }
+                ?: waitingInstall?.takeIf { it.downloadId == downloadId }
+                ?: return
         if (cancelEntry(toCancel)) {
             queue.remove(toCancel)
             if (waitingInstall == toCancel) {
@@ -148,7 +152,10 @@ abstract class Installer(private val service: Service) {
      * @param downloadId Download ID as known by [ExtensionManager]
      * @param uri Uri of APK to install
      */
-    data class Entry(val downloadId: Long, val uri: Uri)
+    data class Entry(
+        val downloadId: Long,
+        val uri: Uri,
+    )
 
     init {
         cancelListeners += cancelListener

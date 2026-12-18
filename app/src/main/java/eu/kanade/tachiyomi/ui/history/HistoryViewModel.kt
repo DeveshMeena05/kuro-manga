@@ -71,7 +71,6 @@ class HistoryViewModel(
     private val updateManga: UpdateManga,
     private val sourceManager: SourceManager,
 ) : ViewModel() {
-
     private val subscriberGate = SubscriberGate()
 
     val snackbarHostState: SnackbarHostState = SnackbarHostState()
@@ -83,46 +82,47 @@ class HistoryViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val history = searchQuery
-        .flatMapLatest { query ->
-            getHistory.subscribe(query ?: "")
-                .distinctUntilChanged()
-                .catch { error ->
-                    logcat(LogPriority.ERROR, error)
-                    _events.send(Event.InternalError)
-                }
-                .map { it.toHistoryUiModels() }
-                .flowOn(Dispatchers.Default)
-        }
-        .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
+    private val history =
+        searchQuery
+            .flatMapLatest { query ->
+                getHistory
+                    .subscribe(query ?: "")
+                    .distinctUntilChanged()
+                    .catch { error ->
+                        logcat(LogPriority.ERROR, error)
+                        _events.send(Event.InternalError)
+                    }.map { it.toHistoryUiModels() }
+                    .flowOn(Dispatchers.Default)
+            }.stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
 
-    val state: StateFlow<State> = combine(
-        searchQuery,
-        history,
-        dialog,
-    ) { searchQuery, history, dialog ->
-        State(searchQuery = searchQuery, list = history, dialog = dialog)
-    }
-        .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
+    val state: StateFlow<State> =
+        combine(
+            searchQuery,
+            history,
+            dialog,
+        ) { searchQuery, history, dialog ->
+            State(searchQuery = searchQuery, list = history, dialog = dialog)
+        }.stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
 
-    private fun List<HistoryWithRelations>.toHistoryUiModels(): List<HistoryUiModel> {
-        return map { HistoryUiModel.Item(it) }
+    private fun List<HistoryWithRelations>.toHistoryUiModels(): List<HistoryUiModel> =
+        map { HistoryUiModel.Item(it) }
             .insertSeparators { before, after ->
                 val beforeDate = before?.item?.readAt?.toLocalDate()
                 val afterDate = after?.item?.readAt?.toLocalDate()
                 when {
                     beforeDate != afterDate && afterDate != null -> HistoryUiModel.Header(afterDate)
+
                     // Return null to avoid adding a separator between two items.
                     else -> null
                 }
             }
-    }
 
-    suspend fun getNextChapter(): Chapter? {
-        return getNextChapters.await(onlyUnread = false).firstOrNull()
-    }
+    suspend fun getNextChapter(): Chapter? = getNextChapters.await(onlyUnread = false).firstOrNull()
 
-    fun getNextChapterForManga(mangaId: Long, chapterId: Long) {
+    fun getNextChapterForManga(
+        mangaId: Long,
+        chapterId: Long,
+    ) {
         viewModelScope.launch {
             sendNextChapterEvent(getNextChapters.await(mangaId, chapterId, onlyUnread = false))
         }
@@ -166,22 +166,29 @@ class HistoryViewModel(
      *
      * @return List of categories, not including the default category
      */
-    suspend fun getCategories(): List<Category> {
-        return getCategories.await().filterNot { it.isSystemCategory }
-    }
+    suspend fun getCategories(): List<Category> = getCategories.await().filterNot { it.isSystemCategory }
 
-    private fun moveMangaToCategory(mangaId: Long, categories: Category?) {
+    private fun moveMangaToCategory(
+        mangaId: Long,
+        categories: Category?,
+    ) {
         val categoryIds = listOfNotNull(categories).map { it.id }
         moveMangaToCategory(mangaId, categoryIds)
     }
 
-    private fun moveMangaToCategory(mangaId: Long, categoryIds: List<Long>) {
+    private fun moveMangaToCategory(
+        mangaId: Long,
+        categoryIds: List<Long>,
+    ) {
         viewModelScope.launch {
             setMangaCategories.await(mangaId, categoryIds)
         }
     }
 
-    fun moveMangaToCategoriesAndAddToLibrary(manga: Manga, categories: List<Long>) {
+    fun moveMangaToCategoriesAndAddToLibrary(
+        manga: Manga,
+        categories: List<Long>,
+    ) {
         moveMangaToCategory(manga.id, categories)
         if (manga.favorite) return
 
@@ -190,10 +197,10 @@ class HistoryViewModel(
         }
     }
 
-    private suspend fun getMangaCategoryIds(manga: Manga): List<Long> {
-        return getCategories.await(manga.id)
+    private suspend fun getMangaCategoryIds(manga: Manga): List<Long> =
+        getCategories
+            .await(manga.id)
             .map { it.id }
-    }
 
     fun addFavorite(mangaId: Long) {
         viewModelScope.launch {
@@ -232,7 +239,9 @@ class HistoryViewModel(
                 }
 
                 // Choose a category
-                else -> showChangeCategoryDialog(manga)
+                else -> {
+                    showChangeCategoryDialog(manga)
+                }
             }
 
             // Sync with tracking services if applicable
@@ -240,7 +249,10 @@ class HistoryViewModel(
         }
     }
 
-    fun showMigrateDialog(target: Manga, current: Manga) {
+    fun showMigrateDialog(
+        target: Manga,
+        current: Manga,
+    ) {
         dialog.update { Dialog.Migrate(target = target, current = current) }
     }
 
@@ -266,18 +278,34 @@ class HistoryViewModel(
 
     sealed interface Dialog {
         data object DeleteAll : Dialog
-        data class Delete(val history: HistoryWithRelations) : Dialog
-        data class DuplicateManga(val manga: Manga, val duplicates: List<MangaWithChapterCount>) : Dialog
+
+        data class Delete(
+            val history: HistoryWithRelations,
+        ) : Dialog
+
+        data class DuplicateManga(
+            val manga: Manga,
+            val duplicates: List<MangaWithChapterCount>,
+        ) : Dialog
+
         data class ChangeCategory(
             val manga: Manga,
             val initialSelection: List<CheckboxState<Category>>,
         ) : Dialog
-        data class Migrate(val target: Manga, val current: Manga) : Dialog
+
+        data class Migrate(
+            val target: Manga,
+            val current: Manga,
+        ) : Dialog
     }
 
     sealed interface Event {
-        data class OpenChapter(val chapter: Chapter?) : Event
+        data class OpenChapter(
+            val chapter: Chapter?,
+        ) : Event
+
         data object InternalError : Event
+
         data object HistoryCleared : Event
     }
 }

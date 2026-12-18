@@ -10,7 +10,6 @@ class MangaBakaInterceptor(
     private val mangaBaka: MangaBaka,
     private val json: Json,
 ) : Interceptor {
-
     @Volatile
     private var oauth: MangaBakaOAuth? = mangaBaka.restoreToken()
 
@@ -21,21 +20,23 @@ class MangaBakaInterceptor(
 
         // Refresh once for all the requests that found the token expired
         if (currentAuth.isExpired()) {
-            currentAuth = synchronized(this) {
-                val latest = oauth ?: throw Exception("Not authenticated with MangaBaka")
-                if (!latest.isExpired()) return@synchronized latest
+            currentAuth =
+                synchronized(this) {
+                    val latest = oauth ?: throw Exception("Not authenticated with MangaBaka")
+                    if (!latest.isExpired()) return@synchronized latest
 
-                val response = chain.proceed(MangaBakaApi.refreshTokenRequest(latest.refreshToken))
-                if (response.isSuccessful) {
-                    with(json) { response.parseAs<MangaBakaOAuth>() }.also(::setAuth)
-                } else {
-                    response.close()
-                    latest
+                    val response = chain.proceed(MangaBakaApi.refreshTokenRequest(latest.refreshToken))
+                    if (response.isSuccessful) {
+                        with(json) { response.parseAs<MangaBakaOAuth>() }.also(::setAuth)
+                    } else {
+                        response.close()
+                        latest
+                    }
                 }
-            }
         }
 
-        return originalRequest.newBuilder()
+        return originalRequest
+            .newBuilder()
             .addHeader("Authorization", "Bearer ${currentAuth.accessToken}")
             .build()
             .let(chain::proceed)

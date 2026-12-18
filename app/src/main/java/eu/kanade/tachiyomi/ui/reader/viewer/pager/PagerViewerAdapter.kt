@@ -17,7 +17,6 @@ class PagerViewerAdapter(
     private val viewer: PagerViewer,
     private val pagerItems: PagerItems,
 ) : ViewPagerAdapter() {
-
     /**
      * List of currently set items.
      */
@@ -35,7 +34,10 @@ class PagerViewerAdapter(
      * next/previous chapter to allow seamless transitions and inverting the pages if the viewer
      * has R2L direction.
      */
-    fun setChapters(chapters: ViewerChapters, forceTransition: Boolean) {
+    fun setChapters(
+        chapters: ViewerChapters,
+        forceTransition: Boolean,
+    ) {
         val update = pagerItems.setChapters(chapters, forceTransition, viewer.pager.currentItem)
         notifyDataSetChanged()
 
@@ -48,20 +50,20 @@ class PagerViewerAdapter(
     /**
      * Returns the amount of items of the adapter.
      */
-    override fun getCount(): Int {
-        return items.size
-    }
+    override fun getCount(): Int = items.size
 
     /**
      * Creates a new view for the item at the given [position].
      */
-    override fun createView(container: ViewGroup, position: Int): View {
-        return when (val item = items[position]) {
+    override fun createView(
+        container: ViewGroup,
+        position: Int,
+    ): View =
+        when (val item = items[position]) {
             is ReaderPage -> PagerPageHolder(readerThemedContext, viewer, item)
             is ChapterTransition -> PagerTransitionHolder(readerThemedContext, viewer, item)
             else -> throw NotImplementedError("Holder for ${item.javaClass} not implemented")
         }
-    }
 
     /**
      * Returns the current position of the given [view] on the adapter.
@@ -78,7 +80,10 @@ class PagerViewerAdapter(
         return POSITION_NONE
     }
 
-    fun onPageSplit(currentPage: Any?, newPage: InsertPage) {
+    fun onPageSplit(
+        currentPage: Any?,
+        newPage: InsertPage,
+    ) {
         if (pagerItems.onPageSplit(currentPage, newPage)) {
             notifyDataSetChanged()
         }

@@ -26,9 +26,12 @@ class AddTracks(
     private val trackerManager: TrackerManager,
     private val getHistory: GetHistory,
 ) {
-
     // TODO: update all trackers based on common data
-    suspend fun bind(tracker: Tracker, item: Track, mangaId: Long) = withContext(Dispatchers.IO) {
+    suspend fun bind(
+        tracker: Tracker,
+        item: Track,
+        mangaId: Long,
+    ) = withContext(Dispatchers.IO) {
         val allChapters = getChaptersByMangaId.await(mangaId)
         val hasReadChapters = allChapters.any { it.read }
         val _ = tracker.bind(item, hasReadChapters)
@@ -40,29 +43,34 @@ class AddTracks(
         // TODO: merge into [SyncChapterProgressWithTrack]?
         // Update chapter progress if newer chapters marked read locally
         if (hasReadChapters) {
-            val latestLocalReadChapterNumber = allChapters
-                .sortedBy { it.chapterNumber }
-                .takeWhile { it.read }
-                .lastOrNull()
-                ?.chapterNumber ?: -1.0
+            val latestLocalReadChapterNumber =
+                allChapters
+                    .sortedBy { it.chapterNumber }
+                    .takeWhile { it.read }
+                    .lastOrNull()
+                    ?.chapterNumber ?: -1.0
 
             if (latestLocalReadChapterNumber > track.lastChapterRead) {
-                track = track.copy(
-                    lastChapterRead = latestLocalReadChapterNumber,
-                )
+                track =
+                    track.copy(
+                        lastChapterRead = latestLocalReadChapterNumber,
+                    )
                 tracker.setRemoteLastChapterRead(track.toDbTrack(), latestLocalReadChapterNumber.toInt())
             }
 
             if (track.startDate == null) {
-                val firstReadChapterDate = getHistory.await(mangaId)
-                    .mapNotNull { it.readAt }
-                    .minOrNull()
+                val firstReadChapterDate =
+                    getHistory
+                        .await(mangaId)
+                        .mapNotNull { it.readAt }
+                        .minOrNull()
 
                 firstReadChapterDate?.let {
                     val startDate = firstReadChapterDate.toEpochMilliseconds()
-                    track = track.copy(
-                        startDate = Instant.fromEpochMilliseconds(startDate),
-                    )
+                    track =
+                        track.copy(
+                            startDate = Instant.fromEpochMilliseconds(startDate),
+                        )
                     tracker.setRemoteStartDate(track.toDbTrack(), startDate)
                 }
             }
@@ -71,8 +79,12 @@ class AddTracks(
         syncChapterProgressWithTrack.await(mangaId, track, tracker)
     }
 
-    suspend fun bindEnhancedTrackers(manga: Manga, source: Source) = withContext(Dispatchers.IO) {
-        trackerManager.loggedInTrackers()
+    suspend fun bindEnhancedTrackers(
+        manga: Manga,
+        source: Source,
+    ) = withContext(Dispatchers.IO) {
+        trackerManager
+            .loggedInTrackers()
             .filterIsInstance<EnhancedTracker>()
             .filter { it.accept(source) }
             .forEach { service ->

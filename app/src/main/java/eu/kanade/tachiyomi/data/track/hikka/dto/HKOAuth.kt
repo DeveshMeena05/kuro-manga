@@ -12,5 +12,9 @@ data class HKOAuth(
     val expiration: Long,
     val created: Long,
 ) {
-    fun isExpired() = Clock.System.now().plus(5.minutes).epochSeconds >= expiration
+    fun isExpired() =
+        Clock.System
+            .now()
+            .plus(5.minutes)
+            .epochSeconds >= expiration
 }

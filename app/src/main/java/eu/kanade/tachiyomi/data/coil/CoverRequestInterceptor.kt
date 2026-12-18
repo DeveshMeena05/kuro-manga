@@ -12,7 +12,6 @@ import tachiyomi.domain.manga.model.MangaCover
  * waiting ones are served from the memory cache once the first one finishes.
  */
 class CoverRequestInterceptor : Interceptor {
-
     private val concurrentRequests = DeDupeConcurrentRequests<ImageResult> { it is SuccessResult }
 
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {

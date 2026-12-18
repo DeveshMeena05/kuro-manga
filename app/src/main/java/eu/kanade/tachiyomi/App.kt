@@ -78,8 +78,11 @@ import java.security.Security
 import kotlin.concurrent.thread
 import mihon.icons.materialsymbols.R as MaterialSymbolsR
 
-class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory, GraphProvider<AppGraph> {
-
+class App :
+    Application(),
+    DefaultLifecycleObserver,
+    SingletonImageLoader.Factory,
+    GraphProvider<AppGraph> {
     override val graph: AppGraph by lazy {
         createGraphFactory<AppGraph.Factory>().create(context = this, isDebugBuild = isDebugBuildType)
     }
@@ -146,7 +149,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
         // Show notification to disable Incognito Mode when it's enabled
-        basePreferences.incognitoMode.changes()
+        basePreferences.incognitoMode
+            .changes()
             .onEach { enabled ->
                 if (enabled) {
                     disableIncognitoReceiver.register()
@@ -159,20 +163,20 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                         setSmallIcon(MaterialSymbolsR.drawable.rounded_eyeglasses_2)
                         setOngoing(true)
 
-                        val pendingIntent = PendingIntent.getBroadcast(
-                            this@App,
-                            0,
-                            Intent(ACTION_DISABLE_INCOGNITO_MODE).setPackage(BuildConfig.APPLICATION_ID),
-                            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
-                        )
+                        val pendingIntent =
+                            PendingIntent.getBroadcast(
+                                this@App,
+                                0,
+                                Intent(ACTION_DISABLE_INCOGNITO_MODE).setPackage(BuildConfig.APPLICATION_ID),
+                                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
+                            )
                         setContentIntent(pendingIntent)
                     }
                 } else {
                     disableIncognitoReceiver.unregister()
                     cancelNotification(Notifications.ID_INCOGNITO_MODE)
                 }
-            }
-            .launchIn(scope)
+            }.launchIn(scope)
 
         privacyPreferences.analytics
             .changes()
@@ -190,11 +194,12 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         widgetManager.init(scope)
 
         if (!LogcatLogger.isInstalled) {
-            val minLogPriority = when {
-                networkPreferences.verboseLogging.get() -> LogPriority.VERBOSE
-                BuildConfig.DEBUG -> LogPriority.DEBUG
-                else -> LogPriority.INFO
-            }
+            val minLogPriority =
+                when {
+                    networkPreferences.verboseLogging.get() -> LogPriority.VERBOSE
+                    BuildConfig.DEBUG -> LogPriority.DEBUG
+                    else -> LogPriority.INFO
+                }
             LogcatLogger.install()
             LogcatLogger.loggers += AndroidLogcatLogger(minLogPriority)
         }
@@ -218,47 +223,48 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         )
     }
 
-    override fun newImageLoader(context: Context): ImageLoader {
-        return ImageLoader.Builder(this).apply {
-            val callFactoryLazy = lazy { networkHelper.value.client }
-            val coverCache = coverCache.value
-            val sourceManager = sourceManager.value
-            components {
-                // NetworkFetcher.Factory
-                add(OkHttpNetworkFetcherFactory(callFactoryLazy::value))
-                // Decoder.Factory
-                add(ImageDecoder.Factory())
-                // Fetcher.Factory
-                add(BufferedSourceFetcher.Factory())
-                add(MangaCoverFetcher.MangaCoverFactory(callFactoryLazy, coverCache, sourceManager))
-                add(MangaCoverFetcher.MangaFactory(callFactoryLazy, coverCache, sourceManager))
-                add(ExtensionIconFetcher.ExtensionFactory(context))
-                add(ExtensionIconFetcher.SourceFactory(context, extensionManager))
-                // Keyer
-                add(MangaCoverKeyer(coverCache))
-                add(MangaKeyer(coverCache))
-                add(InstalledExtensionIconKeyer())
-                add(InstalledSourceIconKeyer())
-                // Interceptor
-                add(CoverRequestInterceptor())
-            }
+    override fun newImageLoader(context: Context): ImageLoader =
+        ImageLoader
+            .Builder(this)
+            .apply {
+                val callFactoryLazy = lazy { networkHelper.value.client }
+                val coverCache = coverCache.value
+                val sourceManager = sourceManager.value
+                components {
+                    // NetworkFetcher.Factory
+                    add(OkHttpNetworkFetcherFactory(callFactoryLazy::value))
+                    // Decoder.Factory
+                    add(ImageDecoder.Factory())
+                    // Fetcher.Factory
+                    add(BufferedSourceFetcher.Factory())
+                    add(MangaCoverFetcher.MangaCoverFactory(callFactoryLazy, coverCache, sourceManager))
+                    add(MangaCoverFetcher.MangaFactory(callFactoryLazy, coverCache, sourceManager))
+                    add(ExtensionIconFetcher.ExtensionFactory(context))
+                    add(ExtensionIconFetcher.SourceFactory(context, extensionManager))
+                    // Keyer
+                    add(MangaCoverKeyer(coverCache))
+                    add(MangaKeyer(coverCache))
+                    add(InstalledExtensionIconKeyer())
+                    add(InstalledSourceIconKeyer())
+                    // Interceptor
+                    add(CoverRequestInterceptor())
+                }
 
-            memoryCache(
-                MemoryCache.Builder()
-                    .maxSizePercent(context)
-                    .build(),
-            )
+                memoryCache(
+                    MemoryCache
+                        .Builder()
+                        .maxSizePercent(context)
+                        .build(),
+                )
 
-            crossfade((300 * this@App.animatorDurationScale).toInt())
-            allowRgb565(DeviceUtil.isLowRamDevice(this@App))
-            if (networkPreferences.verboseLogging.get()) logger(DebugLogger())
+                crossfade((300 * this@App.animatorDurationScale).toInt())
+                allowRgb565(DeviceUtil.isLowRamDevice(this@App))
+                if (networkPreferences.verboseLogging.get()) logger(DebugLogger())
 
-            // Coil spawns a new thread for every image load by default
-            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
-            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
-        }
-            .build()
-    }
+                // Coil spawns a new thread for every image load by default
+                fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
+                decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
+            }.build()
 
     override fun onStart(owner: LifecycleOwner) {
         SecureActivityDelegate.onApplicationStart(this)
@@ -272,10 +278,11 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         try {
             // Override the value passed as X-Requested-With in WebView requests
             val stackTrace = Thread.currentThread().stackTrace
-            val isChromiumCall = stackTrace.any { trace ->
-                trace.className.lowercase() in setOf("org.chromium.base.buildinfo", "org.chromium.base.apkinfo") &&
-                    trace.methodName.lowercase() in setOf("getall", "getpackagename", "<init>")
-            }
+            val isChromiumCall =
+                stackTrace.any { trace ->
+                    trace.className.lowercase() in setOf("org.chromium.base.buildinfo", "org.chromium.base.apkinfo") &&
+                        trace.methodName.lowercase() in setOf("getall", "getpackagename", "<init>")
+                }
 
             if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
         } catch (_: Exception) {
@@ -295,7 +302,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     private inner class DisableIncognitoReceiver : BroadcastReceiver() {
         private var registered = false
 
-        override fun onReceive(context: Context, intent: Intent) {
+        override fun onReceive(
+            context: Context,
+            intent: Intent,
+        ) {
             basePreferences.incognitoMode.set(false)
         }
 

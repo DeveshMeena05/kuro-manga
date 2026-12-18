@@ -71,11 +71,12 @@ class DownloadCache(
     private val sourceManager: SourceManager,
     private val storageManager: StorageManager,
 ) {
-
     private val _changes: Channel<Unit> = Channel(Channel.UNLIMITED)
-    val changes = _changes.receiveAsFlow()
-        .onStart { emit(Unit) }
-        .shareIn(scope, SharingStarted.Lazily, 1)
+    val changes =
+        _changes
+            .receiveAsFlow()
+            .onStart { emit(Unit) }
+            .shareIn(scope, SharingStarted.Lazily, 1)
 
     /**
      * The interval after which this cache should be invalidated. 1 hour shouldn't cause major
@@ -91,20 +92,23 @@ class DownloadCache(
     private val initJob: Job
 
     private val _isInitializing = MutableStateFlow(false)
-    val isInitializing = _isInitializing
-        .debounce(1.seconds) // Don't notify if it finishes quickly enough
-        .stateIn(scope, SharingStarted.WhileSubscribed(), false)
+    val isInitializing =
+        _isInitializing
+            .debounce(1.seconds) // Don't notify if it finishes quickly enough
+            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     private val diskCacheFile: AtomicFile
         get() = AtomicFile(File(context.cacheDir, "dl_index_cache_v3"))
 
-    private val protoBuf = ProtoBuf {
-        serializersModule = SerializersModule {
-            // Registered as non-null, but decodes an unresolvable uri to null so only that dir is dropped
-            @Suppress("UNCHECKED_CAST")
-            contextual(UniFile::class, UniFileAsStringSerializer(context) as KSerializer<UniFile>)
+    private val protoBuf =
+        ProtoBuf {
+            serializersModule =
+                SerializersModule {
+                    // Registered as non-null, but decodes an unresolvable uri to null so only that dir is dropped
+                    @Suppress("UNCHECKED_CAST")
+                    contextual(UniFile::class, UniFileAsStringSerializer(context) as KSerializer<UniFile>)
+                }
         }
-    }
 
     private val rootDownloadsDirMutex = Mutex()
 
@@ -113,22 +117,24 @@ class DownloadCache(
 
     init {
         // Attempt to read cache file
-        initJob = scope.launch(Dispatchers.IO) {
-            rootDownloadsDirMutex.withLock {
-                try {
-                    if (diskCacheFile.baseFile.exists()) {
-                        val diskCache = diskCacheFile.openRead().use {
-                            protoBuf.decodeFromByteArray<RootDirectory>(it.readBytes())
+        initJob =
+            scope.launch(Dispatchers.IO) {
+                rootDownloadsDirMutex.withLock {
+                    try {
+                        if (diskCacheFile.baseFile.exists()) {
+                            val diskCache =
+                                diskCacheFile.openRead().use {
+                                    protoBuf.decodeFromByteArray<RootDirectory>(it.readBytes())
+                                }
+                            rootDownloadsDir = diskCache
+                            lastRenew = System.currentTimeMillis()
                         }
-                        rootDownloadsDir = diskCache
-                        lastRenew = System.currentTimeMillis()
+                    } catch (e: Throwable) {
+                        logcat(LogPriority.ERROR, e) { "Failed to initialize from disk cache" }
+                        diskCacheFile.delete()
                     }
-                } catch (e: Throwable) {
-                    logcat(LogPriority.ERROR, e) { "Failed to initialize from disk cache" }
-                    diskCacheFile.delete()
                 }
             }
-        }
 
         storageManager.changes
             .onEach { invalidateCache() }
@@ -142,7 +148,11 @@ class DownloadCache(
      * @param mangaTitle the title of the manga to query.
      * @param sourceId the id of the source of the chapters.
      */
-    fun getDownloadedChapterIds(chapters: List<Chapter>, mangaTitle: String, sourceId: Long): Set<Long> {
+    fun getDownloadedChapterIds(
+        chapters: List<Chapter>,
+        mangaTitle: String,
+        sourceId: Long,
+    ): Set<Long> {
         renewCache()
 
         val mangaDir = rootDownloadsDir.sourceDirs[sourceId]?.mangaDirs?.get(provider.getMangaDirName(mangaTitle))
@@ -150,10 +160,10 @@ class DownloadCache(
 
         return chapters
             .filter { chapter ->
-                provider.getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url)
+                provider
+                    .getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url)
                     .any { it in mangaDir.chapterDirs }
-            }
-            .mapTo(HashSet()) { it.id }
+            }.mapTo(HashSet()) { it.id }
     }
 
     /**
@@ -178,11 +188,12 @@ class DownloadCache(
         if (sourceDir != null) {
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(mangaTitle)]
             if (mangaDir != null) {
-                return provider.getValidChapterDirNames(
-                    chapterName,
-                    chapterScanlator,
-                    chapterUrl,
-                ).any { it in mangaDir.chapterDirs }
+                return provider
+                    .getValidChapterDirNames(
+                        chapterName,
+                        chapterScanlator,
+                        chapterUrl,
+                    ).any { it in mangaDir.chapterDirs }
             }
         }
         return false
@@ -232,11 +243,12 @@ class DownloadCache(
         return manga.associate {
             val mangaDirs = sourceDirs[it.source]?.mangaDirs
             // Building the directory name is the costly part, so it's skipped for sources without downloads
-            val mangaDir = if (mangaDirs.isNullOrEmpty()) {
-                null
-            } else {
-                mangaDirs[provider.getMangaDirName(it.title)]
-            }
+            val mangaDir =
+                if (mangaDirs.isNullOrEmpty()) {
+                    null
+                } else {
+                    mangaDirs[provider.getMangaDirName(it.title)]
+                }
             it.id to (mangaDir?.chapterDirs?.size ?: 0)
         }
     }
@@ -248,7 +260,11 @@ class DownloadCache(
      * @param mangaUniFile the directory of the manga.
      * @param manga the manga of the chapter.
      */
-    suspend fun addChapter(chapterDirName: String, mangaUniFile: UniFile, manga: Manga) {
+    suspend fun addChapter(
+        chapterDirName: String,
+        mangaUniFile: UniFile,
+        manga: Manga,
+    ) {
         rootDownloadsDirMutex.withLock {
             // Retrieve the cached source directory or cache a new one
             var sourceDir = rootDownloadsDir.sourceDirs[manga.source]
@@ -280,7 +296,10 @@ class DownloadCache(
      * @param chapter the chapter to remove.
      * @param manga the manga of the chapter.
      */
-    suspend fun removeChapter(chapter: Chapter, manga: Manga) {
+    suspend fun removeChapter(
+        chapter: Chapter,
+        manga: Manga,
+    ) {
         rootDownloadsDirMutex.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return
@@ -297,13 +316,17 @@ class DownloadCache(
      * @param chapters the list of chapter to remove.
      * @param manga the manga of the chapter.
      */
-    suspend fun removeChapters(chapters: List<Chapter>, manga: Manga) {
+    suspend fun removeChapters(
+        chapters: List<Chapter>,
+        manga: Manga,
+    ) {
         rootDownloadsDirMutex.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return
-            mangaDir.chapterDirs -= chapters
-                .flatMap { provider.getValidChapterDirNames(it.name, it.scanlator, it.url) }
-                .toSet()
+            mangaDir.chapterDirs -=
+                chapters
+                    .flatMap { provider.getValidChapterDirNames(it.name, it.scanlator, it.url) }
+                    .toSet()
         }
 
         notifyChanges()
@@ -333,7 +356,11 @@ class DownloadCache(
      * @param mangaUniFile the manga's new directory.
      * @param newTitle the manga's new title.
      */
-    suspend fun renameManga(manga: Manga, mangaUniFile: UniFile, newTitle: String) {
+    suspend fun renameManga(
+        manga: Manga,
+        mangaUniFile: UniFile,
+        newTitle: String,
+    ) {
         rootDownloadsDirMutex.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
             val oldMangaDirName = provider.getMangaDirName(manga.title)
@@ -384,85 +411,96 @@ class DownloadCache(
             return
         }
 
-        renewalJob = scope.launch(Dispatchers.IO) {
-            // The disk index is older than this scan and would replace it if read afterwards
-            initJob.join()
-            if (deleteDiskCache) diskCacheFile.delete()
+        renewalJob =
+            scope
+                .launch(Dispatchers.IO) {
+                    // The disk index is older than this scan and would replace it if read afterwards
+                    initJob.join()
+                    if (deleteDiskCache) diskCacheFile.delete()
 
-            if (lastRenew == 0L) {
-                _isInitializing.emit(true)
-            }
-
-            // Try to wait until extensions and sources have loaded
-            var sources = emptyList<Source>()
-            withTimeoutOrNull(30.seconds) {
-                sources = getSources()
-            }
-
-            // A stored stub can share its name with an installed source, so a folder can belong to several ids
-            val sourceIdsByDirName = sources.groupBy({ provider.getSourceDirName(it).lowercase() }, { it.id })
-
-            rootDownloadsDirMutex.withLock {
-                val updatedRootDir = RootDirectory(storageManager.getDownloadsDirectory())
-
-                updatedRootDir.sourceDirs = updatedRootDir.dir?.listFiles().orEmpty()
-                    .filter { it.isDirectory && !it.name.isNullOrBlank() }
-                    .flatMap { dir ->
-                        val sourceDir = SourceDirectory(dir)
-                        sourceIdsByDirName[dir.name!!.lowercase()].orEmpty().map { it to sourceDir }
+                    if (lastRenew == 0L) {
+                        _isInitializing.emit(true)
                     }
-                    .toMap()
 
-                updatedRootDir.sourceDirs.values.distinct().map { sourceDir ->
-                    async {
-                        sourceDir.mangaDirs = sourceDir.dir?.listFiles().orEmpty()
-                            .filter { it.isDirectory && !it.name.isNullOrBlank() }
-                            .associate { it.name!! to MangaDirectory(it) }
+                    // Try to wait until extensions and sources have loaded
+                    var sources = emptyList<Source>()
+                    withTimeoutOrNull(30.seconds) {
+                        sources = getSources()
+                    }
 
-                        sourceDir.mangaDirs.values.forEach { mangaDir ->
-                            val chapterDirs = mangaDir.dir?.listFiles().orEmpty()
-                                .mapNotNull {
-                                    when {
-                                        // Ignore incomplete downloads
-                                        it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true -> null
-                                        // Folder of images
-                                        it.isDirectory -> it.name
-                                        // CBZ files
-                                        it.isFile && it.extension == "cbz" -> it.nameWithoutExtension
-                                        // Anything else is irrelevant
-                                        else -> null
+                    // A stored stub can share its name with an installed source, so a folder can belong to several ids
+                    val sourceIdsByDirName = sources.groupBy({ provider.getSourceDirName(it).lowercase() }, { it.id })
+
+                    rootDownloadsDirMutex.withLock {
+                        val updatedRootDir = RootDirectory(storageManager.getDownloadsDirectory())
+
+                        updatedRootDir.sourceDirs =
+                            updatedRootDir.dir
+                                ?.listFiles()
+                                .orEmpty()
+                                .filter { it.isDirectory && !it.name.isNullOrBlank() }
+                                .flatMap { dir ->
+                                    val sourceDir = SourceDirectory(dir)
+                                    sourceIdsByDirName[dir.name!!.lowercase()].orEmpty().map { it to sourceDir }
+                                }.toMap()
+
+                        updatedRootDir.sourceDirs.values
+                            .distinct()
+                            .map { sourceDir ->
+                                async {
+                                    sourceDir.mangaDirs =
+                                        sourceDir.dir
+                                            ?.listFiles()
+                                            .orEmpty()
+                                            .filter { it.isDirectory && !it.name.isNullOrBlank() }
+                                            .associate { it.name!! to MangaDirectory(it) }
+
+                                    sourceDir.mangaDirs.values.forEach { mangaDir ->
+                                        val chapterDirs =
+                                            mangaDir.dir
+                                                ?.listFiles()
+                                                .orEmpty()
+                                                .mapNotNull {
+                                                    when {
+                                                        // Ignore incomplete downloads
+                                                        it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true -> null
+
+                                                        // Folder of images
+                                                        it.isDirectory -> it.name
+
+                                                        // CBZ files
+                                                        it.isFile && it.extension == "cbz" -> it.nameWithoutExtension
+
+                                                        // Anything else is irrelevant
+                                                        else -> null
+                                                    }
+                                                }.toSet()
+
+                                        mangaDir.chapterDirs = chapterDirs
                                     }
                                 }
-                                .toSet()
+                            }.awaitAll()
 
-                            mangaDir.chapterDirs = chapterDirs
+                        rootDownloadsDir = updatedRootDir
+                    }
+
+                    _isInitializing.emit(false)
+                }.also {
+                    it.invokeOnCompletion(onCancelling = true) { exception ->
+                        if (exception != null && exception !is CancellationException) {
+                            logcat(LogPriority.ERROR, exception) { "DownloadCache: failed to create cache" }
                         }
+                        // A cancelled renewal (e.g. from invalidateCache) must not hold off the one replacing it
+                        if (exception !is CancellationException) lastRenew = System.currentTimeMillis()
+                        notifyChanges()
                     }
                 }
-                    .awaitAll()
-
-                rootDownloadsDir = updatedRootDir
-            }
-
-            _isInitializing.emit(false)
-        }.also {
-            it.invokeOnCompletion(onCancelling = true) { exception ->
-                if (exception != null && exception !is CancellationException) {
-                    logcat(LogPriority.ERROR, exception) { "DownloadCache: failed to create cache" }
-                }
-                // A cancelled renewal (e.g. from invalidateCache) must not hold off the one replacing it
-                if (exception !is CancellationException) lastRenew = System.currentTimeMillis()
-                notifyChanges()
-            }
-        }
 
         // Mainly to notify the indexing notifier UI
         notifyChanges()
     }
 
-    private suspend fun getSources(): List<Source> {
-        return sourceManager.getOnlineSources() + sourceManager.getStubSources()
-    }
+    private suspend fun getSources(): List<Source> = sourceManager.getOnlineSources() + sourceManager.getStubSources()
 
     private fun notifyChanges() {
         _changes.trySend(Unit)
@@ -470,24 +508,27 @@ class DownloadCache(
     }
 
     private var updateDiskCacheJob: Job? = null
+
     private fun updateDiskCache() {
         updateDiskCacheJob?.cancel()
-        updateDiskCacheJob = scope.launch(Dispatchers.IO) {
-            delay(1.seconds)
-            val bytes = rootDownloadsDirMutex.withLock {
-                protoBuf.encodeToByteArray(rootDownloadsDir)
+        updateDiskCacheJob =
+            scope.launch(Dispatchers.IO) {
+                delay(1.seconds)
+                val bytes =
+                    rootDownloadsDirMutex.withLock {
+                        protoBuf.encodeToByteArray(rootDownloadsDir)
+                    }
+                ensureActive()
+                try {
+                    diskCacheFile.writeBytes(bytes)
+                } catch (e: Throwable) {
+                    logcat(
+                        priority = LogPriority.ERROR,
+                        throwable = e,
+                        message = { "Failed to write disk cache file" },
+                    )
+                }
             }
-            ensureActive()
-            try {
-                diskCacheFile.writeBytes(bytes)
-            } catch (e: Throwable) {
-                logcat(
-                    priority = LogPriority.ERROR,
-                    throwable = e,
-                    message = { "Failed to write disk cache file" },
-                )
-            }
-        }
     }
 }
 
@@ -525,15 +566,18 @@ private class MangaDirectory(
     var chapterDirs: Set<String> = emptySet(),
 )
 
-private class UniFileAsStringSerializer(private val context: Context) : KSerializer<UniFile?> {
+private class UniFileAsStringSerializer(
+    private val context: Context,
+) : KSerializer<UniFile?> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("UniFile", PrimitiveKind.STRING)
 
     // Null fields are skipped by ProtoBuf before reaching this serializer
-    override fun serialize(encoder: Encoder, value: UniFile?) {
+    override fun serialize(
+        encoder: Encoder,
+        value: UniFile?,
+    ) {
         encoder.encodeString(value!!.uri.toString())
     }
 
-    override fun deserialize(decoder: Decoder): UniFile? {
-        return UniFile.fromUri(context, decoder.decodeString().toUri())
-    }
+    override fun deserialize(decoder: Decoder): UniFile? = UniFile.fromUri(context, decoder.decodeString().toUri())
 }

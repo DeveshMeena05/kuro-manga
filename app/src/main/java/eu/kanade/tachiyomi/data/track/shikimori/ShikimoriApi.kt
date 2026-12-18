@@ -37,11 +37,11 @@ class ShikimoriApi(
     interceptor: ShikimoriInterceptor,
     private val json: Json,
 ) {
-
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
 
     private val graphQlClient by lazy {
-        ApolloClient.Builder()
+        ApolloClient
+            .Builder()
             .serverUrl("$API_URL/graphql")
             .okHttpClient(authClient)
             .dispatcher(Dispatchers.IO)
@@ -50,25 +50,30 @@ class ShikimoriApi(
             .build()
     }
 
-    suspend fun addLibManga(track: Track, userId: String): Track {
-        return withContext(Dispatchers.IO) {
+    suspend fun addLibManga(
+        track: Track,
+        userId: String,
+    ): Track =
+        withContext(Dispatchers.IO) {
             with(json) {
-                val payload = buildJsonObject {
-                    putJsonObject("user_rate") {
-                        put("user_id", userId)
-                        put("target_id", track.remote_id)
-                        put("target_type", "Manga")
-                        put("chapters", track.last_chapter_read.toInt())
-                        put("score", track.score.toInt())
-                        put("status", track.toShikimoriStatus())
+                val payload =
+                    buildJsonObject {
+                        putJsonObject("user_rate") {
+                            put("user_id", userId)
+                            put("target_id", track.remote_id)
+                            put("target_type", "Manga")
+                            put("chapters", track.last_chapter_read.toInt())
+                            put("score", track.score.toInt())
+                            put("status", track.toShikimoriStatus())
+                        }
                     }
-                }
-                authClient.newCall(
-                    POST(
-                        "$API_URL/v2/user_rates",
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                ).awaitSuccess()
+                authClient
+                    .newCall(
+                        POST(
+                            "$API_URL/v2/user_rates",
+                            body = payload.toString().toRequestBody(jsonMime),
+                        ),
+                    ).awaitSuccess()
                     .parseAs<SMLibraryIdResponse>()
                     .let {
                         // save id of the entry for possible future delete request
@@ -77,26 +82,26 @@ class ShikimoriApi(
                 track
             }
         }
-    }
 
-    suspend fun updateLibManga(track: Track): Track {
-        return withContext(Dispatchers.IO) {
-            val payload = buildJsonObject {
-                putJsonObject("user_rate") {
-                    put("chapters", track.last_chapter_read.toInt())
-                    put("score", track.score.toInt())
-                    put("status", track.toShikimoriStatus())
+    suspend fun updateLibManga(track: Track): Track =
+        withContext(Dispatchers.IO) {
+            val payload =
+                buildJsonObject {
+                    putJsonObject("user_rate") {
+                        put("chapters", track.last_chapter_read.toInt())
+                        put("score", track.score.toInt())
+                        put("status", track.toShikimoriStatus())
+                    }
                 }
-            }
 
             with(json) {
-                authClient.newCall(
-                    PUT(
-                        "$API_URL/v2/user_rates/${track.library_id}",
-                        body = payload.toString().toRequestBody(jsonMime),
-                    ),
-                )
-                    .awaitSuccess()
+                authClient
+                    .newCall(
+                        PUT(
+                            "$API_URL/v2/user_rates/${track.library_id}",
+                            body = payload.toString().toRequestBody(jsonMime),
+                        ),
+                    ).awaitSuccess()
                     .parseAs<SMLibraryIdResponse>()
                     .let {
                         track.library_id = it.id
@@ -104,22 +109,21 @@ class ShikimoriApi(
                 track
             }
         }
-    }
 
     suspend fun deleteLibManga(track: DomainTrack) {
         withContext(Dispatchers.IO) {
             authClient
                 .newCall(DELETE("$API_URL/v2/user_rates/${track.libraryId}"))
-                .awaitSuccess().close()
+                .awaitSuccess()
+                .close()
         }
     }
 
-    suspend fun search(search: String): List<TrackSearch> {
-        return graphQlClient
+    suspend fun search(search: String): List<TrackSearch> =
+        graphQlClient
             .query(
                 ShikimoriSearchMangaQuery(search = search),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Shikimori: Search failed",
                 default = { emptyList() },
@@ -128,14 +132,12 @@ class ShikimoriApi(
                     manga.toTrackSearch(trackerId)
                 }
             }
-    }
 
-    suspend fun getMangaDetails(id: Int): TrackSearch? {
-        return graphQlClient
+    suspend fun getMangaDetails(id: Int): TrackSearch? =
+        graphQlClient
             .query(
                 ShikimoriGetMangaDetailsQuery(query = "$id"),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Shikimori: Failed to get manga details",
                 default = { null },
@@ -144,16 +146,14 @@ class ShikimoriApi(
                     .firstOrNull()
                     ?.toTrackSearch(trackerId)
             }
-    }
 
-    suspend fun findLibManga(track: Track): Track? {
-        return graphQlClient
+    suspend fun findLibManga(track: Track): Track? =
+        graphQlClient
             .query(
                 ShikimoriGetLibMangaQuery(
                     remote_id = track.remote_id.toString(),
                 ),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Shikimori: Failed to find manga in library",
                 default = { null },
@@ -170,14 +170,12 @@ class ShikimoriApi(
                     mangaResult.toTrack(trackerId)
                 }
             }
-    }
 
-    suspend fun getCurrentUser(): SMUser {
-        return graphQlClient
+    suspend fun getCurrentUser(): SMUser =
+        graphQlClient
             .query(
                 ShikimoriGetCurrentUserQuery(),
-            )
-            .execute()
+            ).execute()
             .dataOrElse(
                 errorLog = "Shikimori: Failed to get current user",
                 default = { null },
@@ -187,28 +185,30 @@ class ShikimoriApi(
                 }
             }
             ?: throw Exception("Failed to get Shikimori user data")
-    }
 
-    suspend fun accessToken(code: String): SMOAuth {
-        return withContext(Dispatchers.IO) {
+    suspend fun accessToken(code: String): SMOAuth =
+        withContext(Dispatchers.IO) {
             with(json) {
-                client.newCall(accessTokenRequest(code))
+                client
+                    .newCall(accessTokenRequest(code))
                     .awaitSuccess()
                     .parseAs()
             }
         }
-    }
 
-    private fun accessTokenRequest(code: String) = POST(
-        OAUTH_URL,
-        body = FormBody.Builder()
-            .add("grant_type", "authorization_code")
-            .add("client_id", CLIENT_ID)
-            .add("client_secret", CLIENT_SECRET)
-            .add("code", code)
-            .add("redirect_uri", REDIRECT_URL)
-            .build(),
-    )
+    private fun accessTokenRequest(code: String) =
+        POST(
+            OAUTH_URL,
+            body =
+                FormBody
+                    .Builder()
+                    .add("grant_type", "authorization_code")
+                    .add("client_id", CLIENT_ID)
+                    .add("client_secret", CLIENT_SECRET)
+                    .add("code", code)
+                    .add("redirect_uri", REDIRECT_URL)
+                    .build(),
+        )
 
     companion object {
         private const val BASE_URL = "https://shikimori.io"
@@ -221,20 +221,26 @@ class ShikimoriApi(
         private const val CLIENT_ID = "PB9dq8DzI405s7wdtwTdirYqHiyVMh--djnP7lBUqSA"
         private const val CLIENT_SECRET = "NajpZcOBKB9sJtgNcejf8OB9jBN1OYYoo-k4h2WWZus"
 
-        fun authUrl(): Uri = LOGIN_URL.toUri().buildUpon()
-            .appendQueryParameter("client_id", CLIENT_ID)
-            .appendQueryParameter("redirect_uri", REDIRECT_URL)
-            .appendQueryParameter("response_type", "code")
-            .build()
+        fun authUrl(): Uri =
+            LOGIN_URL
+                .toUri()
+                .buildUpon()
+                .appendQueryParameter("client_id", CLIENT_ID)
+                .appendQueryParameter("redirect_uri", REDIRECT_URL)
+                .appendQueryParameter("response_type", "code")
+                .build()
 
-        fun refreshTokenRequest(token: String) = POST(
-            OAUTH_URL,
-            body = FormBody.Builder()
-                .add("grant_type", "refresh_token")
-                .add("client_id", CLIENT_ID)
-                .add("client_secret", CLIENT_SECRET)
-                .add("refresh_token", token)
-                .build(),
-        )
+        fun refreshTokenRequest(token: String) =
+            POST(
+                OAUTH_URL,
+                body =
+                    FormBody
+                        .Builder()
+                        .add("grant_type", "refresh_token")
+                        .add("client_id", CLIENT_ID)
+                        .add("client_secret", CLIENT_SECRET)
+                        .add("refresh_token", token)
+                        .build(),
+            )
     }
 }

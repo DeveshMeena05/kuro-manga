@@ -14,7 +14,6 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 
 @HasMemberInjections
 abstract class BaseOAuthLoginActivity : BaseActivity() {
-
     @Inject protected lateinit var trackerManager: TrackerManager
 
     abstract fun handleResult(uri: Uri)
@@ -38,9 +37,10 @@ abstract class BaseOAuthLoginActivity : BaseActivity() {
     internal fun returnToSettings() {
         finish()
 
-        val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
+        val intent =
+            Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
         startActivity(intent)
     }
 }

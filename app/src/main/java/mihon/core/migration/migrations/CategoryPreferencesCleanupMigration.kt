@@ -20,27 +20,29 @@ class CategoryPreferencesCleanupMigration(
 ) : Migration {
     override val version: Float = 10f
 
-    override suspend fun invoke(migrationContext: MigrationContext): Boolean = withContext(Dispatchers.IO) {
-        val allCategories = getCategories.await().map { it.id.toString() }.toSet()
+    override suspend fun invoke(migrationContext: MigrationContext): Boolean =
+        withContext(Dispatchers.IO) {
+            val allCategories = getCategories.await().map { it.id.toString() }.toSet()
 
-        val defaultCategory = libraryPreferences.defaultCategory.get()
-        if (defaultCategory.toString() !in allCategories) {
-            libraryPreferences.defaultCategory.delete()
-        }
+            val defaultCategory = libraryPreferences.defaultCategory.get()
+            if (defaultCategory.toString() !in allCategories) {
+                libraryPreferences.defaultCategory.delete()
+            }
 
-        val categoryPreferences = listOf(
-            libraryPreferences.updateCategories,
-            libraryPreferences.updateCategoriesExclude,
-            downloadPreferences.removeExcludeCategories,
-            downloadPreferences.downloadNewChapterCategories,
-            downloadPreferences.downloadNewChapterCategoriesExclude,
-        )
-        categoryPreferences.forEach { preference ->
-            val ids = preference.get()
-            val garbageIds = ids.minus(allCategories)
-            if (garbageIds.isEmpty()) return@forEach
-            preference.set(ids.minus(garbageIds))
+            val categoryPreferences =
+                listOf(
+                    libraryPreferences.updateCategories,
+                    libraryPreferences.updateCategoriesExclude,
+                    downloadPreferences.removeExcludeCategories,
+                    downloadPreferences.downloadNewChapterCategories,
+                    downloadPreferences.downloadNewChapterCategoriesExclude,
+                )
+            categoryPreferences.forEach { preference ->
+                val ids = preference.get()
+                val garbageIds = ids.minus(allCategories)
+                if (garbageIds.isEmpty()) return@forEach
+                preference.set(ids.minus(garbageIds))
+            }
+            return@withContext true
         }
-        return@withContext true
-    }
 }

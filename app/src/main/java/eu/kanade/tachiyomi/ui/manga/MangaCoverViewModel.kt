@@ -52,7 +52,6 @@ class MangaCoverViewModel(
     private val coverManager: LocalCoverManager,
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ) : ViewModel() {
-
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
@@ -60,9 +59,11 @@ class MangaCoverViewModel(
         fun create(mangaId: Long): MangaCoverViewModel
     }
 
-    val state: StateFlow<Manga?> = getManga.subscribe(mangaId)
-        .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
+    val state: StateFlow<Manga?> =
+        getManga
+            .subscribe(mangaId)
+            .flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
     fun hasCustomCover(): Boolean = coverCache.hasCustomCover(mangaId)
 
@@ -108,15 +109,24 @@ class MangaCoverViewModel(
      * @param context The context for building and executing the ImageRequest
      * @return the uri to saved file
      */
-    private suspend fun saveCoverInternal(context: Context, temp: Boolean): Uri? {
+    private suspend fun saveCoverInternal(
+        context: Context,
+        temp: Boolean,
+    ): Uri? {
         val manga = state.value ?: return null
-        val req = ImageRequest.Builder(context)
-            .data(manga)
-            .size(Size.ORIGINAL)
-            .build()
+        val req =
+            ImageRequest
+                .Builder(context)
+                .data(manga)
+                .size(Size.ORIGINAL)
+                .build()
 
         return withContext(Dispatchers.IO) {
-            val result = context.imageLoader.execute(req).image?.asDrawable(context.resources)
+            val result =
+                context.imageLoader
+                    .execute(req)
+                    .image
+                    ?.asDrawable(context.resources)
 
             // TODO: Handle animated cover
             val bitmap = result?.getBitmapOrNull() ?: return@withContext null
@@ -136,7 +146,10 @@ class MangaCoverViewModel(
      * @param context Context.
      * @param data uri of the cover resource.
      */
-    fun editCover(context: Context, data: Uri) {
+    fun editCover(
+        context: Context,
+        data: Uri,
+    ) {
         val manga = state.value ?: return
         viewModelScope.launch(Dispatchers.IO) {
             context.contentResolver.openInputStream(data)?.use {
@@ -180,7 +193,10 @@ class MangaCoverViewModel(
         }
     }
 
-    private fun notifyFailedCoverUpdate(context: Context, e: Throwable) {
+    private fun notifyFailedCoverUpdate(
+        context: Context,
+        e: Throwable,
+    ) {
         viewModelScope.launch {
             snackbarHostState.showSnackbar(
                 context.stringResource(MR.strings.notification_cover_update_failed),

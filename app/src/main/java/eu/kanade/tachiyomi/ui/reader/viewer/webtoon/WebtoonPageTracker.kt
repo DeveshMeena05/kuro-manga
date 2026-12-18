@@ -15,7 +15,6 @@ class WebtoonPageTracker(
     private val items: WebtoonItems,
     private val hideThreshold: Int,
 ) {
-
     /**
      * Currently active item. It can be a chapter page or a chapter transition.
      */
@@ -41,7 +40,11 @@ class WebtoonPageTracker(
      * Called when the list scrolled by [dy] pixels, leaving the items from [firstVisible] to [lastEndVisible] on
      * screen.
      */
-    fun onScrolledBy(dy: Float, firstVisible: Int, lastEndVisible: Int) {
+    fun onScrolledBy(
+        dy: Float,
+        firstVisible: Int,
+        lastEndVisible: Int,
+    ) {
         if (abs(dy) > hideThreshold && activity.viewModel.state.value.menuVisible) {
             activity.hideMenu()
         }
@@ -80,7 +83,10 @@ class WebtoonPageTracker(
      * Called when a [page] is marked as active. It notifies the activity of the change and requests the preload of
      * the next chapter if this is the last page.
      */
-    private fun onPageSelected(page: ReaderPage, allowPreload: Boolean) {
+    private fun onPageSelected(
+        page: ReaderPage,
+        allowPreload: Boolean,
+    ) {
         val pages = page.chapter.pages ?: return
         logcat { "onPageSelected: ${page.number}/${pages.size}" }
         activity.onPageSelected(page)
@@ -113,9 +119,10 @@ class WebtoonPageTracker(
     /**
      * The chapter at the end of the list: the next transition's, or that of the next chapter's pages.
      */
-    private fun lastChapter() = when (val lastItem = items.items.lastOrNull()) {
-        is ChapterTransition.Next -> lastItem.to
-        is ReaderPage -> lastItem.chapter
-        else -> null
-    }
+    private fun lastChapter() =
+        when (val lastItem = items.items.lastOrNull()) {
+            is ChapterTransition.Next -> lastItem.to
+            is ReaderPage -> lastItem.chapter
+            else -> null
+        }
 }

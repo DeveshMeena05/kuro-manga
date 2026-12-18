@@ -24,15 +24,14 @@ class KavitaApi(
     interceptor: KavitaInterceptor,
     private val json: Json,
 ) {
+    private val authClient =
+        client
+            .newBuilder()
+            .dns(Dns.SYSTEM)
+            .addInterceptor(interceptor)
+            .build()
 
-    private val authClient = client.newBuilder()
-        .dns(Dns.SYSTEM)
-        .addInterceptor(interceptor)
-        .build()
-
-    fun getApiFromUrl(url: String): String {
-        return url.split("/api/").first() + "/api"
-    }
+    fun getApiFromUrl(url: String): String = url.split("/api/").first() + "/api"
 
     /*
      * Uses url to compare against each source APIURL's to get the correct custom source preference.
@@ -40,28 +39,37 @@ class KavitaApi(
      * Authenticates to get the token
      * Saves the token in the var jwtToken
      */
-    fun getNewToken(apiUrl: String, apiKey: String): String? {
-        val request = POST(
-            "$apiUrl/Plugin/authenticate?apiKey=$apiKey&pluginName=Tachiyomi-Kavita",
-            body = EMPTY_JSON_BODY,
-        )
+    fun getNewToken(
+        apiUrl: String,
+        apiKey: String,
+    ): String? {
+        val request =
+            POST(
+                "$apiUrl/Plugin/authenticate?apiKey=$apiKey&pluginName=Tachiyomi-Kavita",
+                body = EMPTY_JSON_BODY,
+            )
         try {
             with(json) {
                 client.newCall(request).execute().use {
                     when (it.code) {
-                        200 -> return it.parseAs<AuthenticationDto>().token
+                        200 -> {
+                            return it.parseAs<AuthenticationDto>().token
+                        }
+
                         401 -> {
                             logcat(LogPriority.WARN) {
                                 "Unauthorized / API key not valid: API URL: $apiUrl, empty API key: ${apiKey.isEmpty()}"
                             }
                             throw IOException("Unauthorized / api key not valid")
                         }
+
                         500 -> {
                             logcat(LogPriority.WARN) {
                                 "Error fetching JWT token. API URL: $apiUrl, empty API key: ${apiKey.isEmpty()}"
                             }
                             throw IOException("Error fetching JWT token")
                         }
+
                         else -> {}
                     }
                 }
@@ -82,14 +90,10 @@ class KavitaApi(
         return null
     }
 
-    private fun getApiVolumesUrl(url: String): String {
-        return "${getApiFromUrl(url)}/Series/volumes?seriesId=${getIdFromUrl(url)}"
-    }
+    private fun getApiVolumesUrl(url: String): String = "${getApiFromUrl(url)}/Series/volumes?seriesId=${getIdFromUrl(url)}"
 
-    /* Strips serie id from URL */
-    private fun getIdFromUrl(url: String): Int {
-        return url.substringAfterLast("/").toInt()
-    }
+    // Strips serie id from URL
+    private fun getIdFromUrl(url: String): Int = url.substringAfterLast("/").toInt()
 
     /*
      * Returns total chapters in the series.
@@ -99,11 +103,13 @@ class KavitaApi(
     private fun getTotalChapters(url: String): Long {
         val requestUrl = getApiVolumesUrl(url)
         try {
-            val listVolumeDto = with(json) {
-                authClient.newCall(GET(requestUrl))
-                    .execute()
-                    .parseAs<List<VolumeDto>>()
-            }
+            val listVolumeDto =
+                with(json) {
+                    authClient
+                        .newCall(GET(requestUrl))
+                        .execute()
+                        .parseAs<List<VolumeDto>>()
+                }
             var volumeNumber = 0L
             var maxChapterNumber = 0L
             for (volume in listVolumeDto) {
@@ -128,7 +134,11 @@ class KavitaApi(
             with(json) {
                 authClient.newCall(GET(requestUrl)).execute().use {
                     if (it.code == 200) {
-                        return it.parseAs<ChapterDto>().number!!.replace(",", ".").toDouble()
+                        return it
+                            .parseAs<ChapterDto>()
+                            .number!!
+                            .replace(",", ".")
+                            .toDouble()
                     }
                     if (it.code == 204) {
                         return 0.0
@@ -144,33 +154,37 @@ class KavitaApi(
         return 0.0
     }
 
-    suspend fun getTrackSearch(url: String): TrackSearch = withContext(Dispatchers.IO) {
-        try {
-            val seriesDto: SeriesDto = with(json) {
-                authClient.newCall(GET(url))
-                    .awaitSuccess()
-                    .parseAs()
-            }
+    suspend fun getTrackSearch(url: String): TrackSearch =
+        withContext(Dispatchers.IO) {
+            try {
+                val seriesDto: SeriesDto =
+                    with(json) {
+                        authClient
+                            .newCall(GET(url))
+                            .awaitSuccess()
+                            .parseAs()
+                    }
 
-            val track = seriesDto.toTrack(trackerId)
-            track.apply {
-                cover_url = seriesDto.thumbnailUrl.toString()
-                tracking_url = url
-                total_chapters = getTotalChapters(url)
+                val track = seriesDto.toTrack(trackerId)
+                track.apply {
+                    cover_url = seriesDto.thumbnailUrl.toString()
+                    tracking_url = url
+                    total_chapters = getTotalChapters(url)
 
-                title = seriesDto.name
-                status = when (seriesDto.pagesRead) {
-                    seriesDto.pages -> Kavita.COMPLETED
-                    0 -> Kavita.UNREAD
-                    else -> Kavita.READING
+                    title = seriesDto.name
+                    status =
+                        when (seriesDto.pagesRead) {
+                            seriesDto.pages -> Kavita.COMPLETED
+                            0 -> Kavita.UNREAD
+                            else -> Kavita.READING
+                        }
+                    last_chapter_read = getLatestChapterRead(url)
                 }
-                last_chapter_read = getLatestChapterRead(url)
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Could not get item: $url" }
+                throw e
             }
-        } catch (e: Exception) {
-            logcat(LogPriority.WARN, e) { "Could not get item: $url" }
-            throw e
         }
-    }
 
     suspend fun updateProgress(track: Track): Track {
         val requestUrl = "${getApiFromUrl(
@@ -178,10 +192,11 @@ class KavitaApi(
         )}/Tachiyomi/mark-chapter-until-as-read?seriesId=${getIdFromUrl(
             track.tracking_url,
         )}&chapterNumber=${track.last_chapter_read}"
-        authClient.newCall(
-            POST(requestUrl, body = EMPTY_JSON_BODY),
-        )
-            .awaitSuccess().close()
+        authClient
+            .newCall(
+                POST(requestUrl, body = EMPTY_JSON_BODY),
+            ).awaitSuccess()
+            .close()
         return getTrackSearch(track.tracking_url)
     }
 

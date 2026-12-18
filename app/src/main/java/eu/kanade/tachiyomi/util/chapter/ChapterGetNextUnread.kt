@@ -13,25 +13,27 @@ fun List<Chapter>.getNextUnread(
     manga: Manga,
     downloadedOnly: Boolean,
     downloadManager: DownloadManager,
-): Chapter? {
-    return applyFilters(manga, downloadedOnly, downloadManager).let { chapters ->
+): Chapter? =
+    applyFilters(manga, downloadedOnly, downloadManager).let { chapters ->
         if (manga.sortDescending()) {
             chapters.findLast { !it.read }
         } else {
             chapters.find { !it.read }
         }
     }
-}
 
 /**
  * Gets next unread chapter with filters and sorting applied
  */
-fun List<ChapterList.Item>.getNextUnread(manga: Manga, downloadedOnly: Boolean): Chapter? {
-    return applyFilters(manga, downloadedOnly).let { chapters ->
-        if (manga.sortDescending()) {
-            chapters.findLast { !it.chapter.read }
-        } else {
-            chapters.find { !it.chapter.read }
-        }
-    }?.chapter
-}
+fun List<ChapterList.Item>.getNextUnread(
+    manga: Manga,
+    downloadedOnly: Boolean,
+): Chapter? =
+    applyFilters(manga, downloadedOnly)
+        .let { chapters ->
+            if (manga.sortDescending()) {
+                chapters.findLast { !it.chapter.read }
+            } else {
+                chapters.find { !it.chapter.read }
+            }
+        }?.chapter

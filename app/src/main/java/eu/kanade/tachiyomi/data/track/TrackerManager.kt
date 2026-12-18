@@ -33,29 +33,30 @@ class TrackerManager(
     val mangaBaka: MangaBaka,
     val comick: Comick,
 ) {
-
-    val trackers = listOf(
-        mangaBaka,
-        myAnimeList,
-        aniList,
-        kitsu,
-        shikimori,
-        bangumi,
-        komga,
-        mangaUpdates,
-        kavita,
-        suwayomi,
-        hikka,
-        comick,
-    )
+    val trackers =
+        listOf(
+            mangaBaka,
+            myAnimeList,
+            aniList,
+            kitsu,
+            shikimori,
+            bangumi,
+            komga,
+            mangaUpdates,
+            kavita,
+            suwayomi,
+            hikka,
+            comick,
+        )
 
     fun loggedInTrackers() = trackers.filter { it.isLoggedIn }
 
-    fun loggedInTrackersFlow() = combine(trackers.map { it.isLoggedInFlow }) {
-        it.mapIndexedNotNull { index, isLoggedIn ->
-            if (isLoggedIn) trackers[index] else null
+    fun loggedInTrackersFlow() =
+        combine(trackers.map { it.isLoggedInFlow }) {
+            it.mapIndexedNotNull { index, isLoggedIn ->
+                if (isLoggedIn) trackers[index] else null
+            }
         }
-    }
 
     fun get(id: Long) = trackers.find { it.id == id }
 

@@ -33,21 +33,20 @@ class SourcesFilterViewModel(
     private val toggleSource: ToggleSource,
     private val toggleLanguage: ToggleLanguage,
 ) : ViewModel() {
-
-    val state: StateFlow<State> = combine(
-        getLanguagesWithSources.subscribe(),
-        preferences.enabledLanguages.changes(),
-        preferences.disabledSources.changes(),
-    ) { languagesWithSources, enabledLanguages, disabledSources ->
-        State.Success(
-            items = languagesWithSources,
-            enabledLanguages = enabledLanguages,
-            disabledSources = disabledSources,
-        )
-    }
-        .catch<State> { throwable -> emit(State.Error(throwable = throwable)) }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State.Loading)
+    val state: StateFlow<State> =
+        combine(
+            getLanguagesWithSources.subscribe(),
+            preferences.enabledLanguages.changes(),
+            preferences.disabledSources.changes(),
+        ) { languagesWithSources, enabledLanguages, disabledSources ->
+            State.Success(
+                items = languagesWithSources,
+                enabledLanguages = enabledLanguages,
+                disabledSources = disabledSources,
+            )
+        }.catch<State> { throwable -> emit(State.Error(throwable = throwable)) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State.Loading)
 
     fun toggleSource(source: Source) {
         toggleSource.await(source)
@@ -58,7 +57,6 @@ class SourcesFilterViewModel(
     }
 
     sealed interface State {
-
         @Immutable
         data object Loading : State
 
@@ -73,7 +71,6 @@ class SourcesFilterViewModel(
             val enabledLanguages: Set<String>,
             val disabledSources: Set<String>,
         ) : State {
-
             val isEmpty: Boolean
                 get() = items.isEmpty()
         }

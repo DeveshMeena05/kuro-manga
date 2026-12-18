@@ -77,11 +77,14 @@ sealed class Preference {
             override val onValueChanged: suspend (value: T) -> Boolean = { true },
         ) : PreferenceItem<T, Boolean>() {
             internal fun internalSet(value: Any) = preference.set(value as T)
+
             internal suspend fun internalOnValueChanged(value: Any) = onValueChanged(value as T)
 
             @Composable
-            internal fun internalSubtitleProvider(value: Any?, entries: Map<out Any?, String>) =
-                subtitleProvider(value as T, entries as Map<T, String>)
+            internal fun internalSubtitleProvider(
+                value: Any?,
+                entries: Map<out Any?, String>,
+            ) = subtitleProvider(value as T, entries as Map<T, String>)
         }
 
         /**
@@ -111,12 +114,14 @@ sealed class Preference {
             override val subtitle: String? = "%s",
             val subtitleProvider: @Composable (value: Set<T>, entries: Map<T, String>) -> String? =
                 { v, e ->
-                    val combined = remember(v, e) {
-                        v.mapNotNull { e[it] }
-                            .joinToString()
-                            .takeUnless { it.isBlank() }
-                    }
-                        ?: stringResource(MR.strings.none)
+                    val combined =
+                        remember(v, e) {
+                            v
+                                .mapNotNull { e[it] }
+                                .joinToString()
+                                .takeUnless { it.isBlank() }
+                        }
+                            ?: stringResource(MR.strings.none)
                     subtitle?.format(combined)
                 },
             override val icon: ImageVector? = null,
@@ -124,11 +129,14 @@ sealed class Preference {
             override val onValueChanged: suspend (value: Set<T>) -> Boolean = { true },
         ) : PreferenceItem<Set<T>, Boolean>() {
             internal fun internalSet(value: Set<Any?>) = preference.set(value as Set<T>)
+
             internal suspend fun internalOnValueChanged(value: Set<Any?>) = onValueChanged(value as Set<T>)
 
             @Composable
-            internal fun internalSubtitleProvider(value: Set<Any?>, entries: Map<out Any?, String>) =
-                subtitleProvider(value as Set<T>, entries as Map<T, String>)
+            internal fun internalSubtitleProvider(
+                value: Set<Any?>,
+                entries: Map<out Any?, String>,
+            ) = subtitleProvider(value as Set<T>, entries as Map<T, String>)
         }
 
         /**
@@ -182,7 +190,6 @@ sealed class Preference {
     data class PreferenceGroup(
         override val title: String,
         override val visible: Boolean = true,
-
         val preferenceItems: List<PreferenceItem<out Any, out Any>>,
     ) : Preference()
 }

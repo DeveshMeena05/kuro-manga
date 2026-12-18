@@ -42,27 +42,29 @@ class CategoryViewModel(
     private val reorderCategory: ReorderCategory,
     private val renameCategory: RenameCategory,
 ) : ViewModel() {
-
     private val _events: Channel<CategoryEvent> = Channel()
     val events = _events.receiveAsFlow()
 
     private val dialog = MutableStateFlow<CategoryDialog?>(null)
 
-    val state: StateFlow<CategoryScreenState> = combine(
-        getCategories.subscribe(),
-        dialog,
-    ) { categories, dialog ->
-        CategoryScreenState.Success(
-            categories = categories.filterNot(Category::isSystemCategory),
-            dialog = dialog,
-        )
-    }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), CategoryScreenState.Loading)
+    val state: StateFlow<CategoryScreenState> =
+        combine(
+            getCategories.subscribe(),
+            dialog,
+        ) { categories, dialog ->
+            CategoryScreenState.Success(
+                categories = categories.filterNot(Category::isSystemCategory),
+                dialog = dialog,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), CategoryScreenState.Loading)
 
     fun createCategory(name: String) {
         viewModelScope.launch {
             when (createCategoryWithName.await(name)) {
-                is CreateCategoryWithName.Result.InternalError -> _events.send(CategoryEvent.InternalError)
+                is CreateCategoryWithName.Result.InternalError -> {
+                    _events.send(CategoryEvent.InternalError)
+                }
+
                 else -> {}
             }
         }
@@ -72,25 +74,40 @@ class CategoryViewModel(
         viewModelScope.launch {
             // The deletion finishes even if the screen is left while it runs
             when (appScope.async { deleteCategory.await(categoryId = categoryId) }.await()) {
-                is DeleteCategory.Result.InternalError -> _events.send(CategoryEvent.InternalError)
+                is DeleteCategory.Result.InternalError -> {
+                    _events.send(CategoryEvent.InternalError)
+                }
+
                 else -> {}
             }
         }
     }
 
-    fun changeOrder(category: Category, newIndex: Int) {
+    fun changeOrder(
+        category: Category,
+        newIndex: Int,
+    ) {
         viewModelScope.launch {
             when (reorderCategory.await(category, newIndex)) {
-                is ReorderCategory.Result.InternalError -> _events.send(CategoryEvent.InternalError)
+                is ReorderCategory.Result.InternalError -> {
+                    _events.send(CategoryEvent.InternalError)
+                }
+
                 else -> {}
             }
         }
     }
 
-    fun renameCategory(category: Category, name: String) {
+    fun renameCategory(
+        category: Category,
+        name: String,
+    ) {
         viewModelScope.launch {
             when (renameCategory.await(category, name)) {
-                is RenameCategory.Result.InternalError -> _events.send(CategoryEvent.InternalError)
+                is RenameCategory.Result.InternalError -> {
+                    _events.send(CategoryEvent.InternalError)
+                }
+
                 else -> {}
             }
         }
@@ -107,17 +124,25 @@ class CategoryViewModel(
 
 sealed interface CategoryDialog {
     data object Create : CategoryDialog
-    data class Rename(val category: Category) : CategoryDialog
-    data class Delete(val category: Category) : CategoryDialog
+
+    data class Rename(
+        val category: Category,
+    ) : CategoryDialog
+
+    data class Delete(
+        val category: Category,
+    ) : CategoryDialog
 }
 
 sealed interface CategoryEvent {
-    sealed class LocalizedMessage(val stringRes: StringResource) : CategoryEvent
+    sealed class LocalizedMessage(
+        val stringRes: StringResource,
+    ) : CategoryEvent
+
     data object InternalError : LocalizedMessage(MR.strings.internal_error)
 }
 
 sealed interface CategoryScreenState {
-
     @Immutable
     data object Loading : CategoryScreenState
 
@@ -126,7 +151,6 @@ sealed interface CategoryScreenState {
         val categories: List<Category>,
         val dialog: CategoryDialog? = null,
     ) : CategoryScreenState {
-
         val isEmpty: Boolean
             get() = categories.isEmpty()
     }

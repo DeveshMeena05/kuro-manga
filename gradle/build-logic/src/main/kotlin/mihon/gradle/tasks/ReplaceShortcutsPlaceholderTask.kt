@@ -10,7 +10,6 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 
 abstract class ReplaceShortcutsPlaceholderTask : DefaultTask() {
-
     @get:Input
     abstract val applicationId: Property<String>
 
@@ -22,9 +21,11 @@ abstract class ReplaceShortcutsPlaceholderTask : DefaultTask() {
 
     @TaskAction
     fun action() {
-        val content = shortcutsFile.asFile.get()
-            .readText()
-            .replace($$"${applicationId}", applicationId.get())
+        val content =
+            shortcutsFile.asFile
+                .get()
+                .readText()
+                .replace($$"${applicationId}", applicationId.get())
 
         outputDir.get().file("xml/shortcuts.xml").asFile.apply {
             parentFile.mkdirs()

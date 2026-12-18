@@ -16,16 +16,11 @@ class UpdateManga(
     private val mangaRepository: MangaRepository,
     private val fetchInterval: FetchInterval,
 ) {
+    @IgnorableReturnValue
+    suspend fun await(mangaUpdate: MangaUpdate): Boolean = mangaRepository.update(mangaUpdate)
 
     @IgnorableReturnValue
-    suspend fun await(mangaUpdate: MangaUpdate): Boolean {
-        return mangaRepository.update(mangaUpdate)
-    }
-
-    @IgnorableReturnValue
-    suspend fun awaitAll(mangaUpdates: List<MangaUpdate>): Boolean {
-        return mangaRepository.updateAll(mangaUpdates)
-    }
+    suspend fun awaitAll(mangaUpdates: List<MangaUpdate>): Boolean = mangaRepository.updateAll(mangaUpdates)
 
     @IgnorableReturnValue
     suspend fun awaitUpdateFetchInterval(
@@ -33,11 +28,10 @@ class UpdateManga(
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
         dateTime: LocalDateTime = Clock.System.now().toLocalDateTime(timeZone),
         window: ClosedRange<Instant>? = fetchInterval.getWindow(dateTime.date, timeZone),
-    ): Boolean {
-        return mangaRepository.update(
+    ): Boolean =
+        mangaRepository.update(
             fetchInterval.withFetchInterval(manga, dateTime, timeZone, window),
         )
-    }
 
     /**
      * Updates the fetch interval and marks the chapter list as changed in a single write.
@@ -49,29 +43,31 @@ class UpdateManga(
         dateTime: LocalDateTime,
         window: ClosedRange<Instant>?,
         foundRelease: Boolean,
-    ): Boolean {
-        return mangaRepository.update(
+    ): Boolean =
+        mangaRepository.update(
             fetchInterval.withFetchInterval(manga, dateTime, timeZone, window, foundRelease).apply {
                 lastUpdate = Clock.System.now()
             },
         )
-    }
 
     @IgnorableReturnValue
-    suspend fun awaitUpdateCoverLastModified(mangaId: Long): Boolean {
-        return mangaRepository.update(
+    suspend fun awaitUpdateCoverLastModified(mangaId: Long): Boolean =
+        mangaRepository.update(
             MangaUpdate(mangaId) {
                 coverLastModified = Clock.System.now()
             },
         )
-    }
 
     @IgnorableReturnValue
-    suspend fun awaitUpdateFavorite(mangaId: Long, favorite: Boolean): Boolean {
-        val update = when (favorite) {
-            true -> MangaUpdate(mangaId) { favoriteAt = Clock.System.now() }
-            false -> MangaUpdate(mangaId) { favoriteAt = null }
-        }
+    suspend fun awaitUpdateFavorite(
+        mangaId: Long,
+        favorite: Boolean,
+    ): Boolean {
+        val update =
+            when (favorite) {
+                true -> MangaUpdate(mangaId) { favoriteAt = Clock.System.now() }
+                false -> MangaUpdate(mangaId) { favoriteAt = null }
+            }
         return mangaRepository.update(update)
     }
 }

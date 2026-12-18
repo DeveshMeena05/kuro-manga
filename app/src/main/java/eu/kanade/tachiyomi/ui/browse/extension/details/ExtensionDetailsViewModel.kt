@@ -48,7 +48,6 @@ class ExtensionDetailsViewModel(
     private val toggleIncognito: ToggleIncognito,
     private val preferences: SourcePreferences,
 ) : ViewModel() {
-
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
@@ -56,25 +55,29 @@ class ExtensionDetailsViewModel(
         fun create(pkgName: String): ExtensionDetailsViewModel
     }
 
-    val state: StateFlow<State> = extensionManager.loadedExtensionsFlow
-        .map { it.firstOrNull { extension -> extension.pkgName == pkgName } }
-        .distinctUntilChanged()
-        .flatMapLatest { extension ->
-            if (extension == null) return@flatMapLatest flowOf(State.Uninstalled)
-            combine(
-                subscribeToSources(extension),
-                preferences.incognitoExtensions.changes().map { pkgName in it }.distinctUntilChanged(),
-            ) { sources, isIncognito ->
-                State.Success(extension = extension, isIncognito = isIncognito, sources = sources)
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State.Loading)
+    val state: StateFlow<State> =
+        extensionManager.loadedExtensionsFlow
+            .map { it.firstOrNull { extension -> extension.pkgName == pkgName } }
+            .distinctUntilChanged()
+            .flatMapLatest { extension ->
+                if (extension == null) return@flatMapLatest flowOf(State.Uninstalled)
+                combine(
+                    subscribeToSources(extension),
+                    preferences.incognitoExtensions
+                        .changes()
+                        .map { pkgName in it }
+                        .distinctUntilChanged(),
+                ) { sources, isIncognito ->
+                    State.Success(extension = extension, isIncognito = isIncognito, sources = sources)
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State.Loading)
 
     private val successState: State.Success?
         get() = state.value as? State.Success
 
-    private fun subscribeToSources(extension: Extension.Loaded): Flow<List<ExtensionSourceItem>> {
-        return getExtensionSources.subscribe(extension)
+    private fun subscribeToSources(extension: Extension.Loaded): Flow<List<ExtensionSourceItem>> =
+        getExtensionSources
+            .subscribe(extension)
             .map {
                 it.sortedWith(
                     compareBy(
@@ -85,30 +88,30 @@ class ExtensionDetailsViewModel(
                         },
                     ),
                 )
-            }
-            .catch { throwable ->
+            }.catch { throwable ->
                 logcat(LogPriority.ERROR, throwable)
                 emit(listOf())
             }
-    }
 
     fun clearCookies() {
         val extension = successState?.extension ?: return
 
-        val urls = extension.sources
-            .filterIsInstance<HttpSource>()
-            .flatMap { listOf(it.baseUrl, it.getHomeUrl()) }
-            .filter { it.isNotEmpty() }
-            .distinct()
+        val urls =
+            extension.sources
+                .filterIsInstance<HttpSource>()
+                .flatMap { listOf(it.baseUrl, it.getHomeUrl()) }
+                .filter { it.isNotEmpty() }
+                .distinct()
 
-        val cleared = urls.sumOf {
-            try {
-                network.cookieJar.remove(it.toHttpUrl())
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to clear cookies for $it" }
-                0
+        val cleared =
+            urls.sumOf {
+                try {
+                    network.cookieJar.remove(it.toHttpUrl())
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to clear cookies for $it" }
+                    0
+                }
             }
-        }
 
         logcat { "Cleared $cleared cookies for: ${urls.joinToString()}" }
     }
@@ -123,7 +126,9 @@ class ExtensionDetailsViewModel(
     }
 
     fun toggleSources(enable: Boolean) {
-        successState?.extension?.sources
+        successState
+            ?.extension
+            ?.sources
             ?.map { it.id }
             ?.let { toggleSource.await(it, enable) }
     }
@@ -135,7 +140,6 @@ class ExtensionDetailsViewModel(
     }
 
     sealed interface State {
-
         data object Loading : State
 
         data object Uninstalled : State

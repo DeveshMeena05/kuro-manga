@@ -22,7 +22,6 @@ class Shikimori(
     private val json: Json,
 ) : BaseTracker(4L, "Shikimori", dependencies),
     DeletableTracker {
-
     companion object {
         const val READING = 1L
         const val COMPLETED = 2L
@@ -31,8 +30,9 @@ class Shikimori(
         const val PLAN_TO_READ = 5L
         const val REREADING = 6L
 
-        private val SCORE_LIST = IntRange(0, 10)
-            .map(Int::toString)
+        private val SCORE_LIST =
+            IntRange(0, 10)
+                .map(Int::toString)
 
         private const val SEARCH_ID_PREFIX = "id:"
     }
@@ -43,15 +43,14 @@ class Shikimori(
 
     override fun getScoreList(): List<String> = SCORE_LIST
 
-    override fun displayScore(track: DomainTrack): String {
-        return track.score.toInt().toString()
-    }
+    override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
-    private suspend fun add(track: Track): Track {
-        return api.addLibManga(track, getUsername())
-    }
+    private suspend fun add(track: Track): Track = api.addLibManga(track, getUsername())
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(
+        track: Track,
+        didReadChapter: Boolean,
+    ): Track {
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -69,7 +68,10 @@ class Shikimori(
         api.deleteLibManga(track)
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track {
         val remoteTrack = api.findLibManga(track)
         return if (remoteTrack != null) {
             track.copyPersonalFrom(remoteTrack)
@@ -109,19 +111,18 @@ class Shikimori(
 
     override fun getLogo() = R.drawable.brand_shikimori
 
-    override fun getStatusList(): List<Long> {
-        return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
-    }
+    override fun getStatusList(): List<Long> = listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        READING -> MR.strings.reading
-        PLAN_TO_READ -> MR.strings.plan_to_read
-        COMPLETED -> MR.strings.completed
-        ON_HOLD -> MR.strings.on_hold
-        DROPPED -> MR.strings.dropped
-        REREADING -> MR.strings.repeating
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            READING -> MR.strings.reading
+            PLAN_TO_READ -> MR.strings.plan_to_read
+            COMPLETED -> MR.strings.completed
+            ON_HOLD -> MR.strings.on_hold
+            DROPPED -> MR.strings.dropped
+            REREADING -> MR.strings.repeating
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -129,7 +130,10 @@ class Shikimori(
 
     override fun getCompletionStatus(): Long = COMPLETED
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) = login(password)
 
     suspend fun login(code: String) {
         try {
@@ -152,13 +156,12 @@ class Shikimori(
         trackPreferences.trackToken(this).set(json.encodeToString(oauth))
     }
 
-    fun restoreToken(): SMOAuth? {
-        return try {
+    fun restoreToken(): SMOAuth? =
+        try {
             json.decodeFromString<SMOAuth>(trackPreferences.trackToken(this).get())
         } catch (_: Exception) {
             null
         }
-    }
 
     override fun logout() {
         super.logout()

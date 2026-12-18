@@ -15,5 +15,9 @@ data class ComickOAuth(
     val refreshToken: String,
     val scope: String,
 ) {
-    fun isExpired() = Clock.System.now().plus(1.minutes).epochSeconds >= expiresAt
+    fun isExpired() =
+        Clock.System
+            .now()
+            .plus(1.minutes)
+            .epochSeconds >= expiresAt
 }

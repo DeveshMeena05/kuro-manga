@@ -24,15 +24,16 @@ fun migrateSourceTab(): TabContent {
 
     return TabContent(
         titleRes = MR.strings.label_migration,
-        actions = listOf(
-            AppBar.Action(
-                title = stringResource(MR.strings.migration_help_guide),
-                icon = MaterialSymbols.AutoMirroredRounded.Help,
-                onClick = {
-                    uriHandler.openUri("https://mihon.app/docs/guides/source-migration")
-                },
+        actions =
+            listOf(
+                AppBar.Action(
+                    title = stringResource(MR.strings.migration_help_guide),
+                    icon = MaterialSymbols.AutoMirroredRounded.Help,
+                    onClick = {
+                        uriHandler.openUri("https://mihon.app/docs/guides/source-migration")
+                    },
+                ),
             ),
-        ),
         content = { contentPadding, _ ->
             MigrateSourceScreen(
                 state = state,

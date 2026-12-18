@@ -22,7 +22,6 @@ class MyAnimeList(
     private val json: Json,
 ) : BaseTracker(1L, "MyAnimeList", dependencies),
     DeletableTracker {
-
     companion object {
         const val READING = 1L
         const val COMPLETED = 2L
@@ -34,8 +33,9 @@ class MyAnimeList(
         private const val SEARCH_ID_PREFIX = "id:"
         private const val SEARCH_LIST_PREFIX = "my:"
 
-        private val SCORE_LIST = IntRange(0, 10)
-            .map(Int::toString)
+        private val SCORE_LIST =
+            IntRange(0, 10)
+                .map(Int::toString)
     }
 
     private val interceptor by lazy { MyAnimeListInterceptor(this, json) }
@@ -45,19 +45,18 @@ class MyAnimeList(
 
     override fun getLogo() = R.drawable.brand_myanimelist
 
-    override fun getStatusList(): List<Long> {
-        return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
-    }
+    override fun getStatusList(): List<Long> = listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
 
-    override fun getStatus(status: Long): StringResource? = when (status) {
-        READING -> MR.strings.reading
-        PLAN_TO_READ -> MR.strings.plan_to_read
-        COMPLETED -> MR.strings.completed
-        ON_HOLD -> MR.strings.on_hold
-        DROPPED -> MR.strings.dropped
-        REREADING -> MR.strings.repeating
-        else -> null
-    }
+    override fun getStatus(status: Long): StringResource? =
+        when (status) {
+            READING -> MR.strings.reading
+            PLAN_TO_READ -> MR.strings.plan_to_read
+            COMPLETED -> MR.strings.completed
+            ON_HOLD -> MR.strings.on_hold
+            DROPPED -> MR.strings.dropped
+            REREADING -> MR.strings.repeating
+            else -> null
+        }
 
     override fun getReadingStatus(): Long = READING
 
@@ -67,15 +66,14 @@ class MyAnimeList(
 
     override fun getScoreList(): List<String> = SCORE_LIST
 
-    override fun displayScore(track: DomainTrack): String {
-        return track.score.toInt().toString()
-    }
+    override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
-    private suspend fun add(track: Track): Track {
-        return api.updateItem(track)
-    }
+    private suspend fun add(track: Track): Track = api.updateItem(track)
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(
+        track: Track,
+        didReadChapter: Boolean,
+    ): Track {
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -97,7 +95,10 @@ class MyAnimeList(
         api.deleteItem(track)
     }
 
-    override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
+    override suspend fun bind(
+        track: Track,
+        hasReadChapters: Boolean,
+    ): Track {
         val remoteTrack = api.findListItem(track)
         return if (remoteTrack != null) {
             track.copyPersonalFrom(remoteTrack)
@@ -133,11 +134,12 @@ class MyAnimeList(
         return api.search(query)
     }
 
-    override suspend fun refresh(track: Track): Track {
-        return api.findListItem(track) ?: add(track)
-    }
+    override suspend fun refresh(track: Track): Track = api.findListItem(track) ?: add(track)
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(
+        username: String,
+        password: String,
+    ) = login(password)
 
     suspend fun login(authCode: String) {
         try {
@@ -162,9 +164,7 @@ class MyAnimeList(
         interceptor.setAuth(null)
     }
 
-    fun getIfAuthExpired(): Boolean {
-        return trackPreferences.trackAuthExpired(this).get()
-    }
+    fun getIfAuthExpired(): Boolean = trackPreferences.trackAuthExpired(this).get()
 
     fun setAuthExpired() {
         trackPreferences.trackAuthExpired(this).set(true)
@@ -174,11 +174,10 @@ class MyAnimeList(
         trackPreferences.trackToken(this).set(json.encodeToString(oAuth))
     }
 
-    fun loadOAuth(): MALOAuth? {
-        return try {
+    fun loadOAuth(): MALOAuth? =
+        try {
             json.decodeFromString<MALOAuth>(trackPreferences.trackToken(this).get())
         } catch (_: Exception) {
             null
         }
-    }
 }
