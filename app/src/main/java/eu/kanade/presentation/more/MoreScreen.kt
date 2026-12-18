@@ -21,7 +21,6 @@ import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
-import mihon.icons.materialsymbols.roundedfilled.VolunteerActivism
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -42,7 +41,6 @@ fun MoreScreen(
     onClickDataAndStorage: () -> Unit,
     onClickSettings: () -> Unit,
     onClickCustomizeNavigation: () -> Unit,
-    onClickSupport: () -> Unit,
     onClickAbout: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -156,12 +154,6 @@ fun MoreScreen(
             item { Spacer(Modifier.height(24.dp)) }
             item {
                 IosGroup {
-                    IosRow(
-                        title = stringResource(MR.strings.label_support_us),
-                        icon = MaterialSymbols.RoundedFilled.VolunteerActivism,
-                        tint = IosPink,
-                        onClick = onClickSupport,
-                    )
                     IosRow(
                         title = stringResource(MR.strings.pref_category_about),
                         icon = MaterialSymbols.Rounded.Info,

@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.CornerStyle
@@ -32,6 +34,8 @@ fun TachiyomiTheme(
     val accentColor by uiPreferences.themeAccentColor.collectAsState()
     val cornerStyle by uiPreferences.themeCornerStyle.collectAsState()
     val glassStrength by uiPreferences.themeGlassStrength.collectAsState()
+    val fontSize by uiPreferences.appFontSize.collectAsState()
+    val density = LocalDensity.current
 
     BaseTachiyomiTheme(
         appTheme = appTheme ?: savedAppTheme,
@@ -40,7 +44,11 @@ fun TachiyomiTheme(
         cornerStyle = cornerStyle,
         glassStrength = glassStrength,
     ) {
-        CompositionLocalProvider(LocalPerformanceMode provides performanceMode, content = content)
+        CompositionLocalProvider(
+            LocalPerformanceMode provides performanceMode,
+            LocalDensity provides Density(density = density.density, fontScale = density.fontScale * (fontSize / 100f)),
+            content = content,
+        )
     }
 }
 
